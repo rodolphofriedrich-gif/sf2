@@ -16,6 +16,7 @@ ApplicationWindow {
     property int currentBank: 0
     property string selectedScene: "Inicial"
     property int currentPresetChannel: 0
+    property string currentPresetSoundFont: ""
     property string sceneToDelete: ""
     property var sceneNames: studio.scenes
     readonly property color panel: "#101943"
@@ -199,14 +200,28 @@ ApplicationWindow {
                                         Button {
                                             Layout.fillWidth: true
                                             Layout.preferredHeight: 38
-                                            text: studio.activeSoundFont.length ? "Escolher preset" : "Sem instrumento"
+                                            text: studio.channels[strip.channelNumber - 1].preset.length
+                                                  ? studio.channels[strip.channelNumber - 1].preset
+                                                  : "Atribuir instrumento"
                                             font.pixelSize: 9
                                             onClicked: {
                                                 window.currentPresetChannel = strip.channelNumber - 1
+                                                window.currentPresetSoundFont =
+                                                    studio.channels[strip.channelNumber - 1].soundFont.length
+                                                        ? studio.channels[strip.channelNumber - 1].soundFont
+                                                        : studio.activeSoundFont
                                                 presetDialog.open()
                                             }
                                             palette.buttonText: window.textMain
                                             background: Rectangle { color: window.panelRaised; radius: 6; border.color: "#6576a6" }
+                                        }
+                                        Label {
+                                            text: studio.channels[strip.channelNumber - 1].soundFont
+                                            color: "#8796c0"
+                                            font.pixelSize: 8
+                                            elide: Text.ElideMiddle
+                                            Layout.fillWidth: true
+                                            horizontalAlignment: Text.AlignHCenter
                                         }
                                         RowLayout {
                                             Layout.fillWidth: true
@@ -358,18 +373,30 @@ ApplicationWindow {
                                     anchors.fill: parent
                                     Label { text: "PRESETS"; color: window.textMain; font.pixelSize: 14; font.bold: true }
                                     Label {
-                                        text: studio.activeSoundFont.length
-                                              ? studio.activeSoundFont
-                                              : "Nenhum SoundFont ativo"
+                                        text: window.currentPresetSoundFont.length
+                                              ? window.currentPresetSoundFont
+                                              : (studio.activeSoundFont.length ? studio.activeSoundFont : "Nenhum SoundFont ativo")
                                         color: window.textMuted
                                         wrapMode: Text.WordWrap
                                         Layout.fillWidth: true
+                                    }
+                                    ComboBox {
+                                        id: presetTargetChannel
+                                        Layout.fillWidth: true
+                                        model: ["Canal MIDI 1", "Canal MIDI 2", "Canal MIDI 3", "Canal MIDI 4",
+                                                "Canal MIDI 5", "Canal MIDI 6", "Canal MIDI 7", "Canal MIDI 8",
+                                                "Canal MIDI 9", "Canal MIDI 10", "Canal MIDI 11", "Canal MIDI 12",
+                                                "Canal MIDI 13", "Canal MIDI 14", "Canal MIDI 15", "Canal MIDI 16"]
+                                        currentIndex: window.currentPresetChannel
+                                        onActivated: window.currentPresetChannel = currentIndex
                                     }
                                     ListView {
                                         Layout.fillWidth: true
                                         Layout.fillHeight: true
                                         clip: true
-                                        model: studio.presets
+                                        model: studio.presetsForSoundFont(window.currentPresetSoundFont.length
+                                                                          ? window.currentPresetSoundFont
+                                                                          : studio.activeSoundFont)
                                         delegate: Button {
                                             required property string modelData
                                             width: ListView.view.width
@@ -384,8 +411,11 @@ ApplicationWindow {
                                                 elide: Text.ElideRight
                                             }
                                             onClicked: {
-                                                studio.selectPreset(window.currentPresetChannel, index)
-                                                presetDialog.close()
+                                                studio.selectPreset(window.currentPresetChannel,
+                                                                     window.currentPresetSoundFont.length
+                                                                         ? window.currentPresetSoundFont
+                                                                         : studio.activeSoundFont,
+                                                                     index)
                                             }
                                             palette.buttonText: window.textMain
                                             background: Rectangle {
@@ -712,18 +742,22 @@ ApplicationWindow {
         contentItem: ColumnLayout {
             spacing: 8
             Label {
-                text: studio.activeSoundFont.length
-                      ? "SoundFont: " + studio.activeSoundFont
-                      : "Carregue primeiro um arquivo SF2 ou SF3."
-                color: window.textMuted
-                wrapMode: Text.WordWrap
+                text: "Canal de destino: " + (window.currentPresetChannel + 1)
+                color: "#d7b36e"
                 Layout.fillWidth: true
+            }
+            ComboBox {
+                id: presetSoundFontSelector
+                Layout.fillWidth: true
+                model: studio.soundFonts
+                currentIndex: Math.max(0, studio.soundFonts.indexOf(window.currentPresetSoundFont))
+                onActivated: window.currentPresetSoundFont = currentText
             }
             ListView {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
-                model: studio.presets
+                model: studio.presetsForSoundFont(window.currentPresetSoundFont)
                 delegate: Button {
                     required property string modelData
                     width: ListView.view.width
@@ -738,7 +772,7 @@ ApplicationWindow {
                         elide: Text.ElideRight
                     }
                     onClicked: {
-                        studio.selectPreset(window.currentPresetChannel, index)
+                        studio.selectPreset(window.currentPresetChannel, window.currentPresetSoundFont, index)
                         presetDialog.close()
                     }
                     palette.buttonText: window.textMain
