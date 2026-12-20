@@ -438,12 +438,12 @@ void StudioController::applyScene(const QJsonObject &scene)
     }
 }
 
-void StudioController::loadScene(const QString &name)
+bool StudioController::loadScene(const QString &name)
 {
     QFile file(scenesDirectory() + "/" + QFileInfo(name).completeBaseName() + ".json");
     if (!file.open(QIODevice::ReadOnly)) {
         setStatus("Cena não encontrada");
-        return;
+        return false;
     }
 
     QJsonParseError error;
@@ -451,11 +451,12 @@ void StudioController::loadScene(const QString &name)
 
     if (error.error != QJsonParseError::NoError || !document.isObject()) {
         setStatus("Cena inválida");
-        return;
+        return false;
     }
 
     applyScene(document.object());
     setStatus("Cena carregada: " + name);
+    return true;
 }
 
 void StudioController::deleteScene(const QString &name)
