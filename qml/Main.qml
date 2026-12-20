@@ -217,7 +217,7 @@ ApplicationWindow {
                                                 checkable: true
                                                 checked: studio.channels[strip.channelNumber - 1].muted
                                                 font.pixelSize: 10
-                                                onToggled: studio.setChannelMute(strip.channelNumber - 1, checked)
+                                                onClicked: studio.setChannelMute(strip.channelNumber - 1, checked)
                                                 palette.buttonText: checked ? "#ffffff" : window.textMuted
                                                 background: Rectangle { radius: 5; color: parent.checked ? "#8b3d54" : "#18224e"; border.color: window.line }
                                             }
@@ -227,7 +227,7 @@ ApplicationWindow {
                                                 checkable: true
                                                 checked: studio.channels[strip.channelNumber - 1].solo
                                                 font.pixelSize: 10
-                                                onToggled: studio.setChannelSolo(strip.channelNumber - 1, checked)
+                                                onClicked: studio.setChannelSolo(strip.channelNumber - 1, checked)
                                                 palette.buttonText: checked ? "#ffffff" : window.textMuted
                                                 background: Rectangle { radius: 5; color: parent.checked ? "#a47a2d" : "#18224e"; border.color: window.line }
                                             }
