@@ -10,8 +10,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install build dependencies
-        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++ pkg-config qt6-base-dev qt6-declarative-dev qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts libfluidsynth-dev
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++ pkg-config qt6-base-dev qt6-declarative-dev qt6-qpa-plugins qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts libfluidsynth-dev
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build build --parallel 2
+      - name: QML startup smoke test
+        shell: bash
+        run: |
+          set +e
+          QT_QPA_PLATFORM=offscreen timeout 5s ./build/fluidsynth-studio
+          result=$?
+          if [ "$result" -ne 124 ]; then
+            echo "Application failed to remain open during the QML startup test (exit code: $result)."
+            exit 1
+          fi
