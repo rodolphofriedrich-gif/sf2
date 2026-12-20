@@ -151,7 +151,7 @@ bool StudioController::loadSoundFont(const QString &path)
         return true;
     }
 
-    const int soundFontId = fluid_synth_sfload(m_synth, canonicalPath.toUtf8().constData(), 1);
+    const int soundFontId = fluid_synth_sfload(m_synth, canonicalPath.toUtf8().constData(), 0);
     if (soundFontId < 0) {
         setStatus("Não foi possível carregar o SoundFont");
         return false;
