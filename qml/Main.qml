@@ -49,6 +49,7 @@ ApplicationWindow {
                 text: "001 | 1 | 000     4/4     120 BPM"
                 color: window.textMain
                 font.pixelSize: 13
+                font.family: "JetBrains Mono"
                 padding: 11
                 background: Rectangle { color: "#101743"; radius: 8; border.color: window.line }
             }
@@ -111,8 +112,16 @@ ApplicationWindow {
                         palette.buttonText: window.currentPage === index ? "#ffffff" : "#d4def8"
                         background: Rectangle {
                             radius: 7
-                            color: window.currentPage === index ? "#304783" : "transparent"
-                            border.color: window.currentPage === index ? "#879bd1" : "transparent"
+                            color: window.currentPage === index ? "#172536" : "transparent"
+                            border.color: "transparent"
+                            Rectangle {
+                                width: 3
+                                radius: 2
+                                anchors.left: parent.left
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                color: window.currentPage === index ? "#38BDF8" : "transparent"
+                            }
                         }
                     }
                 }
