@@ -103,6 +103,15 @@ void StudioController::stopEngine()
         m_settings = nullptr;
     }
 
+    m_soundFontId = -1;
+    m_soundFonts.clear();
+    m_presets.clear();
+    m_activeSoundFont.clear();
+    for (int channel = 0; channel < 16; ++channel)
+        m_programs[channel] = 0;
+
+    emit soundFontsChanged();
+    emit presetsChanged();
     setStatus("Motor parado");
     emit engineRunningChanged();
 }
