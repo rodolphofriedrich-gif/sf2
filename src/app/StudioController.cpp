@@ -18,6 +18,7 @@ StudioController::StudioController(QObject *parent)
 {
     for (int i = 0; i < 16; ++i) {
         m_volumes[i] = 0.8;
+        m_pans[i] = 0.5;
         m_mutes[i] = false;
         m_solos[i] = false;
         m_programs[i] = 0;
@@ -231,6 +232,17 @@ void StudioController::setChannelVolume(int channel, double value)
         static_cast<int>(std::lround(effectiveGain * 127.0)));
 }
 
+void StudioController::setChannelPan(int channel, double value)
+{
+    if (channel < 0 || channel > 15)
+        return;
+
+    m_pans[channel] = std::clamp(value, 0.0, 1.0);
+    if (m_synth)
+        fluid_synth_cc(m_synth, channel, 10,
+                       static_cast<int>(std::lround(m_pans[channel] * 127.0)));
+}
+
 void StudioController::setChannelMute(int channel, bool muted)
 {
     if (channel < 0 || channel > 15)
@@ -288,18 +300,21 @@ QJsonObject StudioController::captureScene() const
     scene["chorus"] = m_chorus;
 
     QJsonArray volumes;
+    QJsonArray pans;
     QJsonArray mutes;
     QJsonArray solos;
     QJsonArray programs;
 
     for (int i = 0; i < 16; ++i) {
         volumes.append(m_volumes[i]);
+        pans.append(m_pans[i]);
         mutes.append(m_mutes[i]);
         solos.append(m_solos[i]);
         programs.append(m_programs[i]);
     }
 
     scene["volumes"] = volumes;
+    scene["pans"] = pans;
     scene["mutes"] = mutes;
     scene["solos"] = solos;
     scene["programs"] = programs;
@@ -338,6 +353,7 @@ void StudioController::applyScene(const QJsonObject &scene)
     setEffects(scene["reverb"].toBool(true), scene["chorus"].toBool(true));
 
     const QJsonArray volumes = scene["volumes"].toArray();
+    const QJsonArray pans = scene["pans"].toArray();
     const QJsonArray mutes = scene["mutes"].toArray();
     const QJsonArray solos = scene["solos"].toArray();
     const QJsonArray programs = scene["programs"].toArray();
@@ -345,6 +361,8 @@ void StudioController::applyScene(const QJsonObject &scene)
     for (int i = 0; i < 16; ++i) {
         if (i < volumes.size())
             m_volumes[i] = std::clamp(volumes[i].toDouble(0.8), 0.0, 1.0);
+        if (i < pans.size())
+            m_pans[i] = std::clamp(pans[i].toDouble(0.5), 0.0, 1.0);
         if (i < mutes.size())
             m_mutes[i] = mutes[i].toBool();
         if (i < solos.size())
@@ -353,8 +371,10 @@ void StudioController::applyScene(const QJsonObject &scene)
             m_programs[i] = programs[i].toInt();
     }
 
-    for (int i = 0; i < 16; ++i)
+    for (int i = 0; i < 16; ++i) {
         setChannelVolume(i, m_volumes[i]);
+        setChannelPan(i, m_pans[i]);
+    }
 }
 
 void StudioController::loadScene(const QString &name)
