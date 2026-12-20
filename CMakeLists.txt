@@ -14,8 +14,6 @@ qt_add_executable(fluidsynth-studio
     src/main.cpp
     src/app/StudioController.cpp
     src/app/StudioController.h
-    src/app/StudioController.cpp
-    src/app/StudioController.h
 )
 
 qt_add_qml_module(fluidsynth-studio
