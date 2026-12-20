@@ -270,7 +270,7 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             Label { text: "REVERB     CHORUS     DELAY"; color: window.textMuted; font.pixelSize: 10 }
                             Item { Layout.fillWidth: true }
-                            Label { text: "Controles visuais — integração do motor pendente"; color: "#c9a86a"; font.pixelSize: 9 }
+                            Label { text: "Volume, pan, mute/solo conectados • Entrada MIDI física pendente"; color: "#c9a86a"; font.pixelSize: 9 }
                         }
                     }
                 }
@@ -448,6 +448,7 @@ ApplicationWindow {
                                                     Layout.fillHeight: true
                                                     caption: modelData
                                                     value: 50
+                                                    enabled: false
                                                 }
                                             }
                                         }
@@ -504,6 +505,7 @@ ApplicationWindow {
                                                     Layout.fillHeight: true
                                                     caption: modelData
                                                     value: 50
+                                                    enabled: false
                                                 }
                                             }
                                         }
