@@ -62,15 +62,15 @@ ApplicationWindow {
             }
             Item { Layout.fillWidth: true }
             Label {
-                text: "MIDI  •  MOTOR NÃO INICIADO"
+                text: "MIDI  •  " + studio.status
                 color: "#d8b778"
                 font.pixelSize: 10
             }
             Button {
-                text: "⚙"
+                text: studio.engineRunning ? "■" : "▶"
                 font.pixelSize: 19
                 Layout.preferredWidth: 46
-                onClicked: window.currentPage = 5
+                onClicked: studio.engineRunning ? studio.stopEngine() : studio.startEngine()
                 palette.buttonText: "#ffffff"
                 background: Rectangle { color: window.panel; radius: 8; border.color: window.line }
             }
@@ -284,7 +284,7 @@ ApplicationWindow {
                         RowLayout {
                             Label { text: "BIBLIOTECA SOUNDFONT"; color: window.textMain; font.pixelSize: 19; font.bold: true }
                             Item { Layout.fillWidth: true }
-                            Button { text: "+  Adicionar SF2/SF3"; palette.buttonText: "#ffffff"; background: Rectangle { color: "#344b91"; radius: 7; border.color: "#879bd1" } }
+                            Button { text: "+  Adicionar SF2/SF3"; onClicked: studio.chooseSoundFont(); palette.buttonText: "#ffffff"; background: Rectangle { color: "#344b91"; radius: 7; border.color: "#879bd1" } }
                         }
                         Label { text: "Gerencie arquivos, bancos e instrumentos disponíveis no estúdio."; color: window.textMuted; font.pixelSize: 12 }
                         Rectangle { Layout.fillWidth: true; height: 1; color: "#34416f" }
