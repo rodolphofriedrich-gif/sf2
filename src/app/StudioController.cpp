@@ -48,6 +48,15 @@ QVariantList StudioController::channels() const
         channel.insert("program", m_programs[i]);
         channel.insert("soundFont", m_channelSoundFontNames[i]);
         channel.insert("preset", m_channelPresetNames[i]);
+        channel.insert("layerCount", m_channelLayers[i].size());
+        QVariantList layers;
+        for (const auto &layer : m_channelLayers[i]) {
+            QVariantMap item;
+            item.insert("soundFont", layer.soundFontName);
+            item.insert("preset", layer.presetName);
+            layers.append(item);
+        }
+        channel.insert("layers", layers);
         result.append(channel);
     }
     return result;
@@ -136,6 +145,7 @@ void StudioController::stopEngine()
     m_presets.clear();
     m_activeSoundFont.clear();
     for (int channel = 0; channel < 16; ++channel) {
+        m_channelLayers[channel].clear();
         m_programs[channel] = 0;
         m_channelSoundFontIds[channel] = -1;
         m_channelBanks[channel] = 0;
