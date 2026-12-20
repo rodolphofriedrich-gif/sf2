@@ -13,16 +13,23 @@
 #include <cmath>
 #include <iterator>
 
+namespace {
+constexpr int MidiNoteOff = 0x80;
+constexpr int MidiNoteOn = 0x90;
+constexpr int MidiControlChange = 0xB0;
+constexpr int MidiPitchBend = 0xE0;
+}
+
 StudioController::StudioController(QObject *parent)
     : QObject(parent)
 {
     connect(this, &StudioController::midiEventReceived, this,
             [this](int type, int channel, int data1, int data2) {
                 switch (type) {
-                case NOTE_ON: noteOn(channel, data1, data2); break;
-                case NOTE_OFF: noteOff(channel, data1); break;
-                case CONTROL_CHANGE: controlChange(channel, data1, data2); break;
-                case PITCH_BEND: pitchBend(channel, data1); break;
+                case MidiNoteOn: noteOn(channel, data1, data2); break;
+                case MidiNoteOff: noteOff(channel, data1); break;
+                case MidiControlChange: controlChange(channel, data1, data2); break;
+                case MidiPitchBend: pitchBend(channel, data1); break;
                 default: break; // Program Change não substitui as camadas escolhidas no mixer.
                 }
             }, Qt::QueuedConnection);
@@ -53,21 +60,21 @@ int StudioController::handleMidiEvent(void *data, fluid_midi_event_t *event)
         return FLUID_FAILED;
 
     switch (type) {
-    case NOTE_ON:
+    case MidiNoteOn:
         emit self->midiEventReceived(type, channel,
                                      fluid_midi_event_get_key(event),
                                      fluid_midi_event_get_velocity(event));
         return FLUID_OK;
-    case NOTE_OFF:
+    case MidiNoteOff:
         emit self->midiEventReceived(type, channel,
                                      fluid_midi_event_get_key(event), 0);
         return FLUID_OK;
-    case CONTROL_CHANGE:
+    case MidiControlChange:
         emit self->midiEventReceived(type, channel,
                                      fluid_midi_event_get_control(event),
                                      fluid_midi_event_get_value(event));
         return FLUID_OK;
-    case PITCH_BEND:
+    case MidiPitchBend:
         emit self->midiEventReceived(type, channel,
                                      fluid_midi_event_get_pitch(event), 0);
         return FLUID_OK;
