@@ -95,8 +95,10 @@ void StudioController::startEngine()
     fluid_synth_set_reverb_on(m_synth, m_reverb ? 1 : 0);
     fluid_synth_set_chorus_on(m_synth, m_chorus ? 1 : 0);
 
-    for (int channel = 0; channel < 16; ++channel)
+    for (int channel = 0; channel < 16; ++channel) {
         setChannelVolume(channel, m_volumes[channel]);
+        setChannelPan(channel, m_pans[channel]);
+    }
 
     setStatus("Motor ativo · FluidSynth " + QString::fromLatin1(fluid_version_str()));
     emit engineRunningChanged();
