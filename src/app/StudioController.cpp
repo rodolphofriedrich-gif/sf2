@@ -68,7 +68,7 @@ void StudioController::selectPreset(int ch,int idx){
  }}
 }
 void StudioController::setChannelVolume(int ch,double value){
- if(!m_synth||ch<0||ch>15)return;m_volumes[ch]=std::clamp(value,0.0,1.0);
+ if(ch<0||ch>15)return;\n m_volumes[ch]=std::clamp(value,0.0,1.0);\n if(!m_synth)return;
  const bool solo=std::any_of(std::begin(m_solos),std::end(m_solos),[](bool v){return v;});
  const double gain=(m_mutes[ch]||(solo&&!m_solos[ch]))?0.0:m_volumes[ch];
  fluid_synth_cc(m_synth,ch,7,static_cast<int>(std::lround(gain*127.0)));
