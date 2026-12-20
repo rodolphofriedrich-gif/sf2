@@ -19,6 +19,7 @@ qt_add_executable(fluidsynth-studio
 qt_add_qml_module(fluidsynth-studio
     URI FluidSynthStudio
     VERSION 1.0
+    RESOURCE_PREFIX "/"
     QML_FILES
         qml/Main.qml
         qml/StudioKnob.qml
