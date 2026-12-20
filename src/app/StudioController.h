@@ -14,6 +14,7 @@ class StudioController final : public QObject
     Q_OBJECT
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
     Q_PROPERTY(bool engineRunning READ engineRunning NOTIFY engineRunningChanged)
+    Q_PROPERTY(bool midiInputRunning READ midiInputRunning NOTIFY midiInputRunningChanged)
     Q_PROPERTY(QStringList soundFonts READ soundFonts NOTIFY soundFontsChanged)
     Q_PROPERTY(QStringList presets READ presets NOTIFY presetsChanged)
     Q_PROPERTY(QStringList scenes READ scenes NOTIFY scenesChanged)
@@ -28,6 +29,7 @@ public:
 
     QString status() const { return m_status; }
     bool engineRunning() const { return m_synth != nullptr; }
+    bool midiInputRunning() const { return m_midiInputRunning; }
     QStringList soundFonts() const { return m_soundFonts; }
     QStringList presets() const { return m_presets; }
     QStringList scenes() const;
@@ -49,6 +51,7 @@ public:
     Q_INVOKABLE void noteOn(int channel, int key, int velocity);
     Q_INVOKABLE void noteOff(int channel, int key);
     Q_INVOKABLE void controlChange(int channel, int controller, int value);
+    void pitchBend(int channel, int value);
     Q_INVOKABLE void setChannelVolume(int channel, double value);
     Q_INVOKABLE void setChannelPan(int channel, double value);
     Q_INVOKABLE void setMasterVolume(double value);
@@ -58,11 +61,12 @@ public:
     Q_INVOKABLE void saveScene(const QString &name);
     Q_INVOKABLE bool loadScene(const QString &name);
     Q_INVOKABLE void deleteScene(const QString &name);
-    Q_INVOKABLE QStringList midiInputs() const;
 
 signals:
     void statusChanged();
     void engineRunningChanged();
+    void midiInputRunningChanged();
+    void midiEventReceived(int type, int channel, int data1, int data2);
     void soundFontsChanged();
     void presetsChanged();
     void scenesChanged();
@@ -71,6 +75,7 @@ signals:
     void channelsChanged();
 
 private:
+    static int handleMidiEvent(void *data, fluid_midi_event_t *event);
     int allocateSynthChannel() const;
     struct InstrumentLayer {
         int synthChannel = -1;
@@ -90,6 +95,8 @@ private:
     fluid_settings_t *m_settings = nullptr;
     fluid_synth_t *m_synth = nullptr;
     fluid_audio_driver_t *m_audio = nullptr;
+    fluid_midi_driver_t *m_midi = nullptr;
+    bool m_midiInputRunning = false;
     int m_soundFontId = -1;
     QString m_status = QStringLiteral("Motor parado");
     QStringList m_soundFonts;
