@@ -15,6 +15,7 @@ ApplicationWindow {
     property int currentPage: 0
     property int currentBank: 0
     property string selectedScene: "Inicial"
+    property int currentPresetChannel: 0
     property var sceneNames: studio.scenes
     readonly property color panel: "#101943"
     readonly property color panelRaised: "#17234f"
@@ -39,20 +40,6 @@ ApplicationWindow {
             }
             Label { text: "LINUX"; color: "#8998c2"; font.pixelSize: 10; font.bold: true }
             Item { Layout.fillWidth: true }
-            Button {
-                text: "▶"
-                font.pixelSize: 17
-                Layout.preferredWidth: 44
-                palette.buttonText: "#ffffff"
-                background: Rectangle { color: window.panel; radius: 8; border.color: window.line }
-            }
-            Button {
-                text: "■"
-                font.pixelSize: 15
-                Layout.preferredWidth: 44
-                palette.buttonText: "#ffffff"
-                background: Rectangle { color: window.panel; radius: 8; border.color: window.line }
-            }
             Label {
                 text: "001 | 1 | 000     4/4     120 BPM"
                 color: window.textMain
@@ -210,8 +197,12 @@ ApplicationWindow {
                                         Button {
                                             Layout.fillWidth: true
                                             Layout.preferredHeight: 38
-                                            text: "Sem instrumento"
+                                            text: studio.activeSoundFont.length ? "Escolher preset" : "Sem instrumento"
                                             font.pixelSize: 9
+                                            onClicked: {
+                                                window.currentPresetChannel = strip.channelNumber - 1
+                                                presetDialog.open()
+                                            }
                                             palette.buttonText: window.textMain
                                             background: Rectangle { color: window.panelRaised; radius: 6; border.color: "#6576a6" }
                                         }
@@ -309,15 +300,44 @@ ApplicationWindow {
                                         placeholderTextColor: "#8493bb"
                                         background: Rectangle { color: "#080d2b"; radius: 6; border.color: window.line }
                                     }
-                                    Item { Layout.fillHeight: true }
                                     Label {
-                                        text: "Nenhum SoundFont carregado nesta sessão.\n\nA biblioteca será conectada ao gerenciador de arquivos na próxima etapa."
+                                        text: studio.soundFonts.length === 0
+                                              ? "Nenhum SoundFont carregado. Use Adicionar SF2/SF3 para carregar um arquivo."
+                                              : "Carregados nesta sessão"
                                         color: window.textMuted
-                                        wrapMode: Text.WordWrap
-                                        horizontalAlignment: Text.AlignHCenter
+                                        font.pixelSize: 10
                                         Layout.fillWidth: true
                                     }
-                                    Item { Layout.fillHeight: true }
+                                    ListView {
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: true
+                                        clip: true
+                                        model: studio.soundFonts
+                                        delegate: Rectangle {
+                                            required property string modelData
+                                            width: ListView.view.width
+                                            height: 42
+                                            radius: 6
+                                            color: studio.activeSoundFont === modelData ? "#26396e" : "transparent"
+                                            border.color: studio.activeSoundFont === modelData ? "#c19b57" : "transparent"
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 8
+                                                anchors.rightMargin: 8
+                                                Label {
+                                                    text: modelData
+                                                    color: window.textMain
+                                                    elide: Text.ElideMiddle
+                                                    Layout.fillWidth: true
+                                                }
+                                                Label {
+                                                    text: studio.activeSoundFont === modelData ? "ATIVO" : ""
+                                                    color: "#d7b36e"
+                                                    font.pixelSize: 9
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                             Frame {
@@ -327,8 +347,42 @@ ApplicationWindow {
                                 ColumnLayout {
                                     anchors.fill: parent
                                     Label { text: "PRESETS"; color: window.textMain; font.pixelSize: 14; font.bold: true }
-                                    Label { text: "Selecione um SoundFont para visualizar seus bancos e presets."; color: window.textMuted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-                                    Item { Layout.fillHeight: true }
+                                    Label {
+                                        text: studio.activeSoundFont.length
+                                              ? studio.activeSoundFont
+                                              : "Nenhum SoundFont ativo"
+                                        color: window.textMuted
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+                                    ListView {
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: true
+                                        clip: true
+                                        model: studio.presets
+                                        delegate: Button {
+                                            required property string modelData
+                                            width: ListView.view.width
+                                            text: modelData
+                                            font.pixelSize: 10
+                                            horizontalAlignment: Text.AlignLeft
+                                            onClicked: {
+                                                studio.selectPreset(window.currentPresetChannel, index)
+                                                presetDialog.close()
+                                            }
+                                            palette.buttonText: window.textMain
+                                            background: Rectangle {
+                                                color: parent.down ? "#344b91" : window.panelRaised
+                                                radius: 5
+                                                border.color: window.line
+                                            }
+                                        }
+                                    }
+                                    Label {
+                                        text: "Canal de destino: " + (window.currentPresetChannel + 1)
+                                        color: "#d7b36e"
+                                        font.pixelSize: 10
+                                    }
                                 }
                             }
                         }
@@ -591,6 +645,23 @@ ApplicationWindow {
                     }
                 }
             }
+        }
+    }
+
+    Dialog {
+        id: presetDialog
+        modal: true
+        title: "Selecionar preset — canal " + (window.currentPresetChannel + 1)
+        standardButtons: Dialog.Close
+        anchors.centerIn: parent
+        width: Math.min(window.width * 0.72, 620)
+        height: Math.min(window.height * 0.78, 640)
+        contentItem: Label {
+            text: studio.presets.length
+                  ? "Os presets estão disponíveis na tela SoundFonts. Selecione um item na lista."
+                  : "Carregue primeiro um arquivo SF2 ou SF3."
+            color: window.textMuted
+            wrapMode: Text.WordWrap
         }
     }
 
