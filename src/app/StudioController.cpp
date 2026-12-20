@@ -105,6 +105,8 @@ void StudioController::stopEngine()
 
     m_soundFontId = -1;
     m_soundFonts.clear();
+    m_soundFontPaths.clear();
+    m_soundFontIds.clear();
     m_presets.clear();
     m_activeSoundFont.clear();
     for (int channel = 0; channel < 16; ++channel)
@@ -142,7 +144,14 @@ bool StudioController::loadSoundFont(const QString &path)
         return false;
     }
 
-    const int soundFontId = fluid_synth_sfload(m_synth, path.toUtf8().constData(), 1);
+    const QString canonicalPath = fileInfo.canonicalFilePath();
+    const int existingIndex = m_soundFontPaths.indexOf(canonicalPath);
+    if (existingIndex >= 0) {
+        activateSoundFont(m_soundFonts.value(existingIndex));
+        return true;
+    }
+
+    const int soundFontId = fluid_synth_sfload(m_synth, canonicalPath.toUtf8().constData(), 1);
     if (soundFontId < 0) {
         setStatus("Não foi possível carregar o SoundFont");
         return false;
@@ -150,14 +159,27 @@ bool StudioController::loadSoundFont(const QString &path)
 
     m_soundFontId = soundFontId;
     m_activeSoundFont = fileInfo.fileName();
-
-    if (!m_soundFonts.contains(m_activeSoundFont))
-        m_soundFonts.append(m_activeSoundFont);
+    m_soundFontPaths.append(canonicalPath);
+    m_soundFontIds.append(soundFontId);
+    m_soundFonts.append(m_activeSoundFont);
 
     refreshPresets();
     emit soundFontsChanged();
     setStatus("SoundFont carregado: " + m_activeSoundFont);
     return true;
+}
+
+void StudioController::activateSoundFont(const QString &name)
+{
+    const int index = m_soundFonts.indexOf(name);
+    if (index < 0 || index >= m_soundFontIds.size())
+        return;
+
+    m_soundFontId = m_soundFontIds.at(index);
+    m_activeSoundFont = m_soundFonts.at(index);
+    refreshPresets();
+    emit soundFontsChanged();
+    setStatus("SoundFont ativo: " + m_activeSoundFont);
 }
 
 void StudioController::refreshPresets()
