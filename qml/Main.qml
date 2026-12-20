@@ -729,7 +729,14 @@ ApplicationWindow {
                     width: ListView.view.width
                     text: modelData
                     font.pixelSize: 11
-                    horizontalAlignment: Text.AlignLeft
+                    contentItem: Text {
+                        text: parent.text
+                        font: parent.font
+                        color: parent.palette.buttonText
+                        horizontalAlignment: Text.AlignLeft
+                        verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
+                    }
                     onClicked: {
                         studio.selectPreset(window.currentPresetChannel, index)
                         presetDialog.close()
