@@ -339,11 +339,11 @@ void StudioController::selectPreset(int channel, const QString &soundFontName, i
         for (const auto &item : m_channelLayers[channel]) {
             names.append(item.presetName);
             if (!fonts.contains(item.soundFontName)) fonts.append(item.soundFontName);
-            fluid_synth_cc(m_synth, item.synthChannel, 7, static_cast<int>(std::lround(m_volumes[channel] * 127.0)));
-            fluid_synth_cc(m_synth, item.synthChannel, 10, static_cast<int>(std::lround(m_pans[channel] * 127.0)));
         }
         m_channelSoundFontNames[channel] = fonts.join(" + ");
         m_channelPresetNames[channel] = names.join(" + ");
+        setChannelVolume(channel, m_volumes[channel]);
+        setChannelPan(channel, m_pans[channel]);
         emit channelsChanged();
         setStatus(QString("%1 camada(s) atribuída(s) ao canal MIDI %2").arg(m_channelLayers[channel].size()).arg(channel + 1));
         return;
