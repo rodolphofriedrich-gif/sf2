@@ -36,6 +36,7 @@ public:
     Q_INVOKABLE bool loadSoundFont(const QString &path);
     Q_INVOKABLE void selectPreset(int channel, int presetIndex);
     Q_INVOKABLE void setChannelVolume(int channel, double value);
+    Q_INVOKABLE void setChannelPan(int channel, double value);
     Q_INVOKABLE void setChannelMute(int channel, bool muted);
     Q_INVOKABLE void setChannelSolo(int channel, bool solo);
     Q_INVOKABLE void setEffects(bool reverb, bool chorus);
@@ -70,6 +71,7 @@ private:
     bool m_reverb = true;
     bool m_chorus = true;
     double m_volumes[16];
+    double m_pans[16];
     bool m_mutes[16];
     bool m_solos[16];
     int m_programs[16];
