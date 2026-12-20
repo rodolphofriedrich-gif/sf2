@@ -384,9 +384,13 @@ void StudioController::setChannelPan(int channel, double value)
 
     m_pans[channel] = std::clamp(value, 0.0, 1.0);
     emit channelsChanged();
-    if (m_synth)
-        fluid_synth_cc(m_synth, channel, 10,
-                       static_cast<int>(std::lround(m_pans[channel] * 127.0)));
+    if (m_synth) {
+        if (m_channelLayers[channel].isEmpty())
+            fluid_synth_cc(m_synth, channel, 10, static_cast<int>(std::lround(m_pans[channel] * 127.0)));
+        else
+            for (const auto &layer : m_channelLayers[channel])
+                fluid_synth_cc(m_synth, layer.synthChannel, 10, static_cast<int>(std::lround(m_pans[channel] * 127.0)));
+    }
 }
 
 void StudioController::setChannelMute(int channel, bool muted)
@@ -413,6 +417,47 @@ void StudioController::setChannelSolo(int channel, bool solo)
     for (int i = 0; i < 16; ++i)
         setChannelVolume(i, m_volumes[i]);
     emit channelsChanged();
+}
+
+void StudioController::removeChannelLayer(int channel, int layerIndex)
+{
+    if (!m_synth || channel < 0 || channel > 15 || layerIndex < 0 || layerIndex >= m_channelLayers[channel].size()) return;
+    const int synthChannel = m_channelLayers[channel].at(layerIndex).synthChannel;
+    fluid_synth_all_sounds_off(m_synth, synthChannel);
+    m_channelLayers[channel].removeAt(layerIndex);
+    QStringList names, fonts;
+    for (const auto &layer : m_channelLayers[channel]) {
+        names.append(layer.presetName);
+        if (!fonts.contains(layer.soundFontName)) fonts.append(layer.soundFontName);
+    }
+    m_channelPresetNames[channel] = names.join(" + ");
+    m_channelSoundFontNames[channel] = fonts.join(" + ");
+    m_programs[channel] = m_channelLayers[channel].isEmpty() ? 0 : m_channelLayers[channel].last().program;
+    emit channelsChanged();
+    setStatus(QString("Camada removida do canal MIDI %1").arg(channel + 1));
+}
+
+void StudioController::noteOn(int channel, int key, int velocity)
+{
+    if (!m_synth || channel < 0 || channel > 15 || key < 0 || key > 127) return;
+    const int v = std::clamp(velocity, 0, 127);
+    if (v == 0) { noteOff(channel, key); return; }
+    if (m_channelLayers[channel].isEmpty()) { fluid_synth_noteon(m_synth, channel, key, v); return; }
+    for (const auto &layer : m_channelLayers[channel]) fluid_synth_noteon(m_synth, layer.synthChannel, key, v);
+}
+
+void StudioController::noteOff(int channel, int key)
+{
+    if (!m_synth || channel < 0 || channel > 15 || key < 0 || key > 127) return;
+    if (m_channelLayers[channel].isEmpty()) { fluid_synth_noteoff(m_synth, channel, key); return; }
+    for (const auto &layer : m_channelLayers[channel]) fluid_synth_noteoff(m_synth, layer.synthChannel, key);
+}
+
+void StudioController::controlChange(int channel, int controller, int value)
+{
+    if (!m_synth || channel < 0 || channel > 15 || controller < 0 || controller > 127 || value < 0 || value > 127) return;
+    if (m_channelLayers[channel].isEmpty()) { fluid_synth_cc(m_synth, channel, controller, value); return; }
+    for (const auto &layer : m_channelLayers[channel]) fluid_synth_cc(m_synth, layer.synthChannel, controller, value);
 }
 
 void StudioController::setEffects(bool reverb, bool chorus)
