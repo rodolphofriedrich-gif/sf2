@@ -193,7 +193,7 @@ ApplicationWindow {
                                             Layout.preferredWidth: 60
                                             Layout.preferredHeight: 68
                                             caption: "PAN"
-                                            value: 50
+                                            value: studio.channels[strip.channelNumber - 1].pan * 100
                                             onMoved: studio.setChannelPan(strip.channelNumber - 1, value / 100.0)
                                         }
                                         Button {
@@ -215,6 +215,7 @@ ApplicationWindow {
                                                 Layout.fillWidth: true
                                                 text: "M"
                                                 checkable: true
+                                                checked: studio.channels[strip.channelNumber - 1].muted
                                                 font.pixelSize: 10
                                                 onToggled: studio.setChannelMute(strip.channelNumber - 1, checked)
                                                 palette.buttonText: checked ? "#ffffff" : window.textMuted
@@ -224,6 +225,7 @@ ApplicationWindow {
                                                 Layout.fillWidth: true
                                                 text: "S"
                                                 checkable: true
+                                                checked: studio.channels[strip.channelNumber - 1].solo
                                                 font.pixelSize: 10
                                                 onToggled: studio.setChannelSolo(strip.channelNumber - 1, checked)
                                                 palette.buttonText: checked ? "#ffffff" : window.textMuted
@@ -236,10 +238,10 @@ ApplicationWindow {
                                             Layout.fillHeight: true
                                             Layout.alignment: Qt.AlignHCenter
                                             compact: true
-                                            value: 102
+                                            value: studio.channels[strip.channelNumber - 1].volume * 127
                                             onMoved: studio.setChannelVolume(strip.channelNumber - 1, value / 127.0)
                                         }
-                                        Label { text: Math.round(channelFader.value); color: window.textMain; font.pixelSize: 10; Layout.alignment: Qt.AlignHCenter }
+                                        Label { text: Math.round(studio.channels[strip.channelNumber - 1].volume * 127); color: window.textMain; font.pixelSize: 10; Layout.alignment: Qt.AlignHCenter }
                                         Label { text: String(strip.channelNumber); color: window.textMuted; font.pixelSize: 10; Layout.alignment: Qt.AlignHCenter }
                                     }
                                 }
