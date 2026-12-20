@@ -3,6 +3,7 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QCoreApplication>
+#include <QUrl>
 int main(int argc,char *argv[]){
  QApplication app(argc,argv);
  QCoreApplication::setApplicationName("FluidSynth Studio Linux");
@@ -10,7 +11,7 @@ int main(int argc,char *argv[]){
  StudioController studio;
  QQmlApplicationEngine engine;
  engine.rootContext()->setContextProperty("studio",&studio);
- engine.loadFromModule("FluidSynthStudio","Main");
+ engine.load(QUrl(QStringLiteral("qrc:/qt/qml/FluidSynthStudio/Main.qml")));
  if(engine.rootObjects().isEmpty()) return 1;
  return app.exec();
 }
