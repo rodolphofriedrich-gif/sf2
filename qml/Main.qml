@@ -334,10 +334,14 @@ ApplicationWindow {
                                                     Layout.fillWidth: true
                                                 }
                                                 Label {
-                                                    text: studio.activeSoundFont === modelData ? "ATIVO" : ""
+                                                    text: studio.activeSoundFont === modelData ? "ATIVO" : "ATIVAR"
                                                     color: "#d7b36e"
                                                     font.pixelSize: 9
                                                 }
+                                            }
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                onClicked: studio.activateSoundFont(modelData)
                                             }
                                         }
                                     }
