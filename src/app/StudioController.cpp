@@ -62,6 +62,19 @@ QVariantList StudioController::channels() const
     return result;
 }
 
+int StudioController::allocateSynthChannel() const
+{
+    if (!m_synth) return -1;
+    for (int candidate = 16; candidate < 256; ++candidate) {
+        bool used = false;
+        for (int logical = 0; logical < 16 && !used; ++logical)
+            for (const auto &layer : m_channelLayers[logical])
+                if (layer.synthChannel == candidate) { used = true; break; }
+        if (!used) return candidate;
+    }
+    return -1;
+}
+
 void StudioController::setStatus(const QString &message)
 {
     if (m_status == message)
@@ -306,14 +319,7 @@ void StudioController::selectPreset(int channel, const QString &soundFontName, i
 
         const int bank = fluid_preset_get_banknum(preset);
         const int program = fluid_preset_get_num(preset);
-        int synthChannel = -1;
-        for (int candidate = 16; candidate < 256 && synthChannel < 0; ++candidate) {
-            bool used = false;
-            for (int logical = 0; logical < 16 && !used; ++logical)
-                for (const auto &layer : m_channelLayers[logical])
-                    if (layer.synthChannel == candidate) { used = true; break; }
-            if (!used) synthChannel = candidate;
-        }
+        const int synthChannel = allocateSynthChannel();
         if (synthChannel < 0) {
             setStatus("Limite de camadas de instrumentos atingido (240)");
             return;
@@ -512,6 +518,7 @@ QJsonObject StudioController::captureScene() const
     QJsonArray mutes;
     QJsonArray solos;
     QJsonArray programs;
+    QJsonArray channelLayers;
 
     for (int i = 0; i < 16; ++i) {
         volumes.append(m_volumes[i]);
@@ -519,8 +526,18 @@ QJsonObject StudioController::captureScene() const
         mutes.append(m_mutes[i]);
         solos.append(m_solos[i]);
         programs.append(m_programs[i]);
+        QJsonArray layers;
+        for (const auto &layer : m_channelLayers[i]) {
+            QJsonObject item;
+            item["soundFont"] = layer.soundFontName;
+            item["bank"] = layer.bank;
+            item["program"] = layer.program;
+            layers.append(item);
+        }
+        channelLayers.append(layers);
     }
 
+    scene["channelLayers"] = channelLayers;
     scene["volumes"] = volumes;
     scene["pans"] = pans;
     scene["mutes"] = mutes;
@@ -566,6 +583,53 @@ void StudioController::applyScene(const QJsonObject &scene)
     const QJsonArray mutes = scene["mutes"].toArray();
     const QJsonArray solos = scene["solos"].toArray();
     const QJsonArray programs = scene["programs"].toArray();
+    const QJsonArray savedLayers = scene["channelLayers"].toArray();
+
+    if (m_synth) {
+        for (int i = 0; i < 16; ++i) {
+            for (const auto &layer : m_channelLayers[i])
+                fluid_synth_all_sounds_off(m_synth, layer.synthChannel);
+            m_channelLayers[i].clear();
+            m_channelPresetNames[i].clear();
+            m_channelSoundFontNames[i].clear();
+        }
+        for (int i = 0; i < 16 && i < savedLayers.size(); ++i) {
+            const QJsonArray layers = savedLayers[i].toArray();
+            QStringList presetNames, fontNames;
+            for (const QJsonValue &value : layers) {
+                const QJsonObject item = value.toObject();
+                const QString fontName = item["soundFont"].toString();
+                const int fontIndex = m_soundFonts.indexOf(fontName);
+                if (fontIndex < 0 || fontIndex >= m_soundFontIds.size())
+                    continue;
+                const int synthChannel = allocateSynthChannel();
+                if (synthChannel < 16)
+                    break;
+                const int fontId = m_soundFontIds.at(fontIndex);
+                const int bank = item["bank"].toInt();
+                const int program = item["program"].toInt();
+                if (fluid_synth_program_select(m_synth, synthChannel, fontId, bank, program) != FLUID_OK)
+                    continue;
+                InstrumentLayer layer;
+                layer.synthChannel = synthChannel;
+                layer.soundFontId = fontId;
+                layer.bank = bank;
+                layer.program = program;
+                layer.soundFontName = fontName;
+                fluid_sfont_t *sf = fluid_synth_get_sfont_by_id(m_synth, fontId);
+                if (sf) {
+                    fluid_preset_t *pr = fluid_sfont_get_preset(sf, bank, program);
+                    if (pr) layer.presetName = QString::fromUtf8(fluid_preset_get_name(pr));
+                }
+                if (layer.presetName.isEmpty()) layer.presetName = QString("Programa %1").arg(program);
+                m_channelLayers[i].append(layer);
+                presetNames.append(layer.presetName);
+                if (!fontNames.contains(fontName)) fontNames.append(fontName);
+            }
+            m_channelPresetNames[i] = presetNames.join(" + ");
+            m_channelSoundFontNames[i] = fontNames.join(" + ");
+        }
+    }
 
     for (int i = 0; i < 16; ++i) {
         if (i < volumes.size())
@@ -580,10 +644,18 @@ void StudioController::applyScene(const QJsonObject &scene)
             m_programs[i] = programs[i].toInt();
     }
 
+    bool soloAlreadyAssigned = false;
+    for (int i = 0; i < 16; ++i) {
+        if (m_solos[i]) {
+            if (soloAlreadyAssigned) m_solos[i] = false;
+            else soloAlreadyAssigned = true;
+        }
+    }
     for (int i = 0; i < 16; ++i) {
         setChannelVolume(i, m_volumes[i]);
         setChannelPan(i, m_pans[i]);
     }
+    emit channelsChanged();
 }
 
 bool StudioController::loadScene(const QString &name)
