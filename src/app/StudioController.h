@@ -41,7 +41,9 @@ public:
     Q_INVOKABLE void chooseSoundFont();
     Q_INVOKABLE bool loadSoundFont(const QString &path);
     Q_INVOKABLE void activateSoundFont(const QString &name);
+    Q_INVOKABLE QStringList presetsForSoundFont(const QString &name) const;
     Q_INVOKABLE void selectPreset(int channel, int presetIndex);
+    Q_INVOKABLE void selectPreset(int channel, const QString &soundFontName, int presetIndex);
     Q_INVOKABLE void setChannelVolume(int channel, double value);
     Q_INVOKABLE void setChannelPan(int channel, double value);
     Q_INVOKABLE void setMasterVolume(double value);
@@ -88,4 +90,9 @@ private:
     bool m_mutes[16];
     bool m_solos[16];
     int m_programs[16];
+    int m_channelSoundFontIds[16];
+    int m_channelBanks[16];
+    int m_channelPresetNumbers[16];
+    QString m_channelSoundFontNames[16];
+    QString m_channelPresetNames[16];
 };
