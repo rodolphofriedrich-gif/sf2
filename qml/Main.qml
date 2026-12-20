@@ -359,7 +359,10 @@ ApplicationWindow {
                                             }
                                             MouseArea {
                                                 anchors.fill: parent
-                                                onClicked: studio.activateSoundFont(modelData)
+                                                onClicked: {
+                                                studio.activateSoundFont(modelData)
+                                                window.currentPresetSoundFont = modelData
+                                            }
                                             }
                                         }
                                     }
