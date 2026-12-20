@@ -226,6 +226,27 @@ ApplicationWindow {
                                             Layout.fillWidth: true
                                             horizontalAlignment: Text.AlignHCenter
                                         }
+                                        Repeater {
+                                            model: studio.channels[strip.channelNumber - 1].layers
+                                            delegate: RowLayout {
+                                                required property var modelData
+                                                required property int index
+                                                Layout.fillWidth: true
+                                                spacing: 2
+                                                Label {
+                                                    text: modelData.preset
+                                                    color: "#D7E3F2"
+                                                    font.pixelSize: 8
+                                                    elide: Text.ElideRight
+                                                    Layout.fillWidth: true
+                                                }
+                                                ToolButton {
+                                                    text: "×"
+                                                    padding: 1
+                                                    onClicked: studio.removeChannelLayer(strip.channelNumber - 1, index)
+                                                }
+                                            }
+                                        }
                                         RowLayout {
                                             Layout.fillWidth: true
                                             spacing: 3
@@ -237,7 +258,7 @@ ApplicationWindow {
                                                 font.pixelSize: 10
                                                 onClicked: studio.setChannelMute(strip.channelNumber - 1, checked)
                                                 palette.buttonText: checked ? "#ffffff" : window.textMuted
-                                                background: Rectangle { radius: 5; color: parent.checked ? "#8b3d54" : "#18224e"; border.color: window.line }
+                                                background: Rectangle { radius: 5; color: parent.checked ? "#4A202A" : "#1A2234"; border.color: parent.checked ? "#D36B7C" : window.line }
                                             }
                                             Button {
                                                 Layout.fillWidth: true
@@ -247,7 +268,7 @@ ApplicationWindow {
                                                 font.pixelSize: 10
                                                 onClicked: studio.setChannelSolo(strip.channelNumber - 1, checked)
                                                 palette.buttonText: checked ? "#ffffff" : window.textMuted
-                                                background: Rectangle { radius: 5; color: parent.checked ? "#a47a2d" : "#18224e"; border.color: window.line }
+                                                background: Rectangle { radius: 5; color: parent.checked ? "#5A3A0B" : "#1A2234"; border.color: parent.checked ? window.amber : window.line }
                                             }
                                         }
                                         Label { text: "VOLUME"; color: "#8796c0"; font.pixelSize: 8; Layout.alignment: Qt.AlignHCenter }
@@ -290,7 +311,7 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             Label { text: "REVERB     CHORUS     DELAY"; color: window.textMuted; font.pixelSize: 10 }
                             Item { Layout.fillWidth: true }
-                            Label { text: "Volume, pan, mute/solo conectados • Entrada MIDI física pendente"; color: "#c9a86a"; font.pixelSize: 9 }
+                            Label { text: "Mute múltiplo • Solo exclusivo • Camadas por canal"; color: window.textMuted; font.pixelSize: 9 }
                         }
                     }
                 }
