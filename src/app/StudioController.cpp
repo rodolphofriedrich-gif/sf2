@@ -16,6 +16,17 @@
 StudioController::StudioController(QObject *parent)
     : QObject(parent)
 {
+    connect(this, &StudioController::midiEventReceived, this,
+            [this](int type, int channel, int data1, int data2) {
+                switch (type) {
+                case NOTE_ON: noteOn(channel, data1, data2); break;
+                case NOTE_OFF: noteOff(channel, data1); break;
+                case CONTROL_CHANGE: controlChange(channel, data1, data2); break;
+                case PITCH_BEND: pitchBend(channel, data1); break;
+                default: break; // Program Change não substitui as camadas escolhidas no mixer.
+                }
+            }, Qt::QueuedConnection);
+
     for (int i = 0; i < 16; ++i) {
         m_volumes[i] = 0.8;
         m_pans[i] = 0.5;
@@ -27,6 +38,41 @@ StudioController::StudioController(QObject *parent)
         m_channelPresetNumbers[i] = 0;
         m_channelSoundFontNames[i].clear();
         m_channelPresetNames[i].clear();
+    }
+}
+
+int StudioController::handleMidiEvent(void *data, fluid_midi_event_t *event)
+{
+    if (!data || !event)
+        return FLUID_FAILED;
+
+    auto *self = static_cast<StudioController *>(data);
+    const int type = fluid_midi_event_get_type(event);
+    const int channel = fluid_midi_event_get_channel(event);
+    if (channel < 0 || channel > 15)
+        return FLUID_FAILED;
+
+    switch (type) {
+    case NOTE_ON:
+        emit self->midiEventReceived(type, channel,
+                                     fluid_midi_event_get_key(event),
+                                     fluid_midi_event_get_velocity(event));
+        return FLUID_OK;
+    case NOTE_OFF:
+        emit self->midiEventReceived(type, channel,
+                                     fluid_midi_event_get_key(event), 0);
+        return FLUID_OK;
+    case CONTROL_CHANGE:
+        emit self->midiEventReceived(type, channel,
+                                     fluid_midi_event_get_control(event),
+                                     fluid_midi_event_get_value(event));
+        return FLUID_OK;
+    case PITCH_BEND:
+        emit self->midiEventReceived(type, channel,
+                                     fluid_midi_event_get_pitch(event), 0);
+        return FLUID_OK;
+    default:
+        return FLUID_OK;
     }
 }
 
@@ -125,17 +171,36 @@ void StudioController::startEngine()
     fluid_synth_set_reverb_on(m_synth, m_reverb ? 1 : 0);
     fluid_synth_set_chorus_on(m_synth, m_chorus ? 1 : 0);
 
+    // O driver ALSA Sequencer conecta automaticamente as fontes MIDI disponíveis.
+    fluid_settings_setint(m_settings, "midi.autoconnect", 1);
+    fluid_settings_setstr(m_settings, "midi.portname", "FluidSynth Studio");
+    m_midi = new_fluid_midi_driver(m_settings, &StudioController::handleMidiEvent, this);
+    m_midiInputRunning = (m_midi != nullptr);
+    emit midiInputRunningChanged();
+
     for (int channel = 0; channel < 16; ++channel) {
         setChannelVolume(channel, m_volumes[channel]);
         setChannelPan(channel, m_pans[channel]);
     }
 
-    setStatus("Motor ativo · FluidSynth " + QString::fromLatin1(fluid_version_str()));
+    setStatus(QString("Motor ativo · FluidSynth %1 · MIDI %2")
+                  .arg(QString::fromLatin1(fluid_version_str()))
+                  .arg(m_midiInputRunning ? "ALSA habilitado" : "indisponível"));
     emit engineRunningChanged();
 }
 
 void StudioController::stopEngine()
 {
+    // Encerra a thread de entrada antes de destruir o sintetizador.
+    if (m_midi) {
+        delete_fluid_midi_driver(m_midi);
+        m_midi = nullptr;
+    }
+    if (m_midiInputRunning) {
+        m_midiInputRunning = false;
+        emit midiInputRunningChanged();
+    }
+
     if (m_audio) {
         delete_fluid_audio_driver(m_audio);
         m_audio = nullptr;
@@ -478,6 +543,17 @@ void StudioController::controlChange(int channel, int controller, int value)
     for (const auto &layer : m_channelLayers[channel]) fluid_synth_cc(m_synth, layer.synthChannel, controller, value);
 }
 
+void StudioController::pitchBend(int channel, int value)
+{
+    if (!m_synth || channel < 0 || channel > 15 || value < 0 || value > 16383) return;
+    if (m_channelLayers[channel].isEmpty()) {
+        fluid_synth_pitch_bend(m_synth, channel, value);
+        return;
+    }
+    for (const auto &layer : m_channelLayers[channel])
+        fluid_synth_pitch_bend(m_synth, layer.synthChannel, value);
+}
+
 void StudioController::setEffects(bool reverb, bool chorus)
 {
     m_reverb = reverb;
@@ -688,7 +764,3 @@ void StudioController::deleteScene(const QString &name)
     setStatus("Cena removida: " + name);
 }
 
-QStringList StudioController::midiInputs() const
-{
-    return {"Entrada MIDI física ainda não integrada nesta versão."};
-}
