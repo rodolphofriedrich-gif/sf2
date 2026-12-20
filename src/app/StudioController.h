@@ -49,7 +49,7 @@ public:
     Q_INVOKABLE void setChannelSolo(int channel, bool solo);
     Q_INVOKABLE void setEffects(bool reverb, bool chorus);
     Q_INVOKABLE void saveScene(const QString &name);
-    Q_INVOKABLE void loadScene(const QString &name);
+    Q_INVOKABLE bool loadScene(const QString &name);
     Q_INVOKABLE void deleteScene(const QString &name);
     Q_INVOKABLE QStringList midiInputs() const;
 
