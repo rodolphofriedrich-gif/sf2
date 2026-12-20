@@ -19,6 +19,7 @@ class StudioController final : public QObject
     Q_PROPERTY(bool reverbEnabled READ reverbEnabled NOTIFY effectsChanged)
     Q_PROPERTY(bool chorusEnabled READ chorusEnabled NOTIFY effectsChanged)
     Q_PROPERTY(double masterVolume READ masterVolume NOTIFY masterVolumeChanged)
+    Q_PROPERTY(QVariantList channels READ channels NOTIFY channelsChanged)
 public:
     explicit StudioController(QObject *parent = nullptr);
     ~StudioController() override;
@@ -32,6 +33,7 @@ public:
     bool reverbEnabled() const { return m_reverb; }
     bool chorusEnabled() const { return m_chorus; }
     double masterVolume() const { return m_masterVolume; }
+    QVariantList channels() const;
 
     Q_INVOKABLE void startEngine();
     Q_INVOKABLE void stopEngine();
@@ -58,6 +60,7 @@ signals:
     void scenesChanged();
     void effectsChanged();
     void masterVolumeChanged();
+    void channelsChanged();
 
 private:
     void setStatus(const QString &message);
