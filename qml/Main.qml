@@ -16,6 +16,7 @@ ApplicationWindow {
     property int currentBank: 0
     property string selectedScene: "Inicial"
     property int currentPresetChannel: 0
+    property string sceneToDelete: ""
     property var sceneNames: studio.scenes
     readonly property color panel: "#101943"
     readonly property color panelRaised: "#17234f"
@@ -552,18 +553,33 @@ ApplicationWindow {
                                         Label { text: modelData; color: window.textMain; font.pixelSize: 15; font.bold: true }
                                         Label { text: "Cena salva • " + modelData; color: window.textMuted; font.pixelSize: 10 }
                                         Item { Layout.fillHeight: true }
-                                        Button {
-                                            text: window.selectedScene === modelData ? "✓ Ativa" : "Carregar cena"
+                                        RowLayout {
                                             Layout.fillWidth: true
-                                            onClicked: { studio.loadScene(modelData); window.selectedScene = modelData }
-                                            palette.buttonText: "#ffffff"
-                                            background: Rectangle { color: "#344b91"; radius: 6; border.color: "#879bd1" }
+                                            Button {
+                                                text: window.selectedScene === modelData ? "✓ Ativa" : "Carregar"
+                                                Layout.fillWidth: true
+                                                onClicked: {
+                                                    studio.loadScene(modelData)
+                                                    window.selectedScene = modelData
+                                                }
+                                                palette.buttonText: "#ffffff"
+                                                background: Rectangle { color: "#344b91"; radius: 6; border.color: "#879bd1" }
+                                            }
+                                            Button {
+                                                text: "Excluir"
+                                                onClicked: {
+                                                    window.sceneToDelete = modelData
+                                                    deleteSceneDialog.open()
+                                                }
+                                                palette.buttonText: "#f2c4ce"
+                                                background: Rectangle { color: "#48263d"; radius: 6; border.color: "#8b3d54" }
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
-                        Label { text: "Demonstração visual: salvar e carregar cenas será ligado à persistência quando os modelos do estúdio estiverem implementados."; color: "#c9a86a"; font.pixelSize: 10; wrapMode: Text.WordWrap }
+                        Label { text: "Persistência local: volume master e por canal, panorama, mute, solo, Reverb e Chorus. SoundFonts e presets ainda não são restaurados automaticamente."; color: "#c9a86a"; font.pixelSize: 10; wrapMode: Text.WordWrap }
                     }
                 }
 
@@ -652,6 +668,25 @@ ApplicationWindow {
                     }
                 }
             }
+        }
+    }
+
+    Dialog {
+        id: deleteSceneDialog
+        modal: true
+        title: "Excluir cena"
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        anchors.centerIn: parent
+        onAccepted: {
+            studio.deleteScene(window.sceneToDelete)
+            if (window.selectedScene === window.sceneToDelete)
+                window.selectedScene = ""
+            window.sceneToDelete = ""
+        }
+        contentItem: Label {
+            text: "Deseja excluir a cena '" + window.sceneToDelete + "'?"
+            color: window.textMain
+            wrapMode: Text.WordWrap
         }
     }
 
