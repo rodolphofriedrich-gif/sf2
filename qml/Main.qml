@@ -193,6 +193,7 @@ ApplicationWindow {
                                             Layout.preferredHeight: 68
                                             caption: "PAN"
                                             value: 50
+                                            onMoved: studio.setChannelPan(strip.channelNumber - 1, value / 100.0)
                                         }
                                         Button {
                                             Layout.fillWidth: true
