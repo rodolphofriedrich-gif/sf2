@@ -253,12 +253,14 @@ ApplicationWindow {
                                     Label { text: "MASTER"; color: "#fff0cc"; font.pixelSize: 10; font.bold: true; Layout.alignment: Qt.AlignHCenter }
                                     Item { Layout.fillHeight: true }
                                     StudioFader {
+                                        id: masterFader
                                         Layout.fillHeight: true
                                         Layout.alignment: Qt.AlignHCenter
                                         compact: true
-                                        value: 110
+                                        value: studio.masterVolume * 127
+                                        onMoved: studio.setMasterVolume(value / 127.0)
                                     }
-                                    Label { text: "110"; color: "#fff0cc"; font.pixelSize: 10; Layout.alignment: Qt.AlignHCenter }
+                                    Label { text: Math.round(masterFader.value); color: "#fff0cc"; font.pixelSize: 10; Layout.alignment: Qt.AlignHCenter }
                                     Label { text: "SAÍDA"; color: "#fff0cc"; font.pixelSize: 8; Layout.alignment: Qt.AlignHCenter }
                                 }
                             }
