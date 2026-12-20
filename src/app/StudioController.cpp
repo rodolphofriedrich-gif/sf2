@@ -378,11 +378,13 @@ void StudioController::setChannelVolume(int channel, double value)
             ? 0.0
             : m_volumes[channel];
 
-    fluid_synth_cc(
-        m_synth,
-        channel,
-        7,
-        static_cast<int>(std::lround(effectiveGain * 127.0)));
+    const int midiVolume = static_cast<int>(std::lround(effectiveGain * 127.0));
+    if (m_channelLayers[channel].isEmpty()) {
+        fluid_synth_cc(m_synth, channel, 7, midiVolume);
+    } else {
+        for (const auto &layer : m_channelLayers[channel])
+            fluid_synth_cc(m_synth, layer.synthChannel, 7, midiVolume);
+    }
 }
 
 void StudioController::setMasterVolume(double value)
