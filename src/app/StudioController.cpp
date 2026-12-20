@@ -30,6 +30,22 @@ StudioController::~StudioController()
     stopEngine();
 }
 
+QVariantList StudioController::channels() const
+{
+    QVariantList result;
+    result.reserve(16);
+    for (int i = 0; i < 16; ++i) {
+        QVariantMap channel;
+        channel.insert("volume", m_volumes[i]);
+        channel.insert("pan", m_pans[i]);
+        channel.insert("muted", m_mutes[i]);
+        channel.insert("solo", m_solos[i]);
+        channel.insert("program", m_programs[i]);
+        result.append(channel);
+    }
+    return result;
+}
+
 void StudioController::setStatus(const QString &message)
 {
     if (m_status == message)
