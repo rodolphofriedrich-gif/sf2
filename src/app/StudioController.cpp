@@ -22,6 +22,11 @@ StudioController::StudioController(QObject *parent)
         m_mutes[i] = false;
         m_solos[i] = false;
         m_programs[i] = 0;
+        m_channelSoundFontIds[i] = -1;
+        m_channelBanks[i] = 0;
+        m_channelPresetNumbers[i] = 0;
+        m_channelSoundFontNames[i].clear();
+        m_channelPresetNames[i].clear();
     }
 }
 
@@ -41,6 +46,8 @@ QVariantList StudioController::channels() const
         channel.insert("muted", m_mutes[i]);
         channel.insert("solo", m_solos[i]);
         channel.insert("program", m_programs[i]);
+        channel.insert("soundFont", m_channelSoundFontNames[i]);
+        channel.insert("preset", m_channelPresetNames[i]);
         result.append(channel);
     }
     return result;
@@ -127,8 +134,15 @@ void StudioController::stopEngine()
     m_soundFontIds.clear();
     m_presets.clear();
     m_activeSoundFont.clear();
-    for (int channel = 0; channel < 16; ++channel)
+    for (int channel = 0; channel < 16; ++channel) {
         m_programs[channel] = 0;
+        m_channelSoundFontIds[channel] = -1;
+        m_channelBanks[channel] = 0;
+        m_channelPresetNumbers[channel] = 0;
+        m_channelSoundFontNames[channel].clear();
+        m_channelPresetNames[channel].clear();
+    }
+    emit channelsChanged();
 
     emit soundFontsChanged();
     emit presetsChanged();
@@ -223,36 +237,83 @@ void StudioController::refreshPresets()
     emit presetsChanged();
 }
 
+QStringList StudioController::presetsForSoundFont(const QString &name) const
+{
+    QStringList result;
+    if (!m_synth)
+        return result;
+
+    const int soundFontIndex = m_soundFonts.indexOf(name);
+    if (soundFontIndex < 0 || soundFontIndex >= m_soundFontIds.size())
+        return result;
+
+    fluid_sfont_t *soundFont = fluid_synth_get_sfont_by_id(m_synth, m_soundFontIds.at(soundFontIndex));
+    if (!soundFont)
+        return result;
+
+    fluid_sfont_iteration_start(soundFont);
+    fluid_preset_t *preset = nullptr;
+    while ((preset = fluid_sfont_iteration_next(soundFont)) != nullptr) {
+        result.append(
+            QString("%1 · Banco %2 · Programa %3")
+                .arg(QString::fromUtf8(fluid_preset_get_name(preset)))
+                .arg(fluid_preset_get_banknum(preset))
+                .arg(fluid_preset_get_num(preset)));
+    }
+    return result;
+}
+
 void StudioController::selectPreset(int channel, int presetIndex)
 {
-    if (!m_synth || channel < 0 || channel > 15
-        || presetIndex < 0 || presetIndex >= m_presets.size()) {
+    selectPreset(channel, m_activeSoundFont, presetIndex);
+}
+
+void StudioController::selectPreset(int channel, const QString &soundFontName, int presetIndex)
+{
+    if (!m_synth || channel < 0 || channel > 15 || soundFontName.isEmpty()) {
+        setStatus("Selecione um SoundFont e um canal MIDI válidos");
         return;
     }
 
-    fluid_sfont_t *soundFont = fluid_synth_get_sfont_by_id(m_synth, m_soundFontId);
+    const int soundFontIndex = m_soundFonts.indexOf(soundFontName);
+    if (soundFontIndex < 0 || soundFontIndex >= m_soundFontIds.size()) {
+        setStatus("SoundFont selecionado não está carregado");
+        return;
+    }
+
+    const int soundFontId = m_soundFontIds.at(soundFontIndex);
+    fluid_sfont_t *soundFont = fluid_synth_get_sfont_by_id(m_synth, soundFontId);
     if (!soundFont)
         return;
 
     fluid_sfont_iteration_start(soundFont);
     fluid_preset_t *preset = nullptr;
     int index = 0;
-
     while ((preset = fluid_sfont_iteration_next(soundFont)) != nullptr) {
         if (index++ != presetIndex)
             continue;
 
-        fluid_synth_program_select(
-            m_synth,
-            channel,
-            m_soundFontId,
-            fluid_preset_get_banknum(preset),
-            fluid_preset_get_num(preset));
+        const int bank = fluid_preset_get_banknum(preset);
+        const int program = fluid_preset_get_num(preset);
+        if (fluid_synth_program_select(m_synth, channel, soundFontId, bank, program) != FLUID_OK) {
+            setStatus("O FluidSynth não conseguiu atribuir o preset ao canal");
+            return;
+        }
 
-        m_programs[channel] = presetIndex;
-        setStatus("Preset aplicado ao canal " + QString::number(channel + 1));
+        m_programs[channel] = program;
+        m_channelSoundFontIds[channel] = soundFontId;
+        m_channelBanks[channel] = bank;
+        m_channelPresetNumbers[channel] = program;
+        m_channelSoundFontNames[channel] = soundFontName;
+        m_channelPresetNames[channel] = QString::fromUtf8(fluid_preset_get_name(preset));
+        emit channelsChanged();
+        setStatus(QString("Instrumento %1 atribuído ao canal MIDI %2")
+                      .arg(m_channelPresetNames[channel])
+                      .arg(channel + 1));
         return;
     }
+
+    setStatus("Preset não encontrado no SoundFont selecionado");
 }
 
 void StudioController::setChannelVolume(int channel, double value)
