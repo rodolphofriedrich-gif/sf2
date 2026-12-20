@@ -4,6 +4,7 @@
 #include <QStringList>
 #include <QList>
 #include <QVariantList>
+#include <QVariantMap>
 #include <QJsonObject>
 #include <fluidsynth.h>
 
