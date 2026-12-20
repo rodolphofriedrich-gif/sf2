@@ -76,7 +76,8 @@ void StudioController::startEngine()
     }
 
     fluid_settings_setnum(m_settings, "synth.sample-rate", 44100.0);
-    fluid_settings_setint(m_settings, "synth.polyphony", 256);
+    fluid_settings_setint(m_settings, "synth.polyphony", 512);
+    fluid_settings_setint(m_settings, "synth.midi-channels", 256);
     fluid_settings_setnum(m_settings, "synth.gain", m_masterVolume);
 
     m_synth = new_fluid_synth(m_settings);
@@ -378,9 +379,15 @@ void StudioController::setChannelSolo(int channel, bool solo)
     if (channel < 0 || channel > 15)
         return;
 
-    m_solos[channel] = solo;
+    if (solo) {
+        for (int i = 0; i < 16; ++i)
+            m_solos[i] = (i == channel);
+    } else {
+        m_solos[channel] = false;
+    }
     for (int i = 0; i < 16; ++i)
         setChannelVolume(i, m_volumes[i]);
+    emit channelsChanged();
 }
 
 void StudioController::setEffects(bool reverb, bool chorus)
