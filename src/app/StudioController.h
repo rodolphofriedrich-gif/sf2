@@ -80,8 +80,6 @@ private:
         QString presetName;
     };
 
-    int allocateSynthChannel() const;
-    void applyChannelGain(int channel);
     void setStatus(const QString &message);
     void refreshPresets();
     QString scenesDirectory() const;
