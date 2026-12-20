@@ -7,7 +7,7 @@
 - Seleção de preset para canal MIDI.
 - Mixer inicial de 16 canais com volume por CC7, panorama por CC10, mute e solo via volume por canal.
 - Ativação/desativação de Reverb e Chorus.
-- Salvamento, listagem, carregamento e exclusão de cenas JSON em AppDataLocation/scenes.
+- Salvamento, listagem, carregamento e exclusão de cenas JSON em AppDataLocation/scenes, incluindo volume master, volume/pan por canal, mute/solo e Reverb/Chorus.
 - Pipeline de compilação no GitHub Actions.
 
 ## Limitações explícitas
