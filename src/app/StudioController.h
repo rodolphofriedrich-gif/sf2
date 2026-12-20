@@ -71,6 +71,7 @@ signals:
     void channelsChanged();
 
 private:
+    int allocateSynthChannel() const;
     struct InstrumentLayer {
         int synthChannel = -1;
         int soundFontId = -1;
