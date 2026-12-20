@@ -656,12 +656,39 @@ ApplicationWindow {
         anchors.centerIn: parent
         width: Math.min(window.width * 0.72, 620)
         height: Math.min(window.height * 0.78, 640)
-        contentItem: Label {
-            text: studio.presets.length
-                  ? "Os presets estão disponíveis na tela SoundFonts. Selecione um item na lista."
-                  : "Carregue primeiro um arquivo SF2 ou SF3."
-            color: window.textMuted
-            wrapMode: Text.WordWrap
+        contentItem: ColumnLayout {
+            spacing: 8
+            Label {
+                text: studio.activeSoundFont.length
+                      ? "SoundFont: " + studio.activeSoundFont
+                      : "Carregue primeiro um arquivo SF2 ou SF3."
+                color: window.textMuted
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
+            }
+            ListView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                model: studio.presets
+                delegate: Button {
+                    required property string modelData
+                    width: ListView.view.width
+                    text: modelData
+                    font.pixelSize: 11
+                    horizontalAlignment: Text.AlignLeft
+                    onClicked: {
+                        studio.selectPreset(window.currentPresetChannel, index)
+                        presetDialog.close()
+                    }
+                    palette.buttonText: window.textMain
+                    background: Rectangle {
+                        color: parent.down ? "#344b91" : window.panelRaised
+                        radius: 5
+                        border.color: window.line
+                    }
+                }
+            }
         }
     }
 
