@@ -5,6 +5,7 @@
 #include <QList>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QVector>
 #include <QJsonObject>
 #include <fluidsynth.h>
 
@@ -44,6 +45,10 @@ public:
     Q_INVOKABLE QStringList presetsForSoundFont(const QString &name) const;
     Q_INVOKABLE void selectPreset(int channel, int presetIndex);
     Q_INVOKABLE void selectPreset(int channel, const QString &soundFontName, int presetIndex);
+    Q_INVOKABLE void removeChannelLayer(int channel, int layerIndex);
+    Q_INVOKABLE void noteOn(int channel, int key, int velocity);
+    Q_INVOKABLE void noteOff(int channel, int key);
+    Q_INVOKABLE void controlChange(int channel, int controller, int value);
     Q_INVOKABLE void setChannelVolume(int channel, double value);
     Q_INVOKABLE void setChannelPan(int channel, double value);
     Q_INVOKABLE void setMasterVolume(double value);
@@ -66,6 +71,17 @@ signals:
     void channelsChanged();
 
 private:
+    struct InstrumentLayer {
+        int synthChannel = -1;
+        int soundFontId = -1;
+        int bank = 0;
+        int program = 0;
+        QString soundFontName;
+        QString presetName;
+    };
+
+    int allocateSynthChannel() const;
+    void applyChannelGain(int channel);
     void setStatus(const QString &message);
     void refreshPresets();
     QString scenesDirectory() const;
@@ -95,4 +111,5 @@ private:
     int m_channelPresetNumbers[16];
     QString m_channelSoundFontNames[16];
     QString m_channelPresetNames[16];
+    QVector<InstrumentLayer> m_channelLayers[16];
 };
