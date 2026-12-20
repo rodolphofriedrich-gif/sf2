@@ -10,7 +10,7 @@ ApplicationWindow {
     minimumHeight: 700
     visible: true
     title: "FluidSynth Studio Linux"
-    color: "#080d35"
+    color: "#0B0F17"
 
     property int currentPage: 0
     property int currentBank: 0
@@ -19,28 +19,31 @@ ApplicationWindow {
     property string currentPresetSoundFont: ""
     property string sceneToDelete: ""
     property var sceneNames: studio.scenes
-    readonly property color panel: "#101943"
-    readonly property color panelRaised: "#17234f"
-    readonly property color line: "#485783"
+    readonly property color panel: "#121826"
+    readonly property color panelRaised: "#1A2234"
+    readonly property color line: "#2A3548"
     readonly property color textMain: "#edf1ff"
     readonly property color textMuted: "#a3b2d9"
-    readonly property color amber: "#d49a42"
+    readonly property color amber: "#F59E0B"
+    readonly property color accent: "#38BDF8"
+    readonly property color success: "#10B981"
 
     header: ToolBar {
         implicitHeight: 70
-        background: Rectangle { color: "#080d35" }
+        background: Rectangle { color: "#0B0F17" }
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: 20
             anchors.rightMargin: 20
             spacing: 12
             Label {
-                text: "FLUIDSYNTH STUDIO"
+                text: "FLUIDSYNTH"
                 color: window.textMain
                 font.pixelSize: 17
                 font.bold: true
             }
-            Label { text: "LINUX"; color: "#8998c2"; font.pixelSize: 10; font.bold: true }
+            Label { text: "STUDIO"; color: "#AAB6C8"; font.pixelSize: 15; font.weight: Font.Light; font.family: "Inter" }
+            Label { text: "LINUX"; color: window.accent; font.pixelSize: 8; font.bold: true; padding: 5; background: Rectangle { color: "#14283A"; radius: 5; border.color: "#28516A" } }
             Item { Layout.fillWidth: true }
             Label {
                 text: "001 | 1 | 000     4/4     120 BPM"
@@ -51,8 +54,8 @@ ApplicationWindow {
             }
             Item { Layout.fillWidth: true }
             Label {
-                text: "MIDI  •  " + studio.status
-                color: "#d8b778"
+                text: "●  " + studio.status
+                color: studio.engineRunning ? window.success : window.textMuted
                 font.pixelSize: 10
             }
             Button {
@@ -130,7 +133,7 @@ ApplicationWindow {
             Layout.fillWidth: true
             Layout.fillHeight: true
             padding: 13
-            background: Rectangle { color: "#0d143f"; radius: 12; border.color: "#53618f" }
+            background: Rectangle { color: "#0E141F"; radius: 12; border.color: "#53618f" }
 
             StackLayout {
                 anchors.fill: parent
