@@ -2,6 +2,7 @@
 
 #include <QObject>
 #include <QStringList>
+#include <QList>
 #include <QVariantList>
 #include <QJsonObject>
 #include <fluidsynth.h>
@@ -36,6 +37,7 @@ public:
     Q_INVOKABLE void stopEngine();
     Q_INVOKABLE void chooseSoundFont();
     Q_INVOKABLE bool loadSoundFont(const QString &path);
+    Q_INVOKABLE void activateSoundFont(const QString &name);
     Q_INVOKABLE void selectPreset(int channel, int presetIndex);
     Q_INVOKABLE void setChannelVolume(int channel, double value);
     Q_INVOKABLE void setChannelPan(int channel, double value);
@@ -70,6 +72,8 @@ private:
     int m_soundFontId = -1;
     QString m_status = QStringLiteral("Motor parado");
     QStringList m_soundFonts;
+    QStringList m_soundFontPaths;
+    QList<int> m_soundFontIds;
     QStringList m_presets;
     QString m_activeSoundFont;
     bool m_reverb = true;
