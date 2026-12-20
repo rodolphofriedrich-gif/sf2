@@ -54,7 +54,7 @@ void StudioController::startEngine()
 
     fluid_settings_setnum(m_settings, "synth.sample-rate", 44100.0);
     fluid_settings_setint(m_settings, "synth.polyphony", 256);
-    fluid_settings_setnum(m_settings, "synth.gain", 0.7);
+    fluid_settings_setnum(m_settings, "synth.gain", m_masterVolume);
 
     m_synth = new_fluid_synth(m_settings);
     if (!m_synth) {
@@ -241,6 +241,14 @@ void StudioController::setChannelVolume(int channel, double value)
         static_cast<int>(std::lround(effectiveGain * 127.0)));
 }
 
+void StudioController::setMasterVolume(double value)
+{
+    m_masterVolume = std::clamp(value, 0.0, 1.0);
+    if (m_synth)
+        fluid_synth_set_gain(m_synth, static_cast<float>(m_masterVolume));
+    emit masterVolumeChanged();
+}
+
 void StudioController::setChannelPan(int channel, double value)
 {
     if (channel < 0 || channel > 15)
@@ -307,6 +315,7 @@ QJsonObject StudioController::captureScene() const
     scene["soundFont"] = m_activeSoundFont;
     scene["reverb"] = m_reverb;
     scene["chorus"] = m_chorus;
+    scene["masterVolume"] = m_masterVolume;
 
     QJsonArray volumes;
     QJsonArray pans;
@@ -360,6 +369,7 @@ void StudioController::saveScene(const QString &name)
 void StudioController::applyScene(const QJsonObject &scene)
 {
     setEffects(scene["reverb"].toBool(true), scene["chorus"].toBool(true));
+    setMasterVolume(scene["masterVolume"].toDouble(m_masterVolume));
 
     const QJsonArray volumes = scene["volumes"].toArray();
     const QJsonArray pans = scene["pans"].toArray();
