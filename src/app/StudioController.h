@@ -1,13 +1,10 @@
 #pragma once
+
 #include <QObject>
 #include <QStringList>
 #include <QVariantList>
 #include <QJsonObject>
-#include <memory>
-
-struct _fluid_settings_t;
-struct _fluid_synth_t;
-struct _fluid_audio_driver_t;
+#include <fluidsynth.h>
 
 class StudioController final : public QObject
 {
@@ -23,6 +20,7 @@ class StudioController final : public QObject
 public:
     explicit StudioController(QObject *parent = nullptr);
     ~StudioController() override;
+
     QString status() const { return m_status; }
     bool engineRunning() const { return m_synth != nullptr; }
     QStringList soundFonts() const { return m_soundFonts; }
@@ -45,6 +43,7 @@ public:
     Q_INVOKABLE void loadScene(const QString &name);
     Q_INVOKABLE void deleteScene(const QString &name);
     Q_INVOKABLE QStringList midiInputs() const;
+
 signals:
     void statusChanged();
     void engineRunningChanged();
@@ -52,15 +51,17 @@ signals:
     void presetsChanged();
     void scenesChanged();
     void effectsChanged();
+
 private:
     void setStatus(const QString &message);
     void refreshPresets();
     QString scenesDirectory() const;
     QJsonObject captureScene() const;
     void applyScene(const QJsonObject &scene);
-    _fluid_settings_t *m_settings = nullptr;
-    _fluid_synth_t *m_synth = nullptr;
-    _fluid_audio_driver_t *m_audio = nullptr;
+
+    fluid_settings_t *m_settings = nullptr;
+    fluid_synth_t *m_synth = nullptr;
+    fluid_audio_driver_t *m_audio = nullptr;
     int m_soundFontId = -1;
     QString m_status = QStringLiteral("Motor parado");
     QStringList m_soundFonts;
