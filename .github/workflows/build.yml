@@ -1,7 +1,7 @@
 name: Linux build
 on:
   push:
-    branches: [main, feature/**]
+    branches: [main, feature/**, fix/**, integration/**]
   pull_request:
     branches: [main]
 jobs:
