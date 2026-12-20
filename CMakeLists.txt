@@ -27,6 +27,8 @@ qt_add_qml_module(fluidsynth-studio
     VERSION 1.0
     QML_FILES
         qml/Main.qml
+        qml/StudioKnob.qml
+        qml/StudioFader.qml
 )
 
 target_link_libraries(fluidsynth-studio
