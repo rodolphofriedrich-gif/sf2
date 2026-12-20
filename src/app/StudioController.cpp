@@ -538,9 +538,26 @@ void StudioController::noteOff(int channel, int key)
 
 void StudioController::controlChange(int channel, int controller, int value)
 {
-    if (!m_synth || channel < 0 || channel > 15 || controller < 0 || controller > 127 || value < 0 || value > 127) return;
-    if (m_channelLayers[channel].isEmpty()) { fluid_synth_cc(m_synth, channel, controller, value); return; }
-    for (const auto &layer : m_channelLayers[channel]) fluid_synth_cc(m_synth, layer.synthChannel, controller, value);
+    if (!m_synth || channel < 0 || channel > 15 ||
+        controller < 0 || controller > 127 || value < 0 || value > 127)
+        return;
+
+    // CC7 e CC10 passam pelo mixer para respeitar mute, solo e os valores exibidos.
+    if (controller == 7) {
+        setChannelVolume(channel, value / 127.0);
+        return;
+    }
+    if (controller == 10) {
+        setChannelPan(channel, value / 127.0);
+        return;
+    }
+
+    if (m_channelLayers[channel].isEmpty()) {
+        fluid_synth_cc(m_synth, channel, controller, value);
+        return;
+    }
+    for (const auto &layer : m_channelLayers[channel])
+        fluid_synth_cc(m_synth, layer.synthChannel, controller, value);
 }
 
 void StudioController::pitchBend(int channel, int value)
