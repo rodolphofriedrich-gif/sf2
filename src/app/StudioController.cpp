@@ -296,21 +296,46 @@ void StudioController::selectPreset(int channel, const QString &soundFontName, i
 
         const int bank = fluid_preset_get_banknum(preset);
         const int program = fluid_preset_get_num(preset);
-        if (fluid_synth_program_select(m_synth, channel, soundFontId, bank, program) != FLUID_OK) {
-            setStatus("O FluidSynth não conseguiu atribuir o preset ao canal");
+        int synthChannel = -1;
+        for (int candidate = 16; candidate < 256 && synthChannel < 0; ++candidate) {
+            bool used = false;
+            for (int logical = 0; logical < 16 && !used; ++logical)
+                for (const auto &layer : m_channelLayers[logical])
+                    if (layer.synthChannel == candidate) { used = true; break; }
+            if (!used) synthChannel = candidate;
+        }
+        if (synthChannel < 0) {
+            setStatus("Limite de camadas de instrumentos atingido (240)");
             return;
         }
-
+        if (fluid_synth_program_select(m_synth, synthChannel, soundFontId, bank, program) != FLUID_OK) {
+            setStatus("O FluidSynth não conseguiu atribuir o preset à nova camada");
+            return;
+        }
+        InstrumentLayer layer;
+        layer.synthChannel = synthChannel;
+        layer.soundFontId = soundFontId;
+        layer.bank = bank;
+        layer.program = program;
+        layer.soundFontName = soundFontName;
+        layer.presetName = QString::fromUtf8(fluid_preset_get_name(preset));
+        m_channelLayers[channel].append(layer);
         m_programs[channel] = program;
         m_channelSoundFontIds[channel] = soundFontId;
         m_channelBanks[channel] = bank;
         m_channelPresetNumbers[channel] = program;
-        m_channelSoundFontNames[channel] = soundFontName;
-        m_channelPresetNames[channel] = QString::fromUtf8(fluid_preset_get_name(preset));
+        QStringList names;
+        QStringList fonts;
+        for (const auto &item : m_channelLayers[channel]) {
+            names.append(item.presetName);
+            if (!fonts.contains(item.soundFontName)) fonts.append(item.soundFontName);
+            fluid_synth_cc(m_synth, item.synthChannel, 7, static_cast<int>(std::lround(m_volumes[channel] * 127.0)));
+            fluid_synth_cc(m_synth, item.synthChannel, 10, static_cast<int>(std::lround(m_pans[channel] * 127.0)));
+        }
+        m_channelSoundFontNames[channel] = fonts.join(" + ");
+        m_channelPresetNames[channel] = names.join(" + ");
         emit channelsChanged();
-        setStatus(QString("Instrumento %1 atribuído ao canal MIDI %2")
-                      .arg(m_channelPresetNames[channel])
-                      .arg(channel + 1));
+        setStatus(QString("%1 camada(s) atribuída(s) ao canal MIDI %2").arg(m_channelLayers[channel].size()).arg(channel + 1));
         return;
     }
 
