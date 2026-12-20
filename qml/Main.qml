@@ -563,8 +563,8 @@ ApplicationWindow {
                                                 text: window.selectedScene === modelData ? "✓ Ativa" : "Carregar"
                                                 Layout.fillWidth: true
                                                 onClicked: {
-                                                    studio.loadScene(modelData)
-                                                    window.selectedScene = modelData
+                                                    if (studio.loadScene(modelData))
+                                                        window.selectedScene = modelData
                                                 }
                                                 palette.buttonText: "#ffffff"
                                                 background: Rectangle { color: "#344b91"; radius: 6; border.color: "#879bd1" }
