@@ -14,6 +14,8 @@ qt_add_executable(fluidsynth-studio
     src/main.cpp
     src/app/StudioController.cpp
     src/app/StudioController.h
+    src/app/StudioController.cpp
+    src/app/StudioController.h
 )
 
 qt_add_qml_module(fluidsynth-studio
@@ -21,6 +23,8 @@ qt_add_qml_module(fluidsynth-studio
     VERSION 1.0
     QML_FILES
         qml/Main.qml
+        qml/StudioKnob.qml
+        qml/StudioFader.qml
 )
 
 target_link_libraries(fluidsynth-studio PRIVATE
