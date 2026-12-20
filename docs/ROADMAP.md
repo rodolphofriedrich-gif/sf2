@@ -1,51 +1,30 @@
 # Roteiro de desenvolvimento
 
-## Fase 0 — Ambiente e diagnóstico
-- [ ] Identificar distribuição e versão do Linux.
-- [ ] Confirmar versões de FluidSynth, Qt 6, CMake e compilador.
-- [ ] Identificar bibliotecas de desenvolvimento já instaladas.
-- [ ] Mapear dispositivos e servidores de áudio disponíveis.
-- [ ] Mapear entradas e portas MIDI, incluindo o Yamaha P95b.
-- [ ] Registrar a configuração funcional atual antes de instalar dependências.
+## Núcleo
+- [x] Aplicação Qt 6/QML e navegação.
+- [x] Instância FluidSynth isolada e ciclo de vida.
+- [x] Saída de áudio própria usando backend padrão disponível.
+- [x] Carregamento SF2/SF3 e enumeração de presets.
+- [x] Seleção de programa por canal.
+- [x] Reverb e Chorus globais.
+- [x] Persistência básica de cenas.
+- [ ] Entrada MIDI ALSA Sequencer e roteamento.
+- [ ] Ganho independente por canal, mute/solo efetivos.
+- [ ] Restauração completa de SoundFonts e programas nas cenas.
 
-## Fase 1 — Fundação do aplicativo
-- [ ] Criar aplicação Qt 6 / QML em C++.
-- [ ] Definir tema escuro e identidade visual.
-- [ ] Implementar navegação e localização pt-BR.
-- [ ] Criar testes básicos e integração contínua.
+## Mixer e instrumentos
+- [ ] Mixer 16 canais com medição, pan e controles completos.
+- [ ] Biblioteca SF2 com ativação, remoção, favoritos e busca.
+- [ ] Partes independentes e roteamento de múltiplas partes por canal de entrada.
 
-## Fase 2 — Integração FluidSynth
-- [ ] Criar módulo isolado de ciclo de vida do sintetizador.
-- [ ] Detectar biblioteca e versão em tempo de execução.
-- [ ] Configurar driver e saída de áudio sem alterar configurações globais.
-- [ ] Implementar carregamento e descarregamento seguro de SoundFonts.
-- [ ] Implementar eventos MIDI e seleção de presets.
-- [ ] Validar encerramento, erros e recuperação do motor.
+## Edição e áudio
+- [ ] Edição de timbre compatível com recursos do FluidSynth.
+- [ ] Painel de edição inspirado no CS-80.
+- [ ] Configuração de driver, dispositivo, sample rate, buffer e latência.
+- [ ] Diagnóstico de áudio/MIDI e testes de estabilidade.
 
-## Fase 3 — MIDI e mixer
-- [ ] Descobrir portas MIDI ALSA.
-- [ ] Conectar e desconectar dispositivos.
-- [ ] Implementar 16 canais, volume, mute e solo.
-- [ ] Implementar seleção de banco, programa e instrumento por canal.
-- [ ] Avaliar roteamento de múltiplas partes independentes, inclusive quando compartilham canal MIDI de entrada.
-
-## Fase 4 — SoundFonts e edição
-- [ ] Biblioteca SF2 com importação, ativação e remoção.
-- [ ] Busca de bancos e presets.
-- [ ] Controles de síntese compatíveis com os recursos reais do FluidSynth.
-- [ ] Reverb e Chorus com parâmetros validados.
-- [ ] Presets e configurações persistentes.
-
-## Fase 5 — Áudio e acabamento
-- [ ] Seleção de dispositivo e driver.
-- [ ] Taxa de amostragem, buffer e latência.
-- [ ] Medidores e diagnóstico de áudio/MIDI.
-- [ ] Testes prolongados de estabilidade e desempenho.
-- [ ] Empacotamento .deb e instruções de instalação.
-
-## Regras de segurança técnica
-- Não modificar nem substituir a instalação funcional do FluidSynth sem necessidade comprovada.
-- Não executar instalação de pacotes ou mudanças no sistema sem revisar o impacto.
-- Não fazer chamadas bloqueantes ou operações de UI na thread de áudio.
-- Não presumir que uma configuração ou driver existe: detectar e apresentar as opções disponíveis.
-- Manter motor, MIDI, áudio, domínio e interface em módulos separados.
+## Cenas e distribuição
+- [ ] Cenas completas incluindo SoundFonts, presets, mixer e parâmetros.
+- [ ] Troca rápida de cenas.
+- [ ] Testes automatizados e testes prolongados.
+- [ ] Pacote .deb e integração com desktop Linux.

@@ -1,0 +1,75 @@
+#pragma once
+#include <QObject>
+#include <QStringList>
+#include <QVariantList>
+#include <QJsonObject>
+#include <memory>
+
+struct _fluid_settings_t;
+struct _fluid_synth_t;
+struct _fluid_audio_driver_t;
+
+class StudioController final : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(QString status READ status NOTIFY statusChanged)
+    Q_PROPERTY(bool engineRunning READ engineRunning NOTIFY engineRunningChanged)
+    Q_PROPERTY(QStringList soundFonts READ soundFonts NOTIFY soundFontsChanged)
+    Q_PROPERTY(QStringList presets READ presets NOTIFY presetsChanged)
+    Q_PROPERTY(QStringList scenes READ scenes NOTIFY scenesChanged)
+    Q_PROPERTY(QString activeSoundFont READ activeSoundFont NOTIFY soundFontsChanged)
+    Q_PROPERTY(bool reverbEnabled READ reverbEnabled NOTIFY effectsChanged)
+    Q_PROPERTY(bool chorusEnabled READ chorusEnabled NOTIFY effectsChanged)
+public:
+    explicit StudioController(QObject *parent = nullptr);
+    ~StudioController() override;
+    QString status() const { return m_status; }
+    bool engineRunning() const { return m_synth != nullptr; }
+    QStringList soundFonts() const { return m_soundFonts; }
+    QStringList presets() const { return m_presets; }
+    QStringList scenes() const;
+    QString activeSoundFont() const { return m_activeSoundFont; }
+    bool reverbEnabled() const { return m_reverb; }
+    bool chorusEnabled() const { return m_chorus; }
+
+    Q_INVOKABLE void startEngine();
+    Q_INVOKABLE void stopEngine();
+    Q_INVOKABLE void chooseSoundFont();
+    Q_INVOKABLE bool loadSoundFont(const QString &path);
+    Q_INVOKABLE void selectPreset(int channel, int presetIndex);
+    Q_INVOKABLE void setChannelVolume(int channel, double value);
+    Q_INVOKABLE void setChannelMute(int channel, bool muted);
+    Q_INVOKABLE void setChannelSolo(int channel, bool solo);
+    Q_INVOKABLE void setEffects(bool reverb, bool chorus);
+    Q_INVOKABLE void saveScene(const QString &name);
+    Q_INVOKABLE void loadScene(const QString &name);
+    Q_INVOKABLE void deleteScene(const QString &name);
+    Q_INVOKABLE QStringList midiInputs() const;
+signals:
+    void statusChanged();
+    void engineRunningChanged();
+    void soundFontsChanged();
+    void presetsChanged();
+    void scenesChanged();
+    void effectsChanged();
+private:
+    void setStatus(const QString &message);
+    void refreshPresets();
+    QString scenesDirectory() const;
+    QJsonObject captureScene() const;
+    void applyScene(const QJsonObject &scene);
+    _fluid_settings_t *m_settings = nullptr;
+    _fluid_synth_t *m_synth = nullptr;
+    _fluid_audio_driver_t *m_audio = nullptr;
+    int m_soundFontId = -1;
+    QString m_status = QStringLiteral("Motor parado");
+    QStringList m_soundFonts;
+    QStringList m_presets;
+    QString m_activeSoundFont;
+    bool m_reverb = true;
+    bool m_chorus = true;
+    double m_volumes[16];
+    bool m_mutes[16];
+    bool m_solos[16];
+    int m_programs[16];
+};
