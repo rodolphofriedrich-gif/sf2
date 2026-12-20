@@ -223,6 +223,7 @@ ApplicationWindow {
                                                 text: "M"
                                                 checkable: true
                                                 font.pixelSize: 10
+                                                onToggled: studio.setChannelMute(strip.channelNumber - 1, checked)
                                                 palette.buttonText: checked ? "#ffffff" : window.textMuted
                                                 background: Rectangle { radius: 5; color: parent.checked ? "#8b3d54" : "#18224e"; border.color: window.line }
                                             }
@@ -231,18 +232,21 @@ ApplicationWindow {
                                                 text: "S"
                                                 checkable: true
                                                 font.pixelSize: 10
+                                                onToggled: studio.setChannelSolo(strip.channelNumber - 1, checked)
                                                 palette.buttonText: checked ? "#ffffff" : window.textMuted
                                                 background: Rectangle { radius: 5; color: parent.checked ? "#a47a2d" : "#18224e"; border.color: window.line }
                                             }
                                         }
                                         Label { text: "VOLUME"; color: "#8796c0"; font.pixelSize: 8; Layout.alignment: Qt.AlignHCenter }
                                         StudioFader {
+                                            id: channelFader
                                             Layout.fillHeight: true
                                             Layout.alignment: Qt.AlignHCenter
                                             compact: true
-                                            value: 96
+                                            value: 102
+                                            onMoved: studio.setChannelVolume(strip.channelNumber - 1, value / 127.0)
                                         }
-                                        Label { text: "96"; color: window.textMain; font.pixelSize: 10; Layout.alignment: Qt.AlignHCenter }
+                                        Label { text: Math.round(channelFader.value); color: window.textMain; font.pixelSize: 10; Layout.alignment: Qt.AlignHCenter }
                                         Label { text: String(strip.channelNumber); color: window.textMuted; font.pixelSize: 10; Layout.alignment: Qt.AlignHCenter }
                                     }
                                 }
@@ -356,7 +360,17 @@ ApplicationWindow {
                                         RowLayout {
                                             Label { text: modelData; color: window.textMain; font.pixelSize: 13; font.bold: true }
                                             Item { Layout.fillWidth: true }
-                                            Switch { checked: modelData === "REVERB" || modelData === "CHORUS" }
+                                            Switch {
+                                                checked: modelData === "REVERB" ? studio.reverbEnabled :
+                                                         modelData === "CHORUS" ? studio.chorusEnabled : false
+                                                enabled: modelData === "REVERB" || modelData === "CHORUS"
+                                                onToggled: {
+                                                    if (modelData === "REVERB")
+                                                        studio.setEffects(checked, studio.chorusEnabled)
+                                                    else if (modelData === "CHORUS")
+                                                        studio.setEffects(studio.reverbEnabled, checked)
+                                                }
+                                            }
                                         }
                                         RowLayout {
                                             Layout.fillWidth: true
@@ -447,7 +461,12 @@ ApplicationWindow {
                         RowLayout {
                             Label { text: "CENAS"; color: window.textMain; font.pixelSize: 19; font.bold: true }
                             Item { Layout.fillWidth: true }
-                            Button { text: "+ Nova cena"; palette.buttonText: "#ffffff"; background: Rectangle { color: "#344b91"; radius: 7; border.color: "#879bd1" } }
+                            Button {
+                                text: "+ Nova cena"
+                                onClicked: sceneDialog.open()
+                                palette.buttonText: "#ffffff"
+                                background: Rectangle { color: "#344b91"; radius: 7; border.color: "#879bd1" }
+                            }
                         }
                         Label { text: "Salve e recupere configurações completas do estúdio, seguindo o conceito de cenas do bs-16i."; color: window.textMuted; font.pixelSize: 12 }
                         Rectangle { Layout.fillWidth: true; height: 1; color: "#34416f" }
@@ -571,6 +590,28 @@ ApplicationWindow {
                         Label { text: "As preferências serão persistidas localmente quando a camada de configurações estiver implementada."; color: "#c9a86a"; font.pixelSize: 10; wrapMode: Text.WordWrap }
                     }
                 }
+            }
+        }
+    }
+
+    Dialog {
+        id: sceneDialog
+        modal: true
+        title: "Salvar nova cena"
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        anchors.centerIn: parent
+        onAccepted: {
+            studio.saveScene(sceneNameField.text)
+            sceneNameField.clear()
+        }
+        contentItem: ColumnLayout {
+            implicitWidth: 320
+            Label { text: "Nome da cena"; color: window.textMain }
+            TextField {
+                id: sceneNameField
+                Layout.fillWidth: true
+                placeholderText: "Ex.: Piano e cordas"
+                onAccepted: sceneDialog.accept()
             }
         }
     }
