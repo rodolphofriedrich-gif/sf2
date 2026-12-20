@@ -656,7 +656,7 @@ ApplicationWindow {
                                 }
                             }
                         }
-                        Label { text: "Persistência local: volume master e por canal, panorama, mute, solo, Reverb e Chorus. SoundFonts e presets ainda não são restaurados automaticamente."; color: "#F59E0B"; font.pixelSize: 10; wrapMode: Text.WordWrap }
+                        Label { text: "Persistência local: camadas, presets, volume, panorama, mute, solo, Reverb e Chorus. SoundFonts precisam estar carregados para restaurar as camadas."; color: "#F59E0B"; font.pixelSize: 10; wrapMode: Text.WordWrap }
                     }
                 }
 
@@ -677,7 +677,7 @@ ApplicationWindow {
                                 model: [
                                     {title:"Sistema de áudio", detail:"PipeWire / PulseAudio / ALSA"},
                                     {title:"Dispositivo de saída", detail:"Dispositivo detectado pelo sistema"},
-                                    {title:"Entrada MIDI", detail:"Yamaha P95b / USB MIDI"},
+                                    {title:"Entrada MIDI", detail:"ALSA Sequencer · conexão automática"},
                                     {title:"Taxa de amostragem", detail:"44100 Hz / 48000 Hz"},
                                     {title:"Tamanho do buffer", detail:"128 / 256 / 512 / 1024"},
                                     {title:"Polifonia", detail:"Limite de vozes do sintetizador"}
@@ -692,7 +692,14 @@ ApplicationWindow {
                                         Label { text: modelData.title; color: window.textMain; font.pixelSize: 12; font.bold: true }
                                         Label { text: modelData.detail; color: window.textMuted; font.pixelSize: 10 }
                                         Item { Layout.fillHeight: true }
-                                        Label { text: "Aguardando detecção"; color: "#F59E0B"; font.pixelSize: 9 }
+                                        Label {
+                                            text: modelData.title === "Entrada MIDI"
+                                                  ? (studio.midiInputRunning ? "Driver ativo" : "Motor desligado")
+                                                  : "Configuração não integrada"
+                                            color: modelData.title === "Entrada MIDI" && studio.midiInputRunning
+                                                   ? window.success : "#F59E0B"
+                                            font.pixelSize: 9
+                                        }
                                     }
                                 }
                             }
