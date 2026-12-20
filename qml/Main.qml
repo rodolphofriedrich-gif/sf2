@@ -15,7 +15,7 @@ ApplicationWindow {
     property int currentPage: 0
     property int currentBank: 0
     property string selectedScene: "Inicial"
-    property var sceneNames: ["Inicial", "Piano e pads", "Ao vivo", "Ambient"]
+    property var sceneNames: studio.scenes
     readonly property color panel: "#101943"
     readonly property color panelRaised: "#17234f"
     readonly property color line: "#485783"
@@ -470,12 +470,12 @@ ApplicationWindow {
                                         anchors.fill: parent
                                         Label { text: "▣"; color: "#d7b36e"; font.pixelSize: 24 }
                                         Label { text: modelData; color: window.textMain; font.pixelSize: 15; font.bold: true }
-                                        Label { text: "Mixer • Instrumentos • Efeitos"; color: window.textMuted; font.pixelSize: 10 }
+                                        Label { text: "Cena salva • " + modelData; color: window.textMuted; font.pixelSize: 10 }
                                         Item { Layout.fillHeight: true }
                                         Button {
-                                            text: window.selectedScene === modelData ? "Selecionada" : "Carregar cena"
+                                            text: window.selectedScene === modelData ? "✓ Ativa" : "Carregar cena"
                                             Layout.fillWidth: true
-                                            onClicked: window.selectedScene = modelData
+                                            onClicked: { studio.loadScene(modelData); window.selectedScene = modelData }
                                             palette.buttonText: "#ffffff"
                                             background: Rectangle { color: "#344b91"; radius: 6; border.color: "#879bd1" }
                                         }
