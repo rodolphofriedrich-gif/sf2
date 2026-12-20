@@ -17,6 +17,7 @@ class StudioController final : public QObject
     Q_PROPERTY(QString activeSoundFont READ activeSoundFont NOTIFY soundFontsChanged)
     Q_PROPERTY(bool reverbEnabled READ reverbEnabled NOTIFY effectsChanged)
     Q_PROPERTY(bool chorusEnabled READ chorusEnabled NOTIFY effectsChanged)
+    Q_PROPERTY(double masterVolume READ masterVolume NOTIFY masterVolumeChanged)
 public:
     explicit StudioController(QObject *parent = nullptr);
     ~StudioController() override;
@@ -29,6 +30,7 @@ public:
     QString activeSoundFont() const { return m_activeSoundFont; }
     bool reverbEnabled() const { return m_reverb; }
     bool chorusEnabled() const { return m_chorus; }
+    double masterVolume() const { return m_masterVolume; }
 
     Q_INVOKABLE void startEngine();
     Q_INVOKABLE void stopEngine();
@@ -37,6 +39,7 @@ public:
     Q_INVOKABLE void selectPreset(int channel, int presetIndex);
     Q_INVOKABLE void setChannelVolume(int channel, double value);
     Q_INVOKABLE void setChannelPan(int channel, double value);
+    Q_INVOKABLE void setMasterVolume(double value);
     Q_INVOKABLE void setChannelMute(int channel, bool muted);
     Q_INVOKABLE void setChannelSolo(int channel, bool solo);
     Q_INVOKABLE void setEffects(bool reverb, bool chorus);
@@ -52,6 +55,7 @@ signals:
     void presetsChanged();
     void scenesChanged();
     void effectsChanged();
+    void masterVolumeChanged();
 
 private:
     void setStatus(const QString &message);
@@ -70,6 +74,7 @@ private:
     QString m_activeSoundFont;
     bool m_reverb = true;
     bool m_chorus = true;
+    double m_masterVolume = 0.7;
     double m_volumes[16];
     double m_pans[16];
     bool m_mutes[16];
