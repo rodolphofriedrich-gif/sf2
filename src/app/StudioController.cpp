@@ -259,6 +259,7 @@ void StudioController::setChannelVolume(int channel, double value)
         return;
 
     m_volumes[channel] = std::clamp(value, 0.0, 1.0);
+    emit channelsChanged();
     if (!m_synth)
         return;
 
@@ -293,6 +294,7 @@ void StudioController::setChannelPan(int channel, double value)
         return;
 
     m_pans[channel] = std::clamp(value, 0.0, 1.0);
+    emit channelsChanged();
     if (m_synth)
         fluid_synth_cc(m_synth, channel, 10,
                        static_cast<int>(std::lround(m_pans[channel] * 127.0)));
