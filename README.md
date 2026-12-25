@@ -2,17 +2,26 @@
 
 Aplicativo desktop Qt 6/QML para síntese SoundFont no Linux, usando a biblioteca FluidSynth instalada no sistema.
 
-## Compilar
+## Dependências
+
 ```bash
-sudo apt install git cmake ninja-build g++ pkg-config qt6-base-dev qt6-declarative-dev libfluidsynth-dev
+sudo apt install git cmake ninja-build g++ pkg-config qt6-base-dev qt6-declarative-dev libfluidsynth-dev libasound2-dev
+```
+
+## Compilar
+
+```bash
 git clone https://github.com/rodolphofriedrich-gif/sf2.git
 cd sf2
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 ./build/fluidsynth-studio
-``
+```
 
 ## Estado
-A versão 0.2.0 implementa inicialização isolada do FluidSynth, saída de áudio própria, carregamento SF2/SF3, listagem de presets, seleção de programa por canal, controles de mixer em desenvolvimento, efeitos globais e gerenciamento básico de cenas. Consulte [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) para limitações conhecidas.
 
-O aplicativo não modifica a instalação do FluidSynth nem configurações globais de áudio/MIDI. A entrada MIDI utiliza o driver ALSA Sequencer do FluidSynth, com conexão automática às fontes disponíveis. O ganho por canal é aplicado individualmente a todas as camadas. A validação física com teclado/controlador ainda é necessária.
+A versão 0.2.0 implementa inicialização isolada do FluidSynth, saída de áudio própria, carregamento SF2/SF3, listagem de presets, atribuição de várias camadas de instrumentos ao mesmo canal lógico, controles de mixer, efeitos globais e gerenciamento básico de cenas.
+
+A entrada MIDI utiliza uma porta própria do ALSA Sequencer. Na tela **Áudio e MIDI**, o usuário pode atualizar a lista de portas de entrada, conectar ou desconectar cada controlador e direcionar cada dispositivo a um dos 16 canais lógicos do mixer. Os eventos de notas, controles e pitch bend são encaminhados para todas as camadas atribuídas ao canal de destino.
+
+O aplicativo não modifica a instalação do FluidSynth nem as configurações globais de áudio/MIDI do sistema. A seleção de dispositivos MIDI é feita dentro do aplicativo. A validação física com teclado/controlador ainda é necessária.
