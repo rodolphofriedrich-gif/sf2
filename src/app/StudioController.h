@@ -7,7 +7,12 @@
 #include <QVariantMap>
 #include <QVector>
 #include <QJsonObject>
+#include <QHash>
+#include <QSet>
+#include <alsa/asoundlib.h>
 #include <fluidsynth.h>
+
+class QTimer;
 
 class StudioController final : public QObject
 {
@@ -15,6 +20,7 @@ class StudioController final : public QObject
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
     Q_PROPERTY(bool engineRunning READ engineRunning NOTIFY engineRunningChanged)
     Q_PROPERTY(bool midiInputRunning READ midiInputRunning NOTIFY midiInputRunningChanged)
+    Q_PROPERTY(QVariantList midiDevices READ midiDevices NOTIFY midiDevicesChanged)
     Q_PROPERTY(QStringList soundFonts READ soundFonts NOTIFY soundFontsChanged)
     Q_PROPERTY(QStringList presets READ presets NOTIFY presetsChanged)
     Q_PROPERTY(QStringList scenes READ scenes NOTIFY scenesChanged)
@@ -38,9 +44,14 @@ public:
     bool chorusEnabled() const { return m_chorus; }
     double masterVolume() const { return m_masterVolume; }
     QVariantList channels() const;
+    QVariantList midiDevices() const { return m_midiDevices; }
 
     Q_INVOKABLE void startEngine();
     Q_INVOKABLE void stopEngine();
+    Q_INVOKABLE void refreshMidiDevices();
+    Q_INVOKABLE void connectMidiDevice(const QString &deviceId);
+    Q_INVOKABLE void disconnectMidiDevice(const QString &deviceId);
+    Q_INVOKABLE void setMidiDeviceChannel(const QString &deviceId, int channel);
     Q_INVOKABLE void chooseSoundFont();
     Q_INVOKABLE bool loadSoundFont(const QString &path);
     Q_INVOKABLE void activateSoundFont(const QString &name);
@@ -66,6 +77,7 @@ signals:
     void statusChanged();
     void engineRunningChanged();
     void midiInputRunningChanged();
+    void midiDevicesChanged();
     void midiEventReceived(int type, int channel, int data1, int data2);
     void soundFontsChanged();
     void presetsChanged();
@@ -75,7 +87,9 @@ signals:
     void channelsChanged();
 
 private:
-    static int handleMidiEvent(void *data, fluid_midi_event_t *event);
+    bool openMidiInput();
+    void closeMidiInput();
+    void pollMidiInput();
     int allocateSynthChannel() const;
     struct InstrumentLayer {
         int synthChannel = -1;
@@ -95,7 +109,12 @@ private:
     fluid_settings_t *m_settings = nullptr;
     fluid_synth_t *m_synth = nullptr;
     fluid_audio_driver_t *m_audio = nullptr;
-    fluid_midi_driver_t *m_midi = nullptr;
+    snd_seq_t *m_alsaSeq = nullptr;
+    int m_alsaPort = -1;
+    QTimer *m_midiPollTimer = nullptr;
+    QVariantList m_midiDevices;
+    QHash<QString, int> m_midiChannelMap;
+    QSet<QString> m_connectedMidiSources;
     bool m_midiInputRunning = false;
     int m_soundFontId = -1;
     QString m_status = QStringLiteral("Motor parado");
