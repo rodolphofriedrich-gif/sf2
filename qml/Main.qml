@@ -20,8 +20,8 @@ ApplicationWindow {
     property string currentPresetSoundFont: ""
     property string sceneToDelete: ""
     property var sceneNames: studio.scenes
-    readonly property color panel: theme.panel
-    readonly property color panelRaised: theme.panelRaised
+    readonly property color panel: theme.surface
+    readonly property color panelRaised: theme.surfaceRaised
     readonly property color line: theme.line
     readonly property color textMain: theme.textMain
     readonly property color textMuted: theme.textMuted
@@ -37,55 +37,53 @@ ApplicationWindow {
         anchors.margins: 15
         spacing: 13
 
-        Frame {
-            Layout.preferredWidth: 190
-            Layout.fillHeight: true
-            padding: 11
-            background: Rectangle { color: window.panel; radius: 12; border.color: "#2B2E30" }
-            ColumnLayout {
-                anchors.fill: parent
-                spacing: 7
-                Label {
-                    text: "ESTÚDIO"
-                    color: "#96948B"
-                    font.pixelSize: 10
-                    font.bold: true
-                    Layout.bottomMargin: 8
-                }
-                Repeater {
-                    model: [
-                        {name:"Mixer MIDI", glyph:"▥"},
-                        {name:"SoundFonts", glyph:"♫"},
-                        {name:"Efeitos", glyph:"◉"},
-                        {name:"Edição de timbre", glyph:"◌"},
-                        {name:"Cenas", glyph:"▣"},
-                        {name:"Áudio e MIDI", glyph:"⌁"},
-                        {name:"Configurações", glyph:"⚙"}
-                    ]
-                    delegate: Button {
-                        required property var modelData
-                        required property int index
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 43
-                        text: modelData.glyph + "    " + modelData.name
-                        font.pixelSize: 12
-                        horizontalPadding: 9
-                        onClicked: window.currentPage = index
-                        palette.buttonText: window.currentPage === index ? "#ffffff" : "#D8D5CC"
-                        background: Rectangle {
-                            radius: 7
-                            color: window.current        StudioNavigation {
+        StudioNavigation {
             Layout.preferredWidth: 190
             Layout.fillHeight: true
             currentPage: window.currentPage
             theme: window.theme
             onPageSelected: page => window.currentPage = page
         }
-onText: checked ? "#ffffff" : window.textMuted
+
+
+        Frame {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            padding: 13
+            background: Rectangle { color: "#151719"; radius: 12; border.color: "#373A3D" }
+
+            StackLayout {
+                anchors.fill: parent
+                currentIndex: window.currentPage
+
+                // 0 — Mixer MIDI
+                Item {
+                    ColumnLayout {
+                        anchors.fill: parent
+                        spacing: 10
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label { text: "MIXER MIDI"; color: window.textMain; font.pixelSize: 19; font.bold: true }
+                            Label { text: "16 canais"; color: window.textMuted; font.pixelSize: 11 }
+                            Item { Layout.fillWidth: true }
+                            Button {
+                                text: "Canais 1–8"
+                                checkable: true
+                                checked: window.currentBank === 0
+                                onClicked: window.currentBank = 0
+                                palette.buttonText: checked ? "#ffffff" : window.textMuted
+                                background: Rectangle { radius: 7; color: parent.checked ? "#51442D" : window.panel; border.color: window.line }
+                            }
+                            Button {
+                                text: "Canais 9–16"
+                                checkable: true
+                                checked: window.currentBank === 1
+                                onClicked: window.currentBank = 1
+                                palette.buttonText: checked ? "#ffffff" : window.textMuted
                                 background: Rectangle { radius: 7; color: parent.checked ? "#51442D" : window.panel; border.color: window.line }
                             }
                         }
-                        Rectangle { Layout.fillWidth: true; height: 1; color: "#2B2E30" }
+                        Rectangle { Layout.fillWidth: true; height: 1; color: "#303438" }
                         RowLayout {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
@@ -187,7 +185,7 @@ onText: checked ? "#ffffff" : window.textMuted
                                                 font.pixelSize: 10
                                                 onClicked: studio.setChannelSolo(strip.channelNumber - 1, checked)
                                                 palette.buttonText: checked ? "#ffffff" : window.textMuted
-                                                background: Rectangle { radius: 5; color: parent.checked ? "#594523" : "#24272A"; border.color: parent.checked ? window.amber : window.line }
+                                                background: Rectangle { radius: 5; color: parent.checked ? "#5A3A0B" : "#24272A"; border.color: parent.checked ? window.amber : window.line }
                                             }
                                         }
                                         Label { text: "VOLUME"; color: "#AAA79D"; font.pixelSize: 8; Layout.alignment: Qt.AlignHCenter }
@@ -246,7 +244,7 @@ onText: checked ? "#ffffff" : window.textMuted
                             Button { text: "+  Adicionar SF2/SF3"; onClicked: studio.chooseSoundFont(); palette.buttonText: "#ffffff"; background: Rectangle { color: "#51442D"; radius: 7; border.color: "#C6A15B" } }
                         }
                         Label { text: "Gerencie arquivos, bancos e instrumentos disponíveis no estúdio."; color: window.textMuted; font.pixelSize: 12 }
-                        Rectangle { Layout.fillWidth: true; height: 1; color: "#2B2E30" }
+                        Rectangle { Layout.fillWidth: true; height: 1; color: "#303438" }
                         RowLayout {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
@@ -262,7 +260,7 @@ onText: checked ? "#ffffff" : window.textMuted
                                         placeholderText: "Buscar SoundFont..."
                                         color: window.textMain
                                         placeholderTextColor: "#AAA79D"
-                                        background: Rectangle { color: "#111315"; radius: 6; border.color: window.line }
+                                        background: Rectangle { color: "#0B1019"; radius: 6; border.color: window.line }
                                     }
                                     Label {
                                         text: studio.soundFonts.length === 0
@@ -391,7 +389,7 @@ onText: checked ? "#ffffff" : window.textMuted
                         spacing: 12
                         Label { text: "PROCESSAMENTO DE ÁUDIO"; color: window.textMain; font.pixelSize: 19; font.bold: true }
                         Label { text: "Controles de efeitos com o mesmo padrão de potenciômetros do mixer."; color: window.textMuted; font.pixelSize: 12 }
-                        Rectangle { Layout.fillWidth: true; height: 1; color: "#2B2E30" }
+                        Rectangle { Layout.fillWidth: true; height: 1; color: "#303438" }
                         GridLayout {
                             Layout.fillWidth: true
                             columns: 2
@@ -458,7 +456,7 @@ onText: checked ? "#ffffff" : window.textMuted
                             Label { text: "PAINEL DE SÍNTESE"; color: "#D6A34A"; font.pixelSize: 10 }
                         }
                         Label { text: "Painel inspirado em sintetizadores analógicos, com controles táteis e leitura clara."; color: window.textMuted; font.pixelSize: 12 }
-                        Rectangle { Layout.fillWidth: true; height: 1; color: "#2B2E30" }
+                        Rectangle { Layout.fillWidth: true; height: 1; color: "#303438" }
                         GridLayout {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
@@ -520,7 +518,7 @@ onText: checked ? "#ffffff" : window.textMuted
                             }
                         }
                         Label { text: "Salve e recupere configurações completas do estúdio, seguindo o conceito de cenas do bs-16i."; color: window.textMuted; font.pixelSize: 12 }
-                        Rectangle { Layout.fillWidth: true; height: 1; color: "#2B2E30" }
+                        Rectangle { Layout.fillWidth: true; height: 1; color: "#303438" }
                         GridLayout {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
@@ -589,7 +587,7 @@ onText: checked ? "#ffffff" : window.textMuted
                             }
                         }
                         Label { text: "Conecte cada controlador e direcione sua execução para um canal lógico do mixer."; color: window.textMuted; font.pixelSize: 12; wrapMode: Text.WordWrap }
-                        Rectangle { Layout.fillWidth: true; height: 1; color: "#2B2E30" }
+                        Rectangle { Layout.fillWidth: true; height: 1; color: "#303438" }
                         Frame {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
@@ -700,7 +698,7 @@ onText: checked ? "#ffffff" : window.textMuted
                         spacing: 12
                         Label { text: "CONFIGURAÇÕES"; color: window.textMain; font.pixelSize: 19; font.bold: true }
                         Label { text: "Preferências gerais e comportamento do FluidSynth Studio."; color: window.textMuted; font.pixelSize: 12 }
-                        Rectangle { Layout.fillWidth: true; height: 1; color: "#2B2E30" }
+                        Rectangle { Layout.fillWidth: true; height: 1; color: "#303438" }
                         Frame {
                             Layout.fillWidth: true
                             background: Rectangle { color: window.panel; radius: 9; border.color: window.line }
