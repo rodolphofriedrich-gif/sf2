@@ -25,6 +25,9 @@ qt_add_qml_module(fluidsynth-studio
         qml/Main.qml
         qml/StudioKnob.qml
         qml/StudioFader.qml
+        qml/StudioTheme.qml
+        qml/StudioHeader.qml
+        qml/StudioNavigation.qml
 )
 
 target_link_libraries(fluidsynth-studio PRIVATE
