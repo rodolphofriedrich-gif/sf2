@@ -28,6 +28,7 @@ qt_add_qml_module(fluidsynth-studio
         qml/StudioTheme.qml
         qml/StudioHeader.qml
         qml/StudioNavigation.qml
+        qml/MidiChannelStrip.qml
 )
 
 target_link_libraries(fluidsynth-studio PRIVATE
