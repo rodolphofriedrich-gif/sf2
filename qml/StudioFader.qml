@@ -19,14 +19,14 @@ Slider {
         width: 6
         height: control.availableHeight - 4
         radius: 3
-        color: "#0B1019"
-        border.color: "#344256"
+        color: "#111315"
+        border.color: "#414448"
         Rectangle {
             anchors.bottom: parent.bottom
             width: parent.width
             height: parent.height * (1 - control.visualPosition)
             radius: 3
-            color: "#38BDF8"
+            color: "#C6A15B"
         }
     }
     handle: Rectangle {
@@ -35,11 +35,11 @@ Slider {
         width: compact ? 30 : 36
         height: compact ? 18 : 21
         radius: 4
-        color: "#263447"
-        border.color: "#B8C7D9"
+        color: "#2B2E30"
+        border.color: "#A7A69F"
         border.width: 1
-        Rectangle { anchors.centerIn: parent; width: parent.width * 0.62; height: 2; color: "#E8F6FF" }
-        Rectangle { anchors.centerIn: parent; width: parent.width * 0.62; height: 1; y: 4; color: "#71839B" }
+        Rectangle { anchors.centerIn: parent; width: parent.width * 0.62; height: 2; color: "#E7E4D9" }
+        Rectangle { anchors.centerIn: parent; width: parent.width * 0.62; height: 1; y: 4; color: "#6E706D" }
     }
     TapHandler {
         acceptedButtons: Qt.LeftButton
