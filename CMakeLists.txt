@@ -9,6 +9,7 @@ find_package(Qt6 6.4 REQUIRED COMPONENTS Quick QuickControls2 Widgets)
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(FLUIDSYNTH REQUIRED IMPORTED_TARGET fluidsynth)
+pkg_check_modules(ALSA REQUIRED IMPORTED_TARGET alsa)
 
 qt_add_executable(fluidsynth-studio
     src/main.cpp
@@ -31,6 +32,7 @@ target_link_libraries(fluidsynth-studio PRIVATE
     Qt6::QuickControls2
     Qt6::Widgets
     PkgConfig::FLUIDSYNTH
+    PkgConfig::ALSA
 )
 
 target_compile_options(fluidsynth-studio PRIVATE -Wall -Wextra -Wpedantic)
