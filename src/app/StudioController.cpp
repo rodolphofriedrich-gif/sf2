@@ -8,10 +8,12 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QStandardPaths>
+#include <QTimer>
 
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <cerrno>
 
 namespace {
 constexpr int MidiNoteOff = 0x80;
@@ -45,41 +47,6 @@ StudioController::StudioController(QObject *parent)
         m_channelPresetNumbers[i] = 0;
         m_channelSoundFontNames[i].clear();
         m_channelPresetNames[i].clear();
-    }
-}
-
-int StudioController::handleMidiEvent(void *data, fluid_midi_event_t *event)
-{
-    if (!data || !event)
-        return FLUID_FAILED;
-
-    auto *self = static_cast<StudioController *>(data);
-    const int type = fluid_midi_event_get_type(event);
-    const int channel = fluid_midi_event_get_channel(event);
-    if (channel < 0 || channel > 15)
-        return FLUID_FAILED;
-
-    switch (type) {
-    case MidiNoteOn:
-        emit self->midiEventReceived(type, channel,
-                                     fluid_midi_event_get_key(event),
-                                     fluid_midi_event_get_velocity(event));
-        return FLUID_OK;
-    case MidiNoteOff:
-        emit self->midiEventReceived(type, channel,
-                                     fluid_midi_event_get_key(event), 0);
-        return FLUID_OK;
-    case MidiControlChange:
-        emit self->midiEventReceived(type, channel,
-                                     fluid_midi_event_get_control(event),
-                                     fluid_midi_event_get_value(event));
-        return FLUID_OK;
-    case MidiPitchBend:
-        emit self->midiEventReceived(type, channel,
-                                     fluid_midi_event_get_pitch(event), 0);
-        return FLUID_OK;
-    default:
-        return FLUID_OK;
     }
 }
 
@@ -137,6 +104,220 @@ void StudioController::setStatus(const QString &message)
     emit statusChanged();
 }
 
+bool StudioController::openMidiInput()
+{
+    if (m_alsaSeq)
+        return true;
+
+    const int openResult = snd_seq_open(&m_alsaSeq, "default",
+                                        SND_SEQ_OPEN_INPUT | SND_SEQ_NONBLOCK, 0);
+    if (openResult < 0) {
+        m_alsaSeq = nullptr;
+        setStatus(QString("Entrada MIDI ALSA indisponível: %1")
+                      .arg(QString::fromLocal8Bit(snd_strerror(openResult))));
+        return false;
+    }
+
+    snd_seq_set_client_name(m_alsaSeq, "FluidSynth Studio Linux");
+    m_alsaPort = snd_seq_create_simple_port(
+        m_alsaSeq, "MIDI Input",
+        SND_SEQ_PORT_CAP_WRITE | SND_SEQ_PORT_CAP_SUBS_WRITE,
+        SND_SEQ_PORT_TYPE_MIDI_GENERIC | SND_SEQ_PORT_TYPE_APPLICATION);
+    if (m_alsaPort < 0) {
+        setStatus(QString("Não foi possível criar a porta MIDI: %1")
+                      .arg(QString::fromLocal8Bit(snd_strerror(m_alsaPort))));
+        snd_seq_close(m_alsaSeq);
+        m_alsaSeq = nullptr;
+        return false;
+    }
+
+    snd_seq_nonblock(m_alsaSeq, 1);
+    if (!m_midiPollTimer) {
+        m_midiPollTimer = new QTimer(this);
+        m_midiPollTimer->setInterval(4);
+        connect(m_midiPollTimer, &QTimer::timeout,
+                this, &StudioController::pollMidiInput);
+    }
+    m_midiPollTimer->start();
+    refreshMidiDevices();
+    return true;
+}
+
+void StudioController::closeMidiInput()
+{
+    if (m_midiPollTimer)
+        m_midiPollTimer->stop();
+
+    if (m_alsaSeq) {
+        for (const QString &source : m_connectedMidiSources) {
+            const QStringList parts = source.split(':');
+            if (parts.size() == 2)
+                snd_seq_disconnect_from(m_alsaSeq, m_alsaPort,
+                                        parts.at(0).toInt(), parts.at(1).toInt());
+        }
+        m_connectedMidiSources.clear();
+        snd_seq_close(m_alsaSeq);
+        m_alsaSeq = nullptr;
+    }
+    m_alsaPort = -1;
+    m_midiDevices.clear();
+    emit midiDevicesChanged();
+}
+
+void StudioController::refreshMidiDevices()
+{
+    if (!m_alsaSeq) {
+        m_midiDevices.clear();
+        emit midiDevicesChanged();
+        return;
+    }
+
+    QVariantList devices;
+    snd_seq_client_info_t *clientInfo = nullptr;
+    snd_seq_port_info_t *portInfo = nullptr;
+    snd_seq_client_info_alloca(&clientInfo);
+    snd_seq_port_info_alloca(&portInfo);
+    snd_seq_client_info_set_client(clientInfo, -1);
+
+    const int ownClient = snd_seq_client_id(m_alsaSeq);
+    while (snd_seq_query_next_client(m_alsaSeq, clientInfo) >= 0) {
+        const int client = snd_seq_client_info_get_client(clientInfo);
+        if (client == ownClient)
+            continue;
+
+        const QString clientName = QString::fromLocal8Bit(
+            snd_seq_client_info_get_name(clientInfo));
+        snd_seq_port_info_set_client(portInfo, client);
+        snd_seq_port_info_set_port(portInfo, -1);
+        while (snd_seq_query_next_port(m_alsaSeq, portInfo) >= 0) {
+            const unsigned int caps = snd_seq_port_info_get_capability(portInfo);
+            if ((caps & SND_SEQ_PORT_CAP_READ) == 0 ||
+                (caps & SND_SEQ_PORT_CAP_SUBS_READ) == 0)
+                continue;
+
+            const int port = snd_seq_port_info_get_port(portInfo);
+            const QString id = QString("%1:%2").arg(client).arg(port);
+            const QString portName = QString::fromLocal8Bit(
+                snd_seq_port_info_get_name(portInfo));
+            if (!m_midiChannelMap.contains(id))
+                m_midiChannelMap.insert(id, 0);
+
+            QVariantMap item;
+            item.insert("id", id);
+            item.insert("name", clientName + " · " + portName);
+            item.insert("connected", m_connectedMidiSources.contains(id));
+            item.insert("channel", m_midiChannelMap.value(id, 0));
+            devices.append(item);
+        }
+    }
+
+    m_midiDevices = devices;
+    emit midiDevicesChanged();
+}
+
+void StudioController::connectMidiDevice(const QString &deviceId)
+{
+    if (!m_alsaSeq || !m_synth) {
+        setStatus("Ligue o motor antes de conectar um controlador MIDI");
+        return;
+    }
+    if (m_connectedMidiSources.contains(deviceId))
+        return;
+
+    const QStringList parts = deviceId.split(':');
+    if (parts.size() != 2) {
+        setStatus("Identificação de dispositivo MIDI inválida");
+        return;
+    }
+
+    const int client = parts.at(0).toInt();
+    const int port = parts.at(1).toInt();
+    const int result = snd_seq_connect_from(m_alsaSeq, m_alsaPort, client, port);
+    if (result < 0) {
+        setStatus(QString("Falha ao conectar controlador MIDI: %1")
+                      .arg(QString::fromLocal8Bit(snd_strerror(result))));
+        return;
+    }
+
+    m_connectedMidiSources.insert(deviceId);
+    refreshMidiDevices();
+    setStatus("Controlador MIDI conectado");
+}
+
+void StudioController::disconnectMidiDevice(const QString &deviceId)
+{
+    if (!m_alsaSeq || !m_connectedMidiSources.contains(deviceId))
+        return;
+
+    const QStringList parts = deviceId.split(':');
+    if (parts.size() == 2) {
+        const int result = snd_seq_disconnect_from(
+            m_alsaSeq, m_alsaPort, parts.at(0).toInt(), parts.at(1).toInt());
+        if (result < 0) {
+            setStatus(QString("Falha ao desconectar controlador MIDI: %1")
+                          .arg(QString::fromLocal8Bit(snd_strerror(result))));
+            return;
+        }
+    }
+    m_connectedMidiSources.remove(deviceId);
+    refreshMidiDevices();
+    setStatus("Controlador MIDI desconectado");
+}
+
+void StudioController::setMidiDeviceChannel(const QString &deviceId, int channel)
+{
+    if (channel < 0 || channel > 15 || !m_midiChannelMap.contains(deviceId))
+        return;
+    m_midiChannelMap.insert(deviceId, channel);
+    refreshMidiDevices();
+    setStatus(QString("Controlador direcionado ao canal MIDI %1").arg(channel + 1));
+}
+
+void StudioController::pollMidiInput()
+{
+    if (!m_alsaSeq || !m_synth)
+        return;
+
+    snd_seq_event_t *event = nullptr;
+    while (snd_seq_event_input(m_alsaSeq, &event) >= 0) {
+        if (!event)
+            continue;
+
+        const QString sourceId = QString("%1:%2")
+                                     .arg(event->source.client)
+                                     .arg(event->source.port);
+        if (!m_connectedMidiSources.contains(sourceId)) {
+            snd_seq_free_event(event);
+            continue;
+        }
+
+        const int channel = m_midiChannelMap.value(sourceId, 0);
+        switch (event->type) {
+        case SND_SEQ_EVENT_NOTEON:
+            emit midiEventReceived(MidiNoteOn, channel,
+                                   event->data.note.note,
+                                   event->data.note.velocity);
+            break;
+        case SND_SEQ_EVENT_NOTEOFF:
+            emit midiEventReceived(MidiNoteOff, channel,
+                                   event->data.note.note, 0);
+            break;
+        case SND_SEQ_EVENT_CONTROLLER:
+            emit midiEventReceived(MidiControlChange, channel,
+                                   event->data.control.param,
+                                   event->data.control.value);
+            break;
+        case SND_SEQ_EVENT_PITCHBEND:
+            emit midiEventReceived(MidiPitchBend, channel,
+                                   event->data.control.value + 8192, 0);
+            break;
+        default:
+            break;
+        }
+        snd_seq_free_event(event);
+    }
+}
+
 void StudioController::startEngine()
 {
     if (m_synth) {
@@ -178,11 +359,7 @@ void StudioController::startEngine()
     fluid_synth_set_reverb_on(m_synth, m_reverb ? 1 : 0);
     fluid_synth_set_chorus_on(m_synth, m_chorus ? 1 : 0);
 
-    // O driver ALSA Sequencer conecta automaticamente as fontes MIDI disponíveis.
-    fluid_settings_setint(m_settings, "midi.autoconnect", 1);
-    fluid_settings_setstr(m_settings, "midi.portname", "FluidSynth Studio");
-    m_midi = new_fluid_midi_driver(m_settings, &StudioController::handleMidiEvent, this);
-    m_midiInputRunning = (m_midi != nullptr);
+    m_midiInputRunning = openMidiInput();
     emit midiInputRunningChanged();
 
     for (int channel = 0; channel < 16; ++channel) {
@@ -198,11 +375,7 @@ void StudioController::startEngine()
 
 void StudioController::stopEngine()
 {
-    // Encerra a thread de entrada antes de destruir o sintetizador.
-    if (m_midi) {
-        delete_fluid_midi_driver(m_midi);
-        m_midi = nullptr;
-    }
+    closeMidiInput();
     if (m_midiInputRunning) {
         m_midiInputRunning = false;
         emit midiInputRunningChanged();
