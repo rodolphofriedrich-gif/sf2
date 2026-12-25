@@ -34,11 +34,11 @@ Dial {
         }
         Rectangle {
             width: 3
-            height: Math.max(9, parent.height * 0.17)
+            height: Math.max(15, Math.min(24, parent.height * 0.25))
             radius: 2
             color: "#fff0cf"
             x: parent.width / 2 - width / 2
-            y: parent.height * 0.12
+            y: parent.height / 2 - height
             rotation: -135 + ((control.value - control.from) / (control.to - control.from)) * 270
             transformOrigin: Item.Bottom
         }
