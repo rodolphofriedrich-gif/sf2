@@ -90,115 +90,16 @@ ApplicationWindow {
                             spacing: 6
                             Repeater {
                                 model: 8
-                                delegate: Frame {
-                                    id: strip
+                                delegate: MidiChannelStrip {
                                     required property int index
-                                    property int channelNumber: index + window.currentBank * 8 + 1
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    Layout.minimumWidth: 72
-                                    padding: 5
-                                    background: Rectangle { color: window.panel; radius: 9; border.color: window.line }
-                                    ColumnLayout {
-                                        anchors.fill: parent
-                                        spacing: 6
-                                        Label {
-                                            text: "CH " + strip.channelNumber
-                                            color: window.textMain
-                                            font.pixelSize: 11
-                                            font.bold: true
-                                            Layout.alignment: Qt.AlignHCenter
-                                        }
-                                        StudioKnob {
-                                            Layout.alignment: Qt.AlignHCenter
-                                            Layout.preferredWidth: 60
-                                            Layout.preferredHeight: 68
-                                            caption: "PAN"
-                                            value: studio.channels[strip.channelNumber - 1].pan * 100
-                                            onMoved: studio.setChannelPan(strip.channelNumber - 1, value / 100.0)
-                                        }
-                                        Button {
-                                            Layout.fillWidth: true
-                                            Layout.preferredHeight: 38
-                                            text: studio.channels[strip.channelNumber - 1].preset.length
-                                                  ? studio.channels[strip.channelNumber - 1].preset
-                                                  : "Atribuir instrumento"
-                                            font.pixelSize: 9
-                                            onClicked: {
-                                                window.currentPresetChannel = strip.channelNumber - 1
-                                                window.currentPresetSoundFont =
-                                                    studio.channels[strip.channelNumber - 1].soundFont.length
-                                                        ? studio.channels[strip.channelNumber - 1].soundFont
-                                                        : studio.activeSoundFont
-                                                presetDialog.open()
-                                            }
-                                            palette.buttonText: window.textMain
-                                            background: Rectangle { color: window.panelRaised; radius: 6; border.color: "#62563F" }
-                                        }
-                                        Label {
-                                            text: studio.channels[strip.channelNumber - 1].soundFont
-                                            color: "#AAA79D"
-                                            font.pixelSize: 8
-                                            elide: Text.ElideMiddle
-                                            Layout.fillWidth: true
-                                            horizontalAlignment: Text.AlignHCenter
-                                        }
-                                        Repeater {
-                                            model: studio.channels[strip.channelNumber - 1].layers
-                                            delegate: RowLayout {
-                                                required property var modelData
-                                                required property int index
-                                                Layout.fillWidth: true
-                                                spacing: 2
-                                                Label {
-                                                    text: modelData.preset
-                                                    color: "#E0DED5"
-                                                    font.pixelSize: 8
-                                                    elide: Text.ElideRight
-                                                    Layout.fillWidth: true
-                                                }
-                                                ToolButton {
-                                                    text: "×"
-                                                    padding: 1
-                                                    onClicked: studio.removeChannelLayer(strip.channelNumber - 1, index)
-                                                }
-                                            }
-                                        }
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 3
-                                            Button {
-                                                Layout.fillWidth: true
-                                                text: "M"
-                                                checkable: true
-                                                checked: studio.channels[strip.channelNumber - 1].muted
-                                                font.pixelSize: 10
-                                                onClicked: studio.setChannelMute(strip.channelNumber - 1, checked)
-                                                palette.buttonText: checked ? "#ffffff" : window.textMuted
-                                                background: Rectangle { radius: 5; color: parent.checked ? "#482E2A" : "#24272A"; border.color: parent.checked ? "#B9786B" : window.line }
-                                            }
-                                            Button {
-                                                Layout.fillWidth: true
-                                                text: "S"
-                                                checkable: true
-                                                checked: studio.channels[strip.channelNumber - 1].solo
-                                                font.pixelSize: 10
-                                                onClicked: studio.setChannelSolo(strip.channelNumber - 1, checked)
-                                                palette.buttonText: checked ? "#ffffff" : window.textMuted
-                                                background: Rectangle { radius: 5; color: parent.checked ? "#5A3A0B" : "#24272A"; border.color: parent.checked ? window.amber : window.line }
-                                            }
-                                        }
-                                        Label { text: "VOLUME"; color: "#AAA79D"; font.pixelSize: 8; Layout.alignment: Qt.AlignHCenter }
-                                        StudioFader {
-                                            id: channelFader
-                                            Layout.fillHeight: true
-                                            Layout.alignment: Qt.AlignHCenter
-                                            compact: true
-                                            value: studio.channels[strip.channelNumber - 1].volume * 127
-                                            onMoved: studio.setChannelVolume(strip.channelNumber - 1, value / 127.0)
-                                        }
-                                        Label { text: Math.round(studio.channels[strip.channelNumber - 1].volume * 127); color: window.textMain; font.pixelSize: 10; Layout.alignment: Qt.AlignHCenter }
-                                        Label { text: String(strip.channelNumber); color: window.textMuted; font.pixelSize: 10; Layout.alignment: Qt.AlignHCenter }
+                                    channelNumber: index + window.currentBank * 8 + 1
+                                    channelData: studio.channels[channelNumber - 1]
+                                    studio: studio
+                                    theme: window.theme
+                                    onAssignInstrument: (channel, soundFont) => {
+                                        window.currentPresetChannel = channel
+                                        window.currentPresetSoundFont = soundFont
+                                        presetDialog.open()
                                     }
                                 }
                             }
