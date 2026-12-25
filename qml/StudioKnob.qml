@@ -19,8 +19,8 @@ Dial {
             width: Math.min(parent.width, parent.height - 14)
             height: width
             radius: width / 2
-            color: "#080d2b"
-            border.color: "#9aa8cb"
+            color: "#151719"
+            border.color: "#777873"
             border.width: 2
         }
         Rectangle {
@@ -28,15 +28,15 @@ Dial {
             width: Math.min(parent.width, parent.height - 24)
             height: width
             radius: width / 2
-            color: "#19234f"
-            border.color: "#465783"
+            color: "#2B2D2F"
+            border.color: "#555753"
             border.width: 1
         }
         Rectangle {
             width: 3
             height: Math.max(15, Math.min(24, parent.height * 0.25))
             radius: 2
-            color: "#fff0cf"
+            color: "#D6A34A"
             x: parent.width / 2 - width / 2
             y: parent.height / 2 - height
             rotation: -135 + ((control.value - control.from) / (control.to - control.from)) * 270
@@ -49,7 +49,7 @@ Dial {
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
         text: control.caption + (control.suffix.length ? "  " + control.suffix : "")
-        color: "#aebbe0"
+        color: "#B7B4AA"
         font.pixelSize: 10
     }
 }
