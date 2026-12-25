@@ -110,7 +110,7 @@ bool StudioController::openMidiInput()
         return true;
 
     const int openResult = snd_seq_open(&m_alsaSeq, "default",
-                                        SND_SEQ_OPEN_INPUT | SND_SEQ_NONBLOCK, 0);
+                                        SND_SEQ_OPEN_INPUT, SND_SEQ_NONBLOCK);
     if (openResult < 0) {
         m_alsaSeq = nullptr;
         setStatus(QString("Entrada MIDI ALSA indisponível: %1")
