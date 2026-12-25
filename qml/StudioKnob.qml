@@ -39,7 +39,7 @@ Dial {
             color: "#fff0cf"
             x: parent.width / 2 - width / 2
             y: parent.height * 0.12
-            rotation: control.angle
+            rotation: -135 + ((control.value - control.from) / (control.to - control.from)) * 270
             transformOrigin: Item.Bottom
         }
     }
