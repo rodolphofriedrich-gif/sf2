@@ -24,7 +24,7 @@ Slider {
         Rectangle {
             anchors.bottom: parent.bottom
             width: parent.width
-            height: parent.height * control.visualPosition
+            height: parent.height * (1 - control.visualPosition)
             radius: 3
             color: "#38BDF8"
         }
