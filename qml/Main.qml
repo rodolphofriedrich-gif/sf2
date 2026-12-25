@@ -12,6 +12,7 @@ ApplicationWindow {
     title: "FluidSynth Studio Linux"
     color: "#101112"
     property QtObject theme: StudioTheme {}
+    property var controller: studio
 
     property int currentPage: 0
     property int currentBank: 0
@@ -29,7 +30,7 @@ ApplicationWindow {
     readonly property color accent: theme.accent
     readonly property color success: theme.success
 
-    header: StudioHeader { studio: studio; theme: window.theme }
+    header: StudioHeader { studio: window.controller; theme: window.theme }
 
 
     RowLayout {
