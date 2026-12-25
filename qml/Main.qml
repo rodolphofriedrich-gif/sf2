@@ -369,6 +369,7 @@ ApplicationWindow {
                                         model: studio.soundFonts
                                         delegate: Rectangle {
                                             required property string modelData
+                                            required property int index
                                             width: ListView.view.width
                                             height: 42
                                             radius: 6
@@ -435,6 +436,7 @@ ApplicationWindow {
                                                                           : studio.activeSoundFont)
                                         delegate: Button {
                                             required property string modelData
+                                            required property int index
                                             width: ListView.view.width
                                             text: modelData
                                             font.pixelSize: 10
@@ -805,6 +807,7 @@ ApplicationWindow {
                 model: studio.presetsForSoundFont(window.currentPresetSoundFont)
                 delegate: Button {
                     required property string modelData
+                    required property int index
                     width: ListView.view.width
                     text: modelData
                     font.pixelSize: 11
