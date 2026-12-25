@@ -31,7 +31,7 @@ Slider {
     }
     handle: Rectangle {
         x: (control.width - width) / 2
-        y: control.topPadding + (1 - control.visualPosition) * (control.availableHeight - height)
+        y: control.topPadding + control.visualPosition * (control.availableHeight - height)
         width: compact ? 30 : 36
         height: compact ? 18 : 21
         radius: 4
