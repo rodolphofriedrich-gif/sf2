@@ -758,6 +758,8 @@ ApplicationWindow {
     Dialog {
         id: deleteSceneDialog
         modal: true
+        width: 360
+        height: 150
         title: "Excluir cena"
         standardButtons: Dialog.Ok | Dialog.Cancel
         anchors.centerIn: parent
