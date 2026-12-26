@@ -216,6 +216,10 @@ Item {
                                 appWindow.currentPresetSoundFont = soundFont
                                 appWindow.openPresetDialog()
                             }
+                            onReplaceInstrument: (trackIndex, layerIndex, soundFont) => {
+                                root.selectTrack(trackIndex)
+                                appWindow.openReplacePresetDialog(trackIndex, layerIndex, soundFont)
+                            }
                         }
                     }
                 }
