@@ -51,6 +51,8 @@ StudioController::StudioController(QObject *parent)
     for (int i = 0; i < 16; ++i) {
         m_volumes[i] = 0.8;
         m_pans[i] = 0.5;
+        m_reverbSends[i] = 40.0 / 127.0;
+        m_chorusSends[i] = 0.0;
         m_mutes[i] = false;
         m_solos[i] = false;
         m_programs[i] = 0;
@@ -84,11 +86,15 @@ QVariantList StudioController::channels() const
         channel.insert("soundFont", m_channelSoundFontNames[i]);
         channel.insert("preset", m_channelPresetNames[i]);
         channel.insert("layerCount", m_channelLayers[i].size());
+        channel.insert("reverbSend", m_reverbSends[i]);
+        channel.insert("chorusSend", m_chorusSends[i]);
         QVariantList layers;
         for (const auto &layer : m_channelLayers[i]) {
             QVariantMap item;
             item.insert("soundFont", layer.soundFontName);
             item.insert("preset", layer.presetName);
+            item.insert("lowKey", layer.lowKey);
+            item.insert("highKey", layer.highKey);
             layers.append(item);
         }
         channel.insert("layers", layers);
@@ -680,8 +686,12 @@ void StudioController::selectPreset(int channel, const QString &soundFontName, i
         layer.soundFontId = soundFontId;
         layer.bank = bank;
         layer.program = program;
+        layer.lowKey = 0;
+        layer.highKey = 127;
         layer.soundFontName = soundFontName;
         layer.presetName = QString::fromUtf8(fluid_preset_get_name(preset));
+        fluid_synth_cc(m_synth, synthChannel, 91, static_cast<int>(std::lround(m_reverbSends[channel] * 127.0)));
+        fluid_synth_cc(m_synth, synthChannel, 93, static_cast<int>(std::lround(m_chorusSends[channel] * 127.0)));
         m_channelLayers[channel].append(layer);
         m_programs[channel] = program;
         QStringList names;
@@ -757,6 +767,38 @@ void StudioController::setChannelPan(int channel, double value)
     }
 }
 
+void StudioController::setChannelReverbSend(int channel, double value)
+{
+    if (channel < 0 || channel > 15)
+        return;
+    m_reverbSends[channel] = std::clamp(value, 0.0, 1.0);
+    const int midiValue = static_cast<int>(std::lround(m_reverbSends[channel] * 127.0));
+    if (m_synth) {
+        if (m_channelLayers[channel].isEmpty())
+            fluid_synth_cc(m_synth, channel, 91, midiValue);
+        else
+            for (const auto &layer : m_channelLayers[channel])
+                fluid_synth_cc(m_synth, layer.synthChannel, 91, midiValue);
+    }
+    scheduleChannelsChanged();
+}
+
+void StudioController::setChannelChorusSend(int channel, double value)
+{
+    if (channel < 0 || channel > 15)
+        return;
+    m_chorusSends[channel] = std::clamp(value, 0.0, 1.0);
+    const int midiValue = static_cast<int>(std::lround(m_chorusSends[channel] * 127.0));
+    if (m_synth) {
+        if (m_channelLayers[channel].isEmpty())
+            fluid_synth_cc(m_synth, channel, 93, midiValue);
+        else
+            for (const auto &layer : m_channelLayers[channel])
+                fluid_synth_cc(m_synth, layer.synthChannel, 93, midiValue);
+    }
+    scheduleChannelsChanged();
+}
+
 void StudioController::setChannelMute(int channel, bool muted)
 {
     if (channel < 0 || channel > 15)
@@ -780,6 +822,27 @@ void StudioController::setChannelSolo(int channel, bool solo)
     }
     for (int i = 0; i < 16; ++i)
         setChannelVolume(i, m_volumes[i]);
+}
+
+void StudioController::setLayerKeyRange(int channel, int layerIndex, int lowKey, int highKey)
+{
+    if (!m_synth || channel < 0 || channel > 15 ||
+        layerIndex < 0 || layerIndex >= m_channelLayers[channel].size())
+        return;
+    if (lowKey < 0 || highKey > 127 || lowKey > highKey) {
+        reportError(QStringLiteral("Zona de teclado inválida"),
+                    QStringLiteral("A nota inicial deve ser menor ou igual à nota final, entre 0 e 127."));
+        return;
+    }
+    auto &layer = m_channelLayers[channel][layerIndex];
+    if (layer.lowKey == lowKey && layer.highKey == highKey)
+        return;
+    // Evita notas presas quando a zona é alterada com uma tecla pressionada.
+    fluid_synth_all_sounds_off(m_synth, layer.synthChannel);
+    layer.lowKey = lowKey;
+    layer.highKey = highKey;
+    scheduleChannelsChanged();
+    setStatus(QString("Zona da camada atualizada: %1–%2").arg(lowKey).arg(highKey));
 }
 
 void StudioController::removeChannelLayer(int channel, int layerIndex)
@@ -818,8 +881,10 @@ void StudioController::noteOn(int channel, int key, int velocity)
         fluid_synth_noteon(m_synth, channel, key, v);
         return;
     }
-    for (const auto &layer : m_channelLayers[channel])
-        fluid_synth_noteon(m_synth, layer.synthChannel, key, v);
+    for (const auto &layer : m_channelLayers[channel]) {
+        if (key >= layer.lowKey && key <= layer.highKey)
+            fluid_synth_noteon(m_synth, layer.synthChannel, key, v);
+    }
 }
 
 void StudioController::noteOff(int channel, int key)
@@ -831,8 +896,10 @@ void StudioController::noteOff(int channel, int key)
         fluid_synth_noteoff(m_synth, channel, key);
         return;
     }
-    for (const auto &layer : m_channelLayers[channel])
-        fluid_synth_noteoff(m_synth, layer.synthChannel, key);
+    for (const auto &layer : m_channelLayers[channel]) {
+        if (key >= layer.lowKey && key <= layer.highKey)
+            fluid_synth_noteoff(m_synth, layer.synthChannel, key);
+    }
 }
 
 void StudioController::controlChange(int channel, int controller, int value)
@@ -848,6 +915,14 @@ void StudioController::controlChange(int channel, int controller, int value)
     }
     if (controller == 10) {
         setChannelPan(channel, value / 127.0);
+        return;
+    }
+    if (controller == 91) {
+        setChannelReverbSend(channel, value / 127.0);
+        return;
+    }
+    if (controller == 93) {
+        setChannelChorusSend(channel, value / 127.0);
         return;
     }
 
@@ -931,6 +1006,8 @@ QJsonObject StudioController::captureScene() const
     QJsonArray mutes;
     QJsonArray solos;
     QJsonArray programs;
+    QJsonArray reverbSends;
+    QJsonArray chorusSends;
     QJsonArray channelLayers;
 
     for (int i = 0; i < 16; ++i) {
@@ -939,12 +1016,16 @@ QJsonObject StudioController::captureScene() const
         mutes.append(m_mutes[i]);
         solos.append(m_solos[i]);
         programs.append(m_programs[i]);
+        reverbSends.append(m_reverbSends[i]);
+        chorusSends.append(m_chorusSends[i]);
         QJsonArray layers;
         for (const auto &layer : m_channelLayers[i]) {
             QJsonObject item;
             item["soundFont"] = layer.soundFontName;
             item["bank"] = layer.bank;
             item["program"] = layer.program;
+            item["lowKey"] = layer.lowKey;
+            item["highKey"] = layer.highKey;
             const int fontIndex = m_soundFonts.indexOf(layer.soundFontName);
             if (fontIndex >= 0 && fontIndex < m_soundFontPaths.size())
                 item["soundFontPath"] = m_soundFontPaths.at(fontIndex);
@@ -959,6 +1040,8 @@ QJsonObject StudioController::captureScene() const
     scene["mutes"] = mutes;
     scene["solos"] = solos;
     scene["programs"] = programs;
+    scene["reverbSends"] = reverbSends;
+    scene["chorusSends"] = chorusSends;
     return scene;
 }
 
@@ -1054,6 +1137,10 @@ void StudioController::applyScene(const QJsonObject &scene)
                 layer.soundFontId = fontId;
                 layer.bank = bank;
                 layer.program = program;
+                layer.lowKey = std::clamp(item.value(QStringLiteral("lowKey")).toInt(0), 0, 127);
+                layer.highKey = std::clamp(item.value(QStringLiteral("highKey")).toInt(127), 0, 127);
+                if (layer.lowKey > layer.highKey)
+                    continue;
                 layer.soundFontName = fontName;
 
                 fluid_sfont_t *sf = fluid_synth_get_sfont_by_id(m_synth, fontId);
@@ -1086,6 +1173,10 @@ void StudioController::applyScene(const QJsonObject &scene)
             m_solos[i] = solos[i].toBool();
         if (i < programs.size())
             m_programs[i] = programs[i].toInt();
+        if (i < scene.value(QStringLiteral("reverbSends")).toArray().size())
+            m_reverbSends[i] = std::clamp(scene.value(QStringLiteral("reverbSends")).toArray()[i].toDouble(40.0 / 127.0), 0.0, 1.0);
+        if (i < scene.value(QStringLiteral("chorusSends")).toArray().size())
+            m_chorusSends[i] = std::clamp(scene.value(QStringLiteral("chorusSends")).toArray()[i].toDouble(0.0), 0.0, 1.0);
     }
 
     // Garante solo exclusivo (primeiro canal solo vence).
@@ -1102,6 +1193,8 @@ void StudioController::applyScene(const QJsonObject &scene)
     for (int i = 0; i < 16; ++i) {
         setChannelVolume(i, m_volumes[i]);
         setChannelPan(i, m_pans[i]);
+        setChannelReverbSend(i, m_reverbSends[i]);
+        setChannelChorusSend(i, m_chorusSends[i]);
     }
 
     // Restaura SoundFont ativo para exibição na SoundFontsPage.
@@ -1148,6 +1241,8 @@ bool StudioController::loadScene(const QString &name)
         arrayIsValid(QStringLiteral("mutes")) &&
         arrayIsValid(QStringLiteral("solos")) &&
         arrayIsValid(QStringLiteral("programs")) &&
+        arrayIsValid(QStringLiteral("reverbSends")) &&
+        arrayIsValid(QStringLiteral("chorusSends")) &&
         arrayIsValid(QStringLiteral("channelLayers"));
 
     bool layersValid = true;
@@ -1167,10 +1262,14 @@ bool StudioController::loadScene(const QString &name)
             const QJsonValue bank = layer.value(QStringLiteral("bank"));
             const QJsonValue program = layer.value(QStringLiteral("program"));
             const QJsonValue path = layer.value(QStringLiteral("soundFontPath"));
+            const QJsonValue lowKey = layer.value(QStringLiteral("lowKey"));
+            const QJsonValue highKey = layer.value(QStringLiteral("highKey"));
             if ((!font.isUndefined() && !font.isString()) ||
                 (!bank.isUndefined() && !bank.isDouble()) ||
                 (!program.isUndefined() && !program.isDouble()) ||
-                (!path.isUndefined() && !path.isString())) {
+                (!path.isUndefined() && !path.isString()) ||
+                (!lowKey.isUndefined() && (!lowKey.isDouble() || lowKey.toInt(-1) < 0 || lowKey.toInt(-1) > 127)) ||
+                (!highKey.isUndefined() && (!highKey.isDouble() || highKey.toInt(-1) < 0 || highKey.toInt(-1) > 127))) {
                 layersValid = false;
                 break;
             }
