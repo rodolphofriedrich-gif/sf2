@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-{
+Item {
     id: root
     required property var appWindow
     required property var studio
