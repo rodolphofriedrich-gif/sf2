@@ -10,12 +10,13 @@ Popup {
     property int layerIndex: -1
     property var trackData: ({})
     property string trackName: ""
+    signal requestReplacePreset(int trackIndex, int layerIndex, string soundFont)
     readonly property var layerData: (trackData && layerIndex >= 0 && trackData.layers && layerIndex < trackData.layers.length) ? trackData.layers[layerIndex] : ({})
 
     modal: true
     focus: true
-    width: 470
-    padding: 15
+    width: 500
+    padding: 18
     anchors.centerIn: Overlay.overlay
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
@@ -27,7 +28,7 @@ Popup {
 
     ColumnLayout {
         width: parent.width
-        spacing: 9
+        spacing: 10
 
         RowLayout {
             Layout.fillWidth: true
@@ -89,13 +90,14 @@ Popup {
                 text: Math.round(layerVolume.value * 100) + "%"
                 color: root.theme.textMain
                 font.pixelSize: 12
-                Layout.preferredWidth: 42
+                Layout.preferredWidth: 60
                 horizontalAlignment: Text.AlignRight
             }
         }
 
         RowLayout {
             Layout.fillWidth: true
+            spacing: 8
             Label { text: "Pan"; color: root.theme.textMuted; Layout.preferredWidth: 82 }
             Slider {
                 id: layerPan
@@ -119,9 +121,11 @@ Popup {
                 text: layerPan.value < 0.48 ? "L " + Math.round((0.5-layerPan.value)*200) :
                       layerPan.value > 0.52 ? "R " + Math.round((layerPan.value-0.5)*200) : "C"
                 color: root.theme.textMain
-                font.pixelSize: 10
-                Layout.preferredWidth: 38
+                font.pixelSize: 11
+                Layout.preferredWidth: 68
+                Layout.rightMargin: 8
                 horizontalAlignment: Text.AlignRight
+                verticalAlignment: Text.AlignVCenter
             }
         }
 
@@ -178,7 +182,8 @@ Popup {
                 text: Math.round(reverbTrim.value) + (Math.round(reverbTrim.value) === 64 ? " · neutro" : "")
                 color: root.theme.textMain
                 font.pixelSize: 11
-                Layout.preferredWidth: 72
+                Layout.preferredWidth: 88
+                Layout.rightMargin: 8
             }
         }
         RowLayout {
@@ -205,14 +210,16 @@ Popup {
             Label {
                 text: "+" + Math.round(chorusTrim.value)
                 color: root.theme.textMain
-                font.pixelSize: 9
-                Layout.preferredWidth: 65
+                font.pixelSize: 11
+                Layout.preferredWidth: 88
+                Layout.rightMargin: 8
+                horizontalAlignment: Text.AlignRight
             }
         }
         Label {
             text: "REV efetivo = faixa + (trim − 64) · CHO efetivo = faixa + trim"
-            color: root.theme.textMuted
-            font.pixelSize: 10
+            color: root.theme.textSoft
+            font.pixelSize: 12
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
         }
@@ -245,6 +252,23 @@ Popup {
                 }
             }
             Item { Layout.fillWidth: true }
+            Button {
+                text: "Trocar preset"
+                Layout.minimumHeight: 32
+                font.pixelSize: 11
+                onClicked: {
+                    const fontName = root.layerData.soundFont || root.studio.activeSoundFont
+                    root.close()
+                    root.requestReplacePreset(root.trackIndex, root.layerIndex, fontName)
+                }
+                palette.buttonText: root.theme.textStrong
+                background: Rectangle {
+                    color: root.theme.buttonBg
+                    radius: 6
+                    border.color: parent.visualFocus ? root.theme.textStrong : root.theme.buttonBorder
+                    border.width: parent.visualFocus ? 2 : 1
+                }
+            }
             Button {
                 text: "Testar nota"
                 Layout.minimumHeight: 32
