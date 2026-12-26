@@ -61,6 +61,6 @@ A arquitetura atual ainda centraliza funções de áudio, MIDI, mixer e cenas em
 - Os medidores RMS/peak por canal ainda não foram implementados. A interface não simula níveis de áudio.
 - Delay, Compressor, edição real de timbre/NRPN, sends de efeitos por canal, key-split/zone, render WAV, playback de arquivos MIDI e MIDI clock ainda não estão implementados.
 - Preferências persistentes e tradução completa PT/EN ainda não estão implementadas.
-- Testes automatizados cobrem atualmente a validação de nomes de cena; testes de áudio headless e testes físicos de áudio/MIDI continuam necessários.
+- Testes automatizados cobrem a validação de nomes de cenas e uma renderização PCM estéreo headless de 1 segundo com SoundFont de referência; testes físicos de áudio/MIDI continuam necessários.
 
 O aplicativo não modifica a instalação do FluidSynth nem as configurações globais de áudio/MIDI do sistema. Testes físicos com áudio e controladores continuam necessários para a validação final.
