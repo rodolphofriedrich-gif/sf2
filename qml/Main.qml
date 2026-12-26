@@ -18,6 +18,8 @@ ApplicationWindow {
     property int currentTrackPage: 0
     property string selectedScene: ""
     property int currentPresetTrack: 0
+    property int currentPresetLayerIndex: -1
+    property bool currentPresetReplace: false
     property string currentPresetSoundFont: ""
     property string sceneToDelete: ""
     property string sceneToRename: ""
@@ -102,9 +104,7 @@ ApplicationWindow {
 
     function openPresetDialog() {
         // Abre primeiro o seletor interno do aplicativo. O carregamento de
-        // SoundFont fica exclusivamente no botão do próprio diálogo; assim,
-        // o clique em "Atribuir instrumento" nunca é interceptado por um
-        // QFileDialog nativo antes de a lista de presets aparecer.
+        // SoundFont fica exclusivamente no botão do próprio diálogo.
         var selected = window.currentPresetSoundFont
         if (studio.soundFonts.indexOf(selected) < 0)
             selected = studio.activeSoundFont
@@ -112,6 +112,28 @@ ApplicationWindow {
             selected = studio.soundFonts.length > 0 ? studio.soundFonts[0] : ""
         window.currentPresetSoundFont = selected
         Qt.callLater(function() { presetDialog.open() })
+    }
+
+    function openReplacePresetDialog(trackIndex, layerIndex, soundFont) {
+        window.currentPresetTrack = trackIndex
+        window.currentPresetLayerIndex = layerIndex
+        window.currentPresetReplace = true
+        window.currentPresetSoundFont = soundFont
+        openPresetDialog()
+    }
+
+    function applyPresetSelection(presetIndex) {
+        if (window.currentPresetReplace) {
+            studio.replaceLayerPreset(window.currentPresetTrack,
+                                       window.currentPresetLayerIndex,
+                                       window.currentPresetSoundFont,
+                                       presetIndex)
+        } else {
+            studio.selectPreset(window.currentPresetTrack,
+                                window.currentPresetSoundFont,
+                                presetIndex)
+        }
+        presetDialog.close()
     }
 
     function openNewSceneDialog() { sceneDialog.open() }
@@ -289,6 +311,10 @@ ApplicationWindow {
         height: Math.min(window.height * 0.82, 680)
         padding: 14
         closePolicy: Popup.CloseOnEscape
+        onClosed: {
+            window.currentPresetReplace = false
+            window.currentPresetLayerIndex = -1
+        }
         onOpened: {
             if (studio.soundFonts.indexOf(window.currentPresetSoundFont) < 0)
                 window.currentPresetSoundFont = studio.activeSoundFont.length > 0
@@ -439,19 +465,14 @@ ApplicationWindow {
                     if (currentIndex >= 0 && currentIndex < count) {
                         const item = currentItem ? currentItem.modelData : null
                         if (!item) return
-                        studio.selectPreset(window.currentPresetTrack,
-                                            window.currentPresetSoundFont,
-                                            item.presetIndex)
-                        presetDialog.close()
+                        window.applyPresetSelection(item.presetIndex)
                     }
                 }
                 Keys.onEnterPressed: {
                     if (currentIndex >= 0 && currentIndex < count) {
                         const item = currentItem ? currentItem.modelData : null
-                        studio.selectPreset(window.currentPresetTrack,
-                                            window.currentPresetSoundFont,
-                                            item.presetIndex)
-                        presetDialog.close()
+                        if (!item) return
+                        window.applyPresetSelection(item.presetIndex)
                     }
                 }
 
@@ -461,12 +482,7 @@ ApplicationWindow {
                     width: ListView.view.width
                     height: 38
                     font.pixelSize: 12
-                    onClicked: {
-                        studio.selectPreset(window.currentPresetTrack,
-                                            window.currentPresetSoundFont,
-                                            modelData.presetIndex)
-                        presetDialog.close()
-                    }
+                    onClicked: window.applyPresetSelection(modelData.presetIndex)
                     palette.buttonText: window.textMain
                     contentItem: RowLayout {
                         spacing: 8
