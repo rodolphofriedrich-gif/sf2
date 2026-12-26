@@ -109,6 +109,20 @@ Item {
                                 color: parent.pressed ? appWindow.accent : appWindow.theme.lineSoft
                             }
                         }
+                        Keys.onReturnPressed: {
+                            if (currentIndex >= 0 && currentIndex < count) {
+                                const fontName = model[currentIndex]
+                                studio.activateSoundFont(fontName)
+                                appWindow.currentPresetSoundFont = fontName
+                            }
+                        }
+                        Keys.onEnterPressed: {
+                            if (currentIndex >= 0 && currentIndex < count) {
+                                const fontName = model[currentIndex]
+                                studio.activateSoundFont(fontName)
+                                appWindow.currentPresetSoundFont = fontName
+                            }
+                        }
 
                         delegate: Button {
                             required property string modelData
@@ -248,6 +262,22 @@ Item {
                             contentItem: Rectangle {
                                 radius: 5
                                 color: parent.pressed ? appWindow.accent : appWindow.theme.lineSoft
+                            }
+                        }
+                        Keys.onReturnPressed: {
+                            if (currentIndex >= 0 && currentIndex < count) {
+                                const item = model[currentIndex]
+                                studio.selectPreset(appWindow.currentPresetTrack,
+                                    appWindow.currentPresetSoundFont.length ? appWindow.currentPresetSoundFont : studio.activeSoundFont,
+                                    item.presetIndex)
+                            }
+                        }
+                        Keys.onEnterPressed: {
+                            if (currentIndex >= 0 && currentIndex < count) {
+                                const item = model[currentIndex]
+                                studio.selectPreset(appWindow.currentPresetTrack,
+                                    appWindow.currentPresetSoundFont.length ? appWindow.currentPresetSoundFont : studio.activeSoundFont,
+                                    item.presetIndex)
                             }
                         }
 
