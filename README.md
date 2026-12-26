@@ -33,9 +33,12 @@ A integração com o desktop instala o arquivo `.desktop`, o ícone SVG e os met
 - Carregamento de SoundFonts SF2/SF3 e seleção de presets.
 - Mixer de 16 canais lógicos, com camadas de vários instrumentos no mesmo canal.
 - Volume, PAN, Mute múltiplo e Solo exclusivo.
+- Sends independentes de Reverb (CC91) e Chorus (CC93) por canal.
+- Zonas de teclado por camada (key range), permitindo splits e sobreposições.
 - Entrada MIDI por ALSA Sequencer, conexão individual de controladores e seleção de canal de destino.
 - Atualização automática da lista de dispositivos ao conectar/remover portas MIDI (ALSA System Announce).
 - Histórico dos dez eventos MIDI mais recentes para diagnóstico.
+- Seleção de faixa de notas por instrumento dentro de um canal MIDI.
 - Teclado virtual de duas oitavas para testar instrumentos sem controlador físico.
 - Comando PANIC para interromper notas presas.
 - Busca de SoundFonts e filtragem de presets.
