@@ -66,8 +66,6 @@ ToolBar {
             font.pixelSize: 12
             elide: Text.ElideRight
             Layout.maximumWidth: 270
-            ToolTip.visible: hovered
-            ToolTip.text: control.studio.status
         }
 
         Button {
