@@ -430,7 +430,8 @@ ApplicationWindow {
                 }
                 Keys.onReturnPressed: {
                     if (currentIndex >= 0 && currentIndex < count) {
-                        const item = model[currentIndex]
+                        const item = currentItem ? currentItem.modelData : null
+                        if (!item) return
                         studio.selectPreset(window.currentPresetTrack,
                                             window.currentPresetSoundFont,
                                             item.presetIndex)
@@ -439,7 +440,7 @@ ApplicationWindow {
                 }
                 Keys.onEnterPressed: {
                     if (currentIndex >= 0 && currentIndex < count) {
-                        const item = model[currentIndex]
+                        const item = currentItem ? currentItem.modelData : null
                         studio.selectPreset(window.currentPresetTrack,
                                             window.currentPresetSoundFont,
                                             item.presetIndex)
