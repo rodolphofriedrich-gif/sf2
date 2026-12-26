@@ -71,6 +71,8 @@ Item {
                 ListView {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    Layout.minimumHeight: 150
+                    Layout.preferredHeight: 310
                     clip: true
                     spacing: 7
                     model: studio.midiDevices
@@ -131,6 +133,43 @@ Item {
                                     border.color: modelData.connected ? appWindow.theme.dangerBorder : appWindow.theme.buttonBorder
                                 }
                             }
+                        }
+                    }
+                }
+
+                Frame {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 125
+                    padding: 7
+                    background: Rectangle { color: appWindow.theme.surfaceDeep; radius: 7; border.color: appWindow.line }
+                    ColumnLayout {
+                        anchors.fill: parent
+                        spacing: 4
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label { text: "ATIVIDADE MIDI RECENTE"; color: appWindow.theme.sectionHeader; font.pixelSize: 10; font.bold: true }
+                            Item { Layout.fillWidth: true }
+                            Label { text: "ÚLTIMOS 10 EVENTOS"; color: appWindow.textMuted; font.pixelSize: 8 }
+                        }
+                        ListView {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            clip: true
+                            model: studio.recentMidiEvents
+                            delegate: RowLayout {
+                                required property var modelData
+                                width: ListView.view.width
+                                spacing: 8
+                                Label { text: modelData.time; color: appWindow.textMuted; font.pixelSize: 9; font.family: appWindow.theme.technicalFont }
+                                Label { text: "CH " + modelData.channel; color: appWindow.accent; font.pixelSize: 9 }
+                                Label { text: modelData.text; color: appWindow.textMain; font.pixelSize: 9; Layout.fillWidth: true }
+                            }
+                        }
+                        Label {
+                            visible: studio.recentMidiEvents.length === 0
+                            text: "Aguardando notas e controles MIDI..."
+                            color: appWindow.textMuted
+                            font.pixelSize: 9
                         }
                     }
                 }
