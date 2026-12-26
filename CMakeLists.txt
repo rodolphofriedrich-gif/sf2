@@ -65,6 +65,8 @@ if(BUILD_TESTING)
         src/app/StudioController.cpp
         src/app/StudioController.h
     )
+    target_include_directories(scene_validation_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_link_libraries(scene_validation_tests PRIVATE
         Qt6::Test Qt6::Widgets Qt6::Quick Qt6::QuickControls2
         PkgConfig::FLUIDSYNTH PkgConfig::ALSA)
