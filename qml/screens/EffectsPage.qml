@@ -3,11 +3,15 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 {
+    id: root
+    required property var appWindow
+    required property var studio
+    required property var theme
                     ColumnLayout {
                         anchors.fill: parent
                         spacing: 12
-                        Label { text: "PROCESSAMENTO DE ÁUDIO"; color: window.textMain; font.pixelSize: 19; font.bold: true }
-                        Label { text: "Controles de efeitos com o mesmo padrão de potenciômetros do mixer."; color: window.textMuted; font.pixelSize: 12 }
+                        Label { text: "PROCESSAMENTO DE ÁUDIO"; color: appWindow.textMain; font.pixelSize: 19; font.bold: true }
+                        Label { text: "Controles de efeitos com o mesmo padrão de potenciômetros do mixer."; color: appWindow.textMuted; font.pixelSize: 12 }
                         Rectangle { Layout.fillWidth: true; height: 1; color: "#303438" }
                         GridLayout {
                             Layout.fillWidth: true
@@ -20,11 +24,11 @@ import QtQuick.Layouts
                                     required property string modelData
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 245
-                                    background: Rectangle { color: window.panel; radius: 9; border.color: window.line }
+                                    background: Rectangle { color: appWindow.panel; radius: 9; border.color: appWindow.line }
                                     ColumnLayout {
                                         anchors.fill: parent
                                         RowLayout {
-                                            Label { text: modelData; color: window.textMain; font.pixelSize: 13; font.bold: true }
+                                            Label { text: modelData; color: appWindow.textMain; font.pixelSize: 13; font.bold: true }
                                             Item { Layout.fillWidth: true }
                                             Switch {
                                                 checked: modelData === "REVERB" ? studio.reverbEnabled :
