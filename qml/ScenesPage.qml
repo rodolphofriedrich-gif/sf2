@@ -51,7 +51,7 @@ Item {
                 delegate: Frame {
                     required property string modelData
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 190
+                    Layout.preferredHeight: 225
                     background: Rectangle {
                         color: appWindow.selectedScene === modelData ? appWindow.theme.surfaceSelected : appWindow.panel
                         radius: 9
@@ -87,13 +87,32 @@ Item {
                                 background: Rectangle { color: appWindow.theme.dangerBg; radius: 6; border.color: appWindow.theme.dangerBorder }
                             }
                         }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Button {
+                                text: "Renomear"
+                                Layout.fillWidth: true
+                                onClicked: {
+                                    appWindow.sceneToRename = modelData
+                                    appWindow.openRenameSceneDialog()
+                                }
+                            }
+                            Button {
+                                text: "Duplicar"
+                                Layout.fillWidth: true
+                                onClicked: {
+                                    appWindow.sceneToDuplicate = modelData
+                                    appWindow.openDuplicateSceneDialog()
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
 
         Label {
-            text: "Persistência local: camadas, presets, volume, panorama, mute, solo, Reverb e Chorus. SoundFonts precisam estar carregados para restaurar as camadas."
+            text: "Persistência local: camadas, zonas de teclas, volume, panorama, mute, solo e sends de Reverb/Chorus. SoundFonts precisam estar carregados para restaurar as camadas."
             color: appWindow.accent
             font.pixelSize: 10
             wrapMode: Text.WordWrap
