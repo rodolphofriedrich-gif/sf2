@@ -18,6 +18,10 @@ Slider {
 
     implicitWidth: compact ? 38 : 48
     implicitHeight: compact ? 150 : 210
+    hoverEnabled: true
+    ToolTip.visible: hovered && pressed
+    ToolTip.delay: 250
+    ToolTip.text: control.caption + ": " + Math.round(control.value)
     orientation: Qt.Vertical
     from: 0
     to: 127
