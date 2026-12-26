@@ -1244,19 +1244,56 @@ bool StudioController::loadScene(const QString &name)
     const QJsonValue versionValue = scene.value(QStringLiteral("version"));
     // Schema 0: cenas antigas sem version; schema 1: mixer e camadas; schema 2: key zones e sends.
     const int schemaVersion = versionValue.isUndefined() ? 0 : versionValue.toInt(-1);
-    auto arrayIsValid = [&scene](const QString &key) {
+    auto numericArrayIsValid = [&scene](const QString &key, double minimum, double maximum,
+                                         bool requireInteger = false) {
         const QJsonValue value = scene.value(key);
-        return value.isUndefined() || (value.isArray() && value.toArray().size() <= 16);
+        if (value.isUndefined())
+            return true;
+        if (!value.isArray() || value.toArray().size() > 16)
+            return false;
+        for (const QJsonValue &entry : value.toArray()) {
+            if (!entry.isDouble())
+                return false;
+            const double number = entry.toDouble();
+            if (number < minimum || number > maximum ||
+                (requireInteger && std::floor(number) != number))
+                return false;
+        }
+        return true;
     };
+    auto booleanArrayIsValid = [&scene](const QString &key) {
+        const QJsonValue value = scene.value(key);
+        if (value.isUndefined())
+            return true;
+        if (!value.isArray() || value.toArray().size() > 16)
+            return false;
+        for (const QJsonValue &entry : value.toArray())
+            if (!entry.isBool())
+                return false;
+        return true;
+    };
+    const QJsonValue savedMasterVolume = scene.value(QStringLiteral("masterVolume"));
+    const QJsonValue savedReverb = scene.value(QStringLiteral("reverb"));
+    const QJsonValue savedChorus = scene.value(QStringLiteral("chorus"));
+    const QJsonValue savedActiveSoundFont = scene.value(QStringLiteral("soundFont"));
+    const bool metadataValid =
+        (savedMasterVolume.isUndefined() ||
+         (savedMasterVolume.isDouble() && savedMasterVolume.toDouble() >= 0.0 &&
+          savedMasterVolume.toDouble() <= 1.0)) &&
+        (savedReverb.isUndefined() || savedReverb.isBool()) &&
+        (savedChorus.isUndefined() || savedChorus.isBool()) &&
+        (savedActiveSoundFont.isUndefined() || savedActiveSoundFont.isString());
     const bool arraysValid =
-        arrayIsValid(QStringLiteral("volumes")) &&
-        arrayIsValid(QStringLiteral("pans")) &&
-        arrayIsValid(QStringLiteral("mutes")) &&
-        arrayIsValid(QStringLiteral("solos")) &&
-        arrayIsValid(QStringLiteral("programs")) &&
-        arrayIsValid(QStringLiteral("reverbSends")) &&
-        arrayIsValid(QStringLiteral("chorusSends")) &&
-        arrayIsValid(QStringLiteral("channelLayers"));
+        numericArrayIsValid(QStringLiteral("volumes"), 0.0, 1.0) &&
+        numericArrayIsValid(QStringLiteral("pans"), 0.0, 1.0) &&
+        booleanArrayIsValid(QStringLiteral("mutes")) &&
+        booleanArrayIsValid(QStringLiteral("solos")) &&
+        numericArrayIsValid(QStringLiteral("programs"), 0.0, 127.0, true) &&
+        numericArrayIsValid(QStringLiteral("reverbSends"), 0.0, 1.0) &&
+        numericArrayIsValid(QStringLiteral("chorusSends"), 0.0, 1.0) &&
+        (scene.value(QStringLiteral("channelLayers")).isUndefined() ||
+         (scene.value(QStringLiteral("channelLayers")).isArray() &&
+          scene.value(QStringLiteral("channelLayers")).toArray().size() <= 16));
 
     bool layersValid = true;
     const QJsonArray layerChannels = scene.value(QStringLiteral("channelLayers")).toArray();
@@ -1292,7 +1329,7 @@ bool StudioController::loadScene(const QString &name)
             break;
     }
 
-    if (schemaVersion < 0 || schemaVersion > 2 || !arraysValid || !layersValid) {
+    if (schemaVersion < 0 || schemaVersion > 2 || !metadataValid || !arraysValid || !layersValid) {
         reportError(QStringLiteral("Cena incompatível"),
                     QStringLiteral("O arquivo contém uma versão ou estrutura de cena não suportada."));
         return false;
