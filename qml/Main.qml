@@ -32,7 +32,6 @@ ApplicationWindow {
 
     header: StudioHeader { studio: window.controller; theme: window.theme }
 
-
     RowLayout {
         anchors.fill: parent
         anchors.margins: 15
@@ -46,7 +45,6 @@ ApplicationWindow {
             onPageSelected: page => window.currentPage = page
         }
 
-
         Frame {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -57,49 +55,36 @@ ApplicationWindow {
                 anchors.fill: parent
                 currentIndex: window.currentPage
 
-                // 0 — MixerPage
                 MixerPage {
                     appWindow: window
                     studio: window.controller
                     theme: window.theme
                 }
-
-                // 1 — SoundFontsPage
                 SoundFontsPage {
                     appWindow: window
                     studio: window.controller
                     theme: window.theme
                 }
-
-                // 2 — EffectsPage
                 EffectsPage {
                     appWindow: window
                     studio: window.controller
                     theme: window.theme
                 }
-
-                // 3 — TimbrePage
                 TimbrePage {
                     appWindow: window
                     studio: window.controller
                     theme: window.theme
                 }
-
-                // 4 — ScenesPage
                 ScenesPage {
                     appWindow: window
                     studio: window.controller
                     theme: window.theme
                 }
-
-                // 5 — AudioMidiPage
                 AudioMidiPage {
                     appWindow: window
                     studio: window.controller
                     theme: window.theme
                 }
-
-                // 6 — SettingsPage
                 SettingsPage {
                     appWindow: window
                     studio: window.controller
@@ -109,8 +94,21 @@ ApplicationWindow {
         }
     }
 
+    function openPresetDialog() {
+        // A propriedade soundFont do canal pode conter vários nomes unidos
+        // quando há camadas. O seletor precisa receber um nome real da biblioteca.
+        if (studio.soundFonts.length === 0) {
+            studio.chooseSoundFont()
+        }
 
-    function openPresetDialog() { presetDialog.open() }
+        if (studio.soundFonts.length > 0 &&
+                studio.soundFonts.indexOf(window.currentPresetSoundFont) < 0) {
+            window.currentPresetSoundFont = studio.activeSoundFont.length > 0
+                    ? studio.activeSoundFont : studio.soundFonts[0]
+        }
+        presetDialog.open()
+    }
+
     function openNewSceneDialog() { sceneDialog.open() }
     function openDeleteSceneDialog() { deleteSceneDialog.open() }
 
@@ -150,12 +148,30 @@ ApplicationWindow {
                 color: "#D6A34A"
                 Layout.fillWidth: true
             }
-            ComboBox {
-                id: presetSoundFontSelector
+            RowLayout {
                 Layout.fillWidth: true
-                model: studio.soundFonts
-                currentIndex: Math.max(0, studio.soundFonts.indexOf(window.currentPresetSoundFont))
-                onActivated: window.currentPresetSoundFont = currentText
+                ComboBox {
+                    id: presetSoundFontSelector
+                    Layout.fillWidth: true
+                    model: studio.soundFonts
+                    currentIndex: Math.max(0, studio.soundFonts.indexOf(window.currentPresetSoundFont))
+                    onActivated: window.currentPresetSoundFont = currentText
+                }
+                Button {
+                    text: "Carregar SF2/SF3"
+                    onClicked: {
+                        studio.chooseSoundFont()
+                        if (studio.soundFonts.length > 0)
+                            window.currentPresetSoundFont = studio.activeSoundFont
+                    }
+                }
+            }
+            Label {
+                Layout.fillWidth: true
+                visible: studio.soundFonts.length === 0
+                text: "Carregue um SoundFont para exibir os instrumentos disponíveis."
+                color: window.textMuted
+                wrapMode: Text.WordWrap
             }
             ListView {
                 Layout.fillWidth: true
