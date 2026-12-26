@@ -5,7 +5,7 @@ Aplicativo desktop Qt 6/QML para tocar instrumentos SoundFont no Linux, usando u
 ## Dependências
 
 ```bash
-sudo apt install git cmake ninja-build g++ pkg-config qt6-base-dev qt6-declarative-dev qt6-qpa-plugins qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtqml-workerscript qml6-module-qtquick-templates qml6-module-qtquick-window libfluidsynth-dev libasound2-dev
+sudo apt install git cmake ninja-build g++ pkg-config qt6-base-dev qt6-declarative-dev qt6-qpa-plugins qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtqml-workerscript qml6-module-qtquick-templates qml6-module-qtquick-window libfluidsynth-dev libasound2-dev timgm6mb-soundfont
 ```
 
 ## Compilar e testar
