@@ -466,6 +466,8 @@ void StudioController::startEngine()
     for (int channel = 0; channel < 16; ++channel) {
         setChannelVolume(channel, m_volumes[channel]);
         setChannelPan(channel, m_pans[channel]);
+        setChannelReverbSend(channel, m_reverbSends[channel]);
+        setChannelChorusSend(channel, m_chorusSends[channel]);
     }
 
     setStatus(QString("Motor ativo · FluidSynth %1 · MIDI %2")
@@ -864,6 +866,12 @@ void StudioController::removeChannelLayer(int channel, int layerIndex)
     m_channelPresetNames[channel] = names.join(" + ");
     m_channelSoundFontNames[channel] = fonts.join(" + ");
     m_programs[channel] = m_channelLayers[channel].isEmpty() ? 0 : m_channelLayers[channel].last().program;
+    if (m_channelLayers[channel].isEmpty()) {
+        setChannelVolume(channel, m_volumes[channel]);
+        setChannelPan(channel, m_pans[channel]);
+        setChannelReverbSend(channel, m_reverbSends[channel]);
+        setChannelChorusSend(channel, m_chorusSends[channel]);
+    }
 
     scheduleChannelsChanged();
     setStatus(QString("Camada removida do canal MIDI %1").arg(channel + 1));
