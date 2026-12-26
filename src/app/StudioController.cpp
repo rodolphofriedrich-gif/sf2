@@ -148,7 +148,12 @@ bool StudioController::layerIsAudible(int trackIndex, int layerIndex) const
 
 void StudioController::applyTrackMix(int trackIndex)
 {
-    if (!m_synth || !validTrackIndex(trackIndex))
+    if (!validTrackIndex(trackIndex))
+        return;
+
+    // Notifica também com o motor desligado: os controles de faixa continuam editáveis.
+    scheduleTracksChanged();
+    if (!m_synth)
         return;
 
     Track &track = m_tracks[trackIndex];
