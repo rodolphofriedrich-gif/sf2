@@ -20,6 +20,8 @@ ApplicationWindow {
     property int currentPresetChannel: 0
     property string currentPresetSoundFont: ""
     property string sceneToDelete: ""
+    property string sceneToRename: ""
+    property string sceneToDuplicate: ""
     property var sceneNames: studio.scenes
     readonly property color panel: theme.surface
     readonly property color panelRaised: theme.surfaceRaised
@@ -114,6 +116,8 @@ ApplicationWindow {
 
     function openNewSceneDialog() { sceneDialog.open() }
     function openDeleteSceneDialog() { deleteSceneDialog.open() }
+    function openRenameSceneDialog() { sceneRenameDialog.open() }
+    function openDuplicateSceneDialog() { sceneDuplicateDialog.open() }
     function openAboutDialog() { aboutDialog.open() }
 
     Shortcut { sequence: "Ctrl+S"; onActivated: window.openNewSceneDialog() }
@@ -122,7 +126,7 @@ ApplicationWindow {
     Shortcut { sequence: "F5"; onActivated: studio.refreshMidiDevices() }
     Shortcut {
         sequence: "Delete"
-        enabled: window.currentPage === 4 && window.selectedScene.length > 0 && !sceneDialog.visible && !deleteSceneDialog.visible
+        enabled: window.currentPage === 4 && window.selectedScene.length > 0 && !sceneDialog.visible && !deleteSceneDialog.visible && !sceneRenameDialog.visible && !sceneDuplicateDialog.visible
         onActivated: {
             window.sceneToDelete = window.selectedScene
             window.openDeleteSceneDialog()
@@ -215,6 +219,58 @@ ApplicationWindow {
             text: "Deseja excluir a cena '" + window.sceneToDelete + "'?"
             color: window.textMain
             wrapMode: Text.WordWrap
+        }
+    }
+
+    Dialog {
+        id: sceneRenameDialog
+        modal: true
+        title: "Renomear cena"
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        anchors.centerIn: parent
+        onOpened: sceneRenameField.text = window.sceneToRename
+        onAccepted: {
+            if (studio.renameScene(window.sceneToRename, sceneRenameField.text) &&
+                window.selectedScene === window.sceneToRename)
+                window.selectedScene = sceneRenameField.text.trim()
+            window.sceneToRename = ""
+            sceneRenameField.clear()
+        }
+        contentItem: ColumnLayout {
+            implicitWidth: 320
+            Label { text: "Novo nome"; color: window.textMain }
+            TextField {
+                id: sceneRenameField
+                Layout.fillWidth: true
+                maximumLength: 64
+                validator: RegularExpressionValidator { regularExpression: /[A-Za-z0-9 _-]{0,64}/ }
+                onAccepted: sceneRenameDialog.accept()
+            }
+        }
+    }
+
+    Dialog {
+        id: sceneDuplicateDialog
+        modal: true
+        title: "Duplicar cena"
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        anchors.centerIn: parent
+        onOpened: sceneDuplicateField.text = window.sceneToDuplicate + " cópia"
+        onAccepted: {
+            studio.duplicateScene(window.sceneToDuplicate, sceneDuplicateField.text)
+            window.sceneToDuplicate = ""
+            sceneDuplicateField.clear()
+        }
+        contentItem: ColumnLayout {
+            implicitWidth: 320
+            Label { text: "Nome da cópia"; color: window.textMain }
+            TextField {
+                id: sceneDuplicateField
+                Layout.fillWidth: true
+                maximumLength: 64
+                validator: RegularExpressionValidator { regularExpression: /[A-Za-z0-9 _-]{0,64}/ }
+                onAccepted: sceneDuplicateDialog.accept()
+            }
         }
     }
 
