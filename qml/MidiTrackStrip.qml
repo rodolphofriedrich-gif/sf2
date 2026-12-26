@@ -169,6 +169,15 @@ Frame {
                         width: Math.max(0, ListView.view.width - 4)
                         height: 44
 
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.LeftButton
+                            onClicked: {
+                                root.selected()
+                                instrumentPopup.layerIndex = layerDelegate.index
+                                instrumentPopup.open()
+                            }
+                        }
                         Rectangle {
                             anchors.fill: parent
                             radius: 5
@@ -239,15 +248,6 @@ Frame {
                             }
                         }
 
-                        MouseArea {
-                            anchors.fill: parent
-                            acceptedButtons: Qt.LeftButton
-                            onClicked: {
-                                root.selected()
-                                instrumentPopup.layerIndex = layerDelegate.index
-                                instrumentPopup.open()
-                            }
-                        }
                     }
                 }
 
