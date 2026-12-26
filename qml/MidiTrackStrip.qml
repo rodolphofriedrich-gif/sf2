@@ -81,8 +81,11 @@ Frame {
             }
             ToolButton {
                 text: "⋯"
-                padding: 2
-                font.pixelSize: 16
+                Layout.preferredWidth: 26
+                Layout.preferredHeight: 26
+                Layout.maximumHeight: 26
+                padding: 0
+                font.pixelSize: 14
                 ToolTip.visible: hovered
                 ToolTip.text: "Selecionar esta faixa"
                 onClicked: root.selected()
