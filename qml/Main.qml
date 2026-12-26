@@ -95,22 +95,16 @@ ApplicationWindow {
     }
 
     function openPresetDialog() {
-        // O seletor trabalha sempre com um SoundFont individual, nunca com
-        // o texto agregado que identifica todas as camadas do canal.
-        if (studio.soundFonts.length === 0)
-            studio.chooseSoundFont()
-
-        if (studio.soundFonts.length > 0) {
-            var selected = window.currentPresetSoundFont
-            if (studio.soundFonts.indexOf(selected) < 0)
-                selected = studio.activeSoundFont
-            if (studio.soundFonts.indexOf(selected) < 0)
-                selected = studio.soundFonts[0]
-            window.currentPresetSoundFont = selected
-        }
-        // Aguarda a atualização do ComboBox e do modelo da lista antes de
-        // exibir o diálogo; se o usuário cancelar o seletor de arquivos,
-        // o diálogo ainda oferece o botão para carregar um SoundFont.
+        // Abre primeiro o seletor interno do aplicativo. O carregamento de
+        // SoundFont fica exclusivamente no botão do próprio diálogo; assim,
+        // o clique em "Atribuir instrumento" nunca é interceptado por um
+        // QFileDialog nativo antes de a lista de presets aparecer.
+        var selected = window.currentPresetSoundFont
+        if (studio.soundFonts.indexOf(selected) < 0)
+            selected = studio.activeSoundFont
+        if (studio.soundFonts.indexOf(selected) < 0)
+            selected = studio.soundFonts.length > 0 ? studio.soundFonts[0] : ""
+        window.currentPresetSoundFont = selected
         Qt.callLater(function() { presetDialog.open() })
     }
 
@@ -146,6 +140,12 @@ ApplicationWindow {
         anchors.centerIn: parent
         width: Math.min(window.width * 0.72, 620)
         height: Math.min(window.height * 0.78, 640)
+        onOpened: {
+            if (studio.soundFonts.indexOf(window.currentPresetSoundFont) < 0)
+                window.currentPresetSoundFont = studio.activeSoundFont.length > 0
+                    ? studio.activeSoundFont
+                    : (studio.soundFonts.length > 0 ? studio.soundFonts[0] : "")
+        }
         contentItem: ColumnLayout {
             spacing: 8
             Label {
