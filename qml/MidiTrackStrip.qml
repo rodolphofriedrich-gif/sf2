@@ -249,7 +249,6 @@ Frame {
                 radius: 6
                 border.color: root.theme.lineStrong
                 border.width: 1
-                border.style: Qt.DashLine
             }
         }
 
