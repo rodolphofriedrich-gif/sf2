@@ -145,7 +145,7 @@ ApplicationWindow {
         onDropped: function(drop) {
             for (let i = 0; i < drop.urls.length; ++i) {
                 const path = drop.urls[i].toLocalFile()
-                if (/\\.(sf2|sf3)$/i.test(path))
+                if (/\.(sf2|sf3)$/i.test(path))
                     studio.loadSoundFont(path)
             }
             drop.acceptProposedAction()
