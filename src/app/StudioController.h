@@ -21,6 +21,7 @@ class StudioController final : public QObject
     Q_PROPERTY(bool engineRunning READ engineRunning NOTIFY engineRunningChanged)
     Q_PROPERTY(bool midiInputRunning READ midiInputRunning NOTIFY midiInputRunningChanged)
     Q_PROPERTY(QVariantList midiDevices READ midiDevices NOTIFY midiDevicesChanged)
+    Q_PROPERTY(QVariantList recentMidiEvents READ recentMidiEvents NOTIFY recentMidiEventsChanged)
     Q_PROPERTY(QStringList soundFonts READ soundFonts NOTIFY soundFontsChanged)
     Q_PROPERTY(QStringList presets READ presets NOTIFY presetsChanged)
     Q_PROPERTY(QStringList scenes READ scenes NOTIFY scenesChanged)
@@ -46,6 +47,7 @@ public:
     double masterVolume() const { return m_masterVolume; }
     QVariantList channels() const;
     QVariantList midiDevices() const { return m_midiDevices; }
+    QVariantList recentMidiEvents() const { return m_recentMidiEvents; }
 
     Q_INVOKABLE void startEngine();
     Q_INVOKABLE void stopEngine();
@@ -63,7 +65,10 @@ public:
     Q_INVOKABLE void noteOn(int channel, int key, int velocity);
     Q_INVOKABLE void noteOff(int channel, int key);
     Q_INVOKABLE void controlChange(int channel, int controller, int value);
-    void pitchBend(int channel, int value);
+    Q_INVOKABLE void pitchBend(int channel, int value);
+    Q_INVOKABLE void panic();
+    Q_INVOKABLE void reportError(const QString &title, const QString &message);
+    static bool isValidSceneName(const QString &name);
     Q_INVOKABLE void setChannelVolume(int channel, double value);
     Q_INVOKABLE void setChannelPan(int channel, double value);
     Q_INVOKABLE void setMasterVolume(double value);
@@ -80,6 +85,8 @@ signals:
     void midiInputRunningChanged();
     void midiDevicesChanged();
     void midiEventReceived(int type, int channel, int data1, int data2);
+    void recentMidiEventsChanged();
+    void errorOccurred(const QString &title, const QString &message);
     void soundFontsChanged();
     void presetsChanged();
     void scenesChanged();
@@ -104,6 +111,7 @@ private:
     };
 
     void setStatus(const QString &message);
+    void recordMidiEvent(int type, int channel, int data1, int data2);
     void refreshPresets();
     QString scenesDirectory() const;
     QJsonObject captureScene() const;
@@ -117,6 +125,7 @@ private:
     QTimer *m_midiPollTimer = nullptr;
     QTimer *m_channelsChangedTimer = nullptr;
     QVariantList m_midiDevices;
+    QVariantList m_recentMidiEvents;
     QHash<QString, int> m_midiChannelMap;
     QSet<QString> m_connectedMidiSources;
     bool m_midiInputRunning = false;
@@ -135,9 +144,6 @@ private:
     bool m_mutes[16];
     bool m_solos[16];
     int m_programs[16];
-    int m_channelSoundFontIds[16];
-    int m_channelBanks[16];
-    int m_channelPresetNumbers[16];
     QString m_channelSoundFontNames[16];
     QString m_channelPresetNames[16];
     QVector<InstrumentLayer> m_channelLayers[16];
