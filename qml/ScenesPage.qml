@@ -96,6 +96,8 @@ Item {
                                     appWindow.sceneToRename = modelData
                                     appWindow.openRenameSceneDialog()
                                 }
+                                palette.buttonText: appWindow.textMain
+                                background: Rectangle { color: appWindow.theme.surfaceRaised; radius: 6; border.color: appWindow.line }
                             }
                             Button {
                                 text: "Duplicar"
@@ -104,6 +106,8 @@ Item {
                                     appWindow.sceneToDuplicate = modelData
                                     appWindow.openDuplicateSceneDialog()
                                 }
+                                palette.buttonText: appWindow.textMain
+                                background: Rectangle { color: appWindow.theme.surfaceRaised; radius: 6; border.color: appWindow.line }
                             }
                         }
                     }
