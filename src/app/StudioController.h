@@ -62,6 +62,7 @@ public:
     Q_INVOKABLE void selectPreset(int channel, int presetIndex);
     Q_INVOKABLE void selectPreset(int channel, const QString &soundFontName, int presetIndex);
     Q_INVOKABLE void removeChannelLayer(int channel, int layerIndex);
+    Q_INVOKABLE void setLayerKeyRange(int channel, int layerIndex, int lowKey, int highKey);
     Q_INVOKABLE void noteOn(int channel, int key, int velocity);
     Q_INVOKABLE void noteOff(int channel, int key);
     Q_INVOKABLE void controlChange(int channel, int controller, int value);
@@ -71,6 +72,8 @@ public:
     static bool isValidSceneName(const QString &name);
     Q_INVOKABLE void setChannelVolume(int channel, double value);
     Q_INVOKABLE void setChannelPan(int channel, double value);
+    Q_INVOKABLE void setChannelReverbSend(int channel, double value);
+    Q_INVOKABLE void setChannelChorusSend(int channel, double value);
     Q_INVOKABLE void setMasterVolume(double value);
     Q_INVOKABLE void setChannelMute(int channel, bool muted);
     Q_INVOKABLE void setChannelSolo(int channel, bool solo);
@@ -106,6 +109,8 @@ private:
         int soundFontId = -1;
         int bank = 0;
         int program = 0;
+        int lowKey = 0;
+        int highKey = 127;
         QString soundFontName;
         QString presetName;
     };
@@ -141,6 +146,8 @@ private:
     double m_masterVolume = 0.7;
     double m_volumes[16];
     double m_pans[16];
+    double m_reverbSends[16];
+    double m_chorusSends[16];
     bool m_mutes[16];
     bool m_solos[16];
     int m_programs[16];
