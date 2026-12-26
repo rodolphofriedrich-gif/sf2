@@ -864,6 +864,11 @@ QJsonObject StudioController::captureScene() const
 
 void StudioController::saveScene(const QString &name)
 {
+    if (!m_synth) {
+        setStatus("Ligue o motor antes de salvar uma cena");
+        return;
+    }
+
     const QString trimmedName = name.trimmed();
     if (trimmedName.isEmpty()) {
         setStatus("Informe o nome da cena");
@@ -1018,6 +1023,17 @@ bool StudioController::loadScene(const QString &name)
     if (error.error != QJsonParseError::NoError || !document.isObject()) {
         setStatus("Cena inválida");
         return false;
+    }
+
+    // Uma cena inclui camadas FluidSynth. Se o motor estiver parado,
+    // inicialize-o antes de aplicar a configuração para não reportar
+    // sucesso sem restaurar os instrumentos.
+    if (!m_synth) {
+        startEngine();
+        if (!m_synth) {
+            setStatus("Não foi possível iniciar o motor para carregar a cena");
+            return false;
+        }
     }
 
     applyScene(document.object());
