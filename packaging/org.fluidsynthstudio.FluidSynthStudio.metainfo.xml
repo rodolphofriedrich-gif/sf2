@@ -14,7 +14,7 @@
     <binary>fluidsynth-studio</binary>
   </provides>
   <releases>
-    <release version="0.3.0" date="2026-12-26">
+    <release version="0.3.0" date="2026-12-25">
       <description><p>Adiciona controles de estabilidade, diagnóstico MIDI, teclado virtual e suporte inicial a empacotamento Debian.</p></description>
     </release>
   </releases>
