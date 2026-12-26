@@ -9,6 +9,7 @@ Frame {
     required property var studio
     required property var theme
     signal assignInstrument(int trackIndex, string soundFont)
+    signal replaceInstrument(int trackIndex, int layerIndex, string soundFont)
     signal selected()
     property bool editingName: false
 
@@ -447,5 +448,7 @@ Frame {
         trackName: root.trackData.name
         layerIndex: -1
         trackData: root.trackData
+        onRequestReplacePreset: (trackIndex, layerIndex, soundFont) =>
+            root.replaceInstrument(trackIndex, layerIndex, soundFont)
     }
 }
