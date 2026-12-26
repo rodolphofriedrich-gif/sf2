@@ -6,6 +6,7 @@ Dial {
     property string caption: ""
     property string suffix: ""
     property real resetValue: 50
+    signal resetRequested()
     implicitWidth: 78
     implicitHeight: 92
     from: 0
@@ -52,7 +53,10 @@ Dial {
     TapHandler {
         acceptedButtons: Qt.LeftButton
         gesturePolicy: TapHandler.ReleaseWithinBounds
-        onDoubleTapped: control.value = control.resetValue
+        onDoubleTapped: {
+            control.value = control.resetValue
+            control.resetRequested()
+        }
     }
 
     Label {
