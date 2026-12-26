@@ -114,6 +114,88 @@ ApplicationWindow {
 
     function openNewSceneDialog() { sceneDialog.open() }
     function openDeleteSceneDialog() { deleteSceneDialog.open() }
+    function openAboutDialog() { aboutDialog.open() }
+
+    Shortcut { sequence: "Ctrl+S"; onActivated: window.openNewSceneDialog() }
+    Shortcut { sequence: "Ctrl+O"; onActivated: studio.chooseSoundFont() }
+    Shortcut { sequence: "Ctrl+L"; onActivated: studio.engineRunning ? studio.stopEngine() : studio.startEngine() }
+    Shortcut { sequence: "F5"; onActivated: studio.refreshMidiDevices() }
+    Shortcut {
+        sequence: "Delete"
+        enabled: window.currentPage === 4 && window.selectedScene.length > 0
+        onActivated: {
+            window.sceneToDelete = window.selectedScene
+            window.openDeleteSceneDialog()
+        }
+    }
+
+    Connections {
+        target: studio
+        function onErrorOccurred(title, message) {
+            errorDialog.title = title
+            errorMessageLabel.text = message
+            errorDialog.open()
+        }
+    }
+
+    DropArea {
+        anchors.fill: parent
+        z: 100
+        onEntered: function(drag) { drag.accept(Qt.CopyAction) }
+        onDropped: function(drop) {
+            for (let i = 0; i < drop.urls.length; ++i) {
+                const path = drop.urls[i].toLocalFile()
+                if (/\\.(sf2|sf3)$/i.test(path))
+                    studio.loadSoundFont(path)
+            }
+            drop.acceptProposedAction()
+        }
+    }
+
+    Dialog {
+        id: errorDialog
+        modal: true
+        width: Math.min(window.width * 0.55, 480)
+        title: "Erro"
+        standardButtons: Dialog.Ok
+        anchors.centerIn: parent
+        contentItem: Label {
+            id: errorMessageLabel
+            color: window.textMain
+            wrapMode: Text.WordWrap
+        }
+    }
+
+    Dialog {
+        id: aboutDialog
+        modal: true
+        width: Math.min(window.width * 0.62, 520)
+        title: "Sobre o FluidSynth Studio Linux"
+        standardButtons: Dialog.Ok
+        anchors.centerIn: parent
+        contentItem: ColumnLayout {
+            spacing: 8
+            Label { text: "FluidSynth Studio Linux 0.3.0"; color: window.textMain; font.pixelSize: 18; font.bold: true }
+            Label {
+                Layout.fillWidth: true
+                text: "Workstation MIDI para instrumentos SoundFont, construída com Qt 6, QML e FluidSynth."
+                color: window.textMuted
+                wrapMode: Text.WordWrap
+            }
+            Label {
+                Layout.fillWidth: true
+                text: "Repositório: github.com/rodolphofriedrich-gif/sf2"
+                color: window.accent
+                wrapMode: Text.WrapAnywhere
+            }
+            Label {
+                Layout.fillWidth: true
+                text: "O aplicativo utiliza uma instância própria do FluidSynth e não substitui a biblioteca do sistema."
+                color: window.textMuted
+                wrapMode: Text.WordWrap
+            }
+        }
+    }
 
     Dialog {
         id: deleteSceneDialog
@@ -239,6 +321,8 @@ ApplicationWindow {
                 id: sceneNameField
                 Layout.fillWidth: true
                 placeholderText: "Ex.: Piano e cordas"
+                maximumLength: 64
+                validator: RegularExpressionValidator { regularExpression: /[A-Za-z0-9 _-]{0,64}/ }
                 onAccepted: sceneDialog.accept()
             }
         }
