@@ -37,7 +37,7 @@
 - [ ] MIDI Clock/MTC e transição suave entre cenas.
 
 ## Qualidade e distribuição
-- [ ] Testes headless de renderização WAV com FluidSynth.
+- [x] Teste headless de renderização PCM estéreo com SoundFont de referência.
 - [ ] Testes de integração de cenas com SoundFonts de referência.
 - [ ] Testes físicos prolongados de áudio e MIDI em diferentes dispositivos.
 - [ ] Definir e publicar a licença do projeto antes de distribuição ampla.
