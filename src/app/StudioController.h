@@ -82,6 +82,8 @@ public:
     Q_INVOKABLE bool loadScene(const QString &name);
     Q_INVOKABLE bool renameScene(const QString &oldName, const QString &newName);
     Q_INVOKABLE bool duplicateScene(const QString &sourceName, const QString &newName);
+    Q_INVOKABLE bool exportScene(const QString &name);
+    Q_INVOKABLE bool importScene();
     Q_INVOKABLE void deleteScene(const QString &name);
 
 signals:
