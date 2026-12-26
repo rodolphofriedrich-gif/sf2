@@ -1003,7 +1003,7 @@ QStringList StudioController::scenes() const
 QJsonObject StudioController::captureScene() const
 {
     QJsonObject scene;
-    scene["version"] = 1;
+    scene["version"] = 2;
     scene["soundFont"] = m_activeSoundFont;
     scene["reverb"] = m_reverb;
     scene["chorus"] = m_chorus;
@@ -1237,7 +1237,7 @@ bool StudioController::loadScene(const QString &name)
 
     const QJsonObject scene = document.object();
     const QJsonValue versionValue = scene.value(QStringLiteral("version"));
-    // Cenas anteriores à introdução do campo version são tratadas como schema 0.
+    // Schema 0: cenas antigas sem version; schema 1: mixer e camadas; schema 2: key zones e sends.
     const int schemaVersion = versionValue.isUndefined() ? 0 : versionValue.toInt(-1);
     auto arrayIsValid = [&scene](const QString &key) {
         const QJsonValue value = scene.value(key);
@@ -1287,7 +1287,7 @@ bool StudioController::loadScene(const QString &name)
             break;
     }
 
-    if (schemaVersion < 0 || schemaVersion > 1 || !arraysValid || !layersValid) {
+    if (schemaVersion < 0 || schemaVersion > 2 || !arraysValid || !layersValid) {
         reportError(QStringLiteral("Cena incompatível"),
                     QStringLiteral("O arquivo contém uma versão ou estrutura de cena não suportada."));
         return false;
