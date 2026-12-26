@@ -5,10 +5,10 @@ QtObject {
     readonly property color background:       "#101112"
     readonly property color surface:          "#1B1D20"
     readonly property color surfaceRaised:    "#24272A"
-    readonly property color surfaceDeep:      "#111315"   // faders, text fields
-    readonly property color surfaceSelected:  "#302C25"   // item selecionado / cena ativa
-    readonly property color masterBg:         "#1B1D20"   // coluna MASTER
-    readonly property color canvasBg:         "#151719"   // frame de conteúdo central
+    readonly property color surfaceDeep:      "#111315"
+    readonly property color surfaceSelected:  "#302C25"
+    readonly property color masterBg:         "#1B1D20"
+    readonly property color canvasBg:         "#151719"
     readonly property color canvasBorder:     "#373A3D"
 
     // --- Linhas e bordas ---
@@ -42,7 +42,7 @@ QtObject {
     readonly property color buttonBg:         "#51442D"
     readonly property color buttonBorder:     "#C6A15B"
 
-    // --- Master (texto sobre fundo escuro dourado) ---
+    // --- Master ---
     readonly property color masterText:       "#F2E4C5"
 
     // --- Knob ---
