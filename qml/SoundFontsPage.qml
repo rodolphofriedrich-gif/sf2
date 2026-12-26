@@ -97,6 +97,7 @@ Item {
                         clip: true
                         focus: true
                         activeFocusOnTab: true
+                        keyNavigationEnabled: true
                         model: studio.soundFonts.filter(function(font) {
                             return font.toLowerCase().indexOf(fontSearch.text.toLowerCase()) !== -1
                         })
@@ -109,18 +110,17 @@ Item {
                             }
                         }
 
-                        delegate: Rectangle {
+                        delegate: Button {
                             required property string modelData
                             required property int index
                             width: ListView.view.width
                             height: 48
-                            radius: 6
-                            color: studio.activeSoundFont === modelData
-                                   ? appWindow.theme.surfaceSelected : "transparent"
-                            border.color: studio.activeSoundFont === modelData
-                                          ? appWindow.accent : "transparent"
-
-                            RowLayout {
+                            onClicked: {
+                                studio.activateSoundFont(modelData)
+                                appWindow.currentPresetSoundFont = modelData
+                            }
+                            palette.buttonText: appWindow.textMain
+                            contentItem: RowLayout {
                                 anchors.fill: parent
                                 anchors.leftMargin: 10
                                 anchors.rightMargin: 10
@@ -138,13 +138,14 @@ Item {
                                     font.bold: true
                                 }
                             }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: {
-                                    studio.activateSoundFont(modelData)
-                                    appWindow.currentPresetSoundFont = modelData
-                                }
+                            background: Rectangle {
+                                radius: 6
+                                color: studio.activeSoundFont === modelData
+                                       ? appWindow.theme.surfaceSelected : "transparent"
+                                border.color: parent.visualFocus ? appWindow.accent :
+                                              (studio.activeSoundFont === modelData
+                                               ? appWindow.accent : "transparent")
+                                border.width: parent.visualFocus ? 2 : 1
                             }
                         }
                     }
