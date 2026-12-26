@@ -17,7 +17,7 @@
 - [x] Key range (split/zone) por camada de instrumento.
 - [x] Sends de Reverb/Chorus por canal via CC91/CC93.
 - [x] Detecção de entrada/remoção de portas MIDI por ALSA System Announce.
-- [x] Testes unitários da validação de nomes de cena e execução no CI.
+- [x] Testes de validação de nomes, renomeação/duplicação segura de cenas e execução pelo CTest/CI.
 - [x] Instalação desktop Linux, ícone, metadados AppStream e empacotamento DEB inicial.
 
 ## Arquitetura e desempenho
