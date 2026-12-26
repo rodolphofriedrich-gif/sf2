@@ -29,6 +29,7 @@ class StudioController final : public QObject
     Q_PROPERTY(bool chorusEnabled READ chorusEnabled NOTIFY effectsChanged)
     Q_PROPERTY(double masterVolume READ masterVolume NOTIFY masterVolumeChanged)
     Q_PROPERTY(QVariantList channels READ channels NOTIFY channelsChanged)
+
 public:
     explicit StudioController(QObject *parent = nullptr);
     ~StudioController() override;
@@ -91,6 +92,8 @@ private:
     void closeMidiInput();
     void pollMidiInput();
     int allocateSynthChannel() const;
+    void scheduleChannelsChanged();
+
     struct InstrumentLayer {
         int synthChannel = -1;
         int soundFontId = -1;
@@ -112,6 +115,7 @@ private:
     snd_seq_t *m_alsaSeq = nullptr;
     int m_alsaPort = -1;
     QTimer *m_midiPollTimer = nullptr;
+    QTimer *m_channelsChangedTimer = nullptr;
     QVariantList m_midiDevices;
     QHash<QString, int> m_midiChannelMap;
     QSet<QString> m_connectedMidiSources;
