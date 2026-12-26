@@ -14,7 +14,7 @@ Popup {
 
     modal: true
     focus: true
-    width: 420
+    width: 470
     padding: 15
     anchors.centerIn: Overlay.overlay
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
@@ -34,14 +34,14 @@ Popup {
             Label {
                 text: "INSTRUMENTO"
                 color: root.theme.sectionHeader
-                font.pixelSize: 10
+                font.pixelSize: 12
                 font.bold: true
             }
             Item { Layout.fillWidth: true }
             Label {
                 text: root.trackName
                 color: root.theme.accent
-                font.pixelSize: 9
+                font.pixelSize: 11
             }
         }
 
@@ -57,7 +57,7 @@ Popup {
             text: (root.layerData.soundFont || "") + " · Banco " +
                   (root.layerData.bank || 0) + " · Programa " + (root.layerData.program || 0)
             color: root.theme.textMuted
-            font.pixelSize: 9
+            font.pixelSize: 11
             elide: Text.ElideMiddle
             Layout.fillWidth: true
         }
@@ -70,6 +70,7 @@ Popup {
             Slider {
                 id: layerVolume
                 Layout.fillWidth: true
+                implicitHeight: 22
                 from: 0
                 to: 1
                 value: root.layerData.volume === undefined ? 1 : root.layerData.volume
@@ -78,8 +79,8 @@ Popup {
             Label {
                 text: Math.round(layerVolume.value * 100) + "%"
                 color: root.theme.textMain
-                font.pixelSize: 10
-                Layout.preferredWidth: 38
+                font.pixelSize: 12
+                Layout.preferredWidth: 42
                 horizontalAlignment: Text.AlignRight
             }
         }
@@ -90,6 +91,7 @@ Popup {
             Slider {
                 id: layerPan
                 Layout.fillWidth: true
+                implicitHeight: 22
                 from: 0
                 to: 1
                 value: root.layerData.pan === undefined ? 0.5 : root.layerData.pan
@@ -107,7 +109,7 @@ Popup {
 
         Rectangle { Layout.fillWidth: true; height: 1; color: root.theme.line }
 
-        Label { text: "ZONA DE TECLADO"; color: root.theme.sectionHeader; font.pixelSize: 9; font.bold: true }
+        Label { text: "ZONA DE TECLADO"; color: root.theme.sectionHeader; font.pixelSize: 11; font.bold: true }
         RowLayout {
             Layout.fillWidth: true
             Label { text: "Nota inicial"; color: root.theme.textMuted; Layout.fillWidth: true }
@@ -132,13 +134,14 @@ Popup {
 
         Rectangle { Layout.fillWidth: true; height: 1; color: root.theme.line }
 
-        Label { text: "ENVIOS DE EFEITOS · TRIM DA FAIXA"; color: root.theme.sectionHeader; font.pixelSize: 9; font.bold: true }
+        Label { text: "ENVIOS DE EFEITOS · TRIM DA FAIXA"; color: root.theme.sectionHeader; font.pixelSize: 11; font.bold: true }
         RowLayout {
             Layout.fillWidth: true
             Label { text: "REV"; color: root.theme.textMuted; Layout.preferredWidth: 82 }
             Slider {
                 id: reverbTrim
                 Layout.fillWidth: true
+                implicitHeight: 22
                 from: 0
                 to: 127
                 value: root.layerData.reverbSend === undefined ? 64 : root.layerData.reverbSend
@@ -147,8 +150,8 @@ Popup {
             Label {
                 text: Math.round(reverbTrim.value) + (Math.round(reverbTrim.value) === 64 ? " · neutro" : "")
                 color: root.theme.textMain
-                font.pixelSize: 9
-                Layout.preferredWidth: 65
+                font.pixelSize: 11
+                Layout.preferredWidth: 72
             }
         }
         RowLayout {
@@ -157,6 +160,7 @@ Popup {
             Slider {
                 id: chorusTrim
                 Layout.fillWidth: true
+                implicitHeight: 22
                 from: 0
                 to: 127
                 value: root.layerData.chorusSend === undefined ? 0 : root.layerData.chorusSend
@@ -172,7 +176,7 @@ Popup {
         Label {
             text: "REV efetivo = faixa + (trim − 64) · CHO efetivo = faixa + trim"
             color: root.theme.textMuted
-            font.pixelSize: 8
+            font.pixelSize: 10
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
         }
@@ -182,6 +186,8 @@ Popup {
             spacing: 6
             Button {
                 text: root.layerData.muted ? "Desmutar" : "Mute"
+                Layout.minimumHeight: 32
+                font.pixelSize: 11
                 onClicked: root.studio.setLayerMute(root.trackIndex, root.layerIndex, !root.layerData.muted)
                 palette.buttonText: root.layerData.muted ? root.theme.textStrong : root.theme.textMain
                 background: Rectangle {
@@ -192,6 +198,8 @@ Popup {
             }
             Button {
                 text: root.layerData.solo ? "Solo ativo" : "Solo"
+                Layout.minimumHeight: 32
+                font.pixelSize: 11
                 onClicked: root.studio.setLayerSolo(root.trackIndex, root.layerIndex, !root.layerData.solo)
                 palette.buttonText: root.layerData.solo ? root.theme.textStrong : root.theme.textMain
                 background: Rectangle {
@@ -203,6 +211,8 @@ Popup {
             Item { Layout.fillWidth: true }
             Button {
                 text: "Testar nota"
+                Layout.minimumHeight: 32
+                font.pixelSize: 11
                 onClicked: root.studio.testLayer(root.trackIndex, root.layerIndex)
             }
         }
@@ -211,6 +221,8 @@ Popup {
             Layout.fillWidth: true
             Button {
                 text: "Remover instrumento"
+                Layout.minimumHeight: 34
+                font.pixelSize: 11
                 onClicked: {
                     root.close()
                     root.studio.removeLayer(root.trackIndex, root.layerIndex)
@@ -219,7 +231,7 @@ Popup {
                 background: Rectangle { color: root.theme.dangerBg; radius: 6; border.color: root.theme.dangerBorder }
             }
             Item { Layout.fillWidth: true }
-            Button { text: "Fechar"; onClicked: root.close() }
+            Button { text: "Fechar"; Layout.minimumHeight: 34; font.pixelSize: 11; onClicked: root.close() }
         }
     }
 }
