@@ -23,7 +23,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          package="$(find . -type f -name 'fluidsynth-studio_*.deb' -print -quit)"
+          package="$(find . -type f -name 'fluidsynth-studio*.deb' -print -quit)"
           test -n "$package"
           dpkg-deb -f "$package" Package Version Depends
           depends="$(dpkg-deb -f "$package" Depends)"
