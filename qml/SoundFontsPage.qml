@@ -111,14 +111,14 @@ Item {
                         }
                         Keys.onReturnPressed: {
                             if (currentIndex >= 0 && currentIndex < count) {
-                                const fontName = model[currentIndex]
+                                const fontName = currentItem ? currentItem.modelData : ""
                                 studio.activateSoundFont(fontName)
                                 appWindow.currentPresetSoundFont = fontName
                             }
                         }
                         Keys.onEnterPressed: {
                             if (currentIndex >= 0 && currentIndex < count) {
-                                const fontName = model[currentIndex]
+                                const fontName = currentItem ? currentItem.modelData : ""
                                 studio.activateSoundFont(fontName)
                                 appWindow.currentPresetSoundFont = fontName
                             }
@@ -266,7 +266,8 @@ Item {
                         }
                         Keys.onReturnPressed: {
                             if (currentIndex >= 0 && currentIndex < count) {
-                                const item = model[currentIndex]
+                                const item = currentItem ? currentItem.modelData : null
+                                if (!item) return
                                 studio.selectPreset(appWindow.currentPresetTrack,
                                     appWindow.currentPresetSoundFont.length ? appWindow.currentPresetSoundFont : studio.activeSoundFont,
                                     item.presetIndex)
@@ -274,7 +275,7 @@ Item {
                         }
                         Keys.onEnterPressed: {
                             if (currentIndex >= 0 && currentIndex < count) {
-                                const item = model[currentIndex]
+                                const item = currentItem ? currentItem.modelData : null
                                 studio.selectPreset(appWindow.currentPresetTrack,
                                     appWindow.currentPresetSoundFont.length ? appWindow.currentPresetSoundFont : studio.activeSoundFont,
                                     item.presetIndex)
