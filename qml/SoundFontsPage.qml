@@ -32,7 +32,7 @@ Item {
                                         placeholderText: "Buscar SoundFont..."
                                         color: appWindow.textMain
                                         placeholderTextColor: "#AAA79D"
-                                        background: Rectangle { color: "#0B1019"; radius: 6; border.color: appWindow.line }
+                                        background: Rectangle { color: "#111315"; radius: 6; border.color: appWindow.line }
                                     }
                                     Label {
                                         text: studio.soundFonts.length === 0
