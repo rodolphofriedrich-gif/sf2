@@ -322,8 +322,16 @@ Item {
                 font.pixelSize: 11
                 model: ["Canal 1","Canal 2","Canal 3","Canal 4","Canal 5","Canal 6","Canal 7","Canal 8",
                         "Canal 9","Canal 10","Canal 11","Canal 12","Canal 13","Canal 14","Canal 15","Canal 16"]
+                id: keyboardChannelSelector
                 currentIndex: root.keyboardChannel
                 onActivated: root.keyboardChannel = currentIndex
+                palette.buttonText: appWindow.textMain
+                background: Rectangle {
+                    color: appWindow.theme.surfaceDeep
+                    radius: 5
+                    border.color: keyboardChannelSelector.visualFocus ? appWindow.accent : appWindow.line
+                    border.width: keyboardChannelSelector.visualFocus ? 2 : 1
+                }
             }
             Item { Layout.fillWidth: true }
             Label {
