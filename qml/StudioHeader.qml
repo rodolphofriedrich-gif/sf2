@@ -31,7 +31,7 @@ ToolBar {
         Item { Layout.fillWidth: true }
 
         Label {
-            text: "MIDI WORKSTATION  ·  16 CANAIS"
+            text: "MIXER DE FAIXAS  ·  16 CANAIS MIDI"
             color: control.theme.textMain
             font.pixelSize: 13
             font.family: control.theme.technicalFont

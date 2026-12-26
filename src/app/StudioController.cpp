@@ -1,19 +1,19 @@
 #include "StudioController.h"
 
 #include <QApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QDateTime>
-#include <QLoggingCategory>
-#include <QRegularExpression>
-#include <QSaveFile>
-#include <QThread>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLoggingCategory>
+#include <QRegularExpression>
+#include <QSaveFile>
 #include <QStandardPaths>
+#include <QThread>
 #include <QTimer>
 
 #include <algorithm>
@@ -29,8 +29,8 @@ constexpr int MidiNoteOff = 0x80;
 constexpr int MidiNoteOn = 0x90;
 constexpr int MidiControlChange = 0xB0;
 constexpr int MidiPitchBend = 0xE0;
-// Intervalo de coalescência para atualizações do mixer (≈60 Hz).
-constexpr int ChannelsChangedIntervalMs = 16;
+constexpr int TracksChangedIntervalMs = 16;
+constexpr int ReverbTrimNeutral = 64;
 }
 
 StudioController::StudioController(QObject *parent)
@@ -47,22 +47,22 @@ StudioController::StudioController(QObject *parent)
                 }
             }, Qt::QueuedConnection);
 
-    m_channelsChangedTimer = new QTimer(this);
-    m_channelsChangedTimer->setSingleShot(true);
-    m_channelsChangedTimer->setInterval(ChannelsChangedIntervalMs);
-    connect(m_channelsChangedTimer, &QTimer::timeout,
-            this, [this]() { emit channelsChanged(); });
+    m_tracksChangedTimer = new QTimer(this);
+    m_tracksChangedTimer->setSingleShot(true);
+    m_tracksChangedTimer->setInterval(TracksChangedIntervalMs);
+    connect(m_tracksChangedTimer, &QTimer::timeout,
+            this, [this]() { emit tracksChanged(); });
 
-    for (int i = 0; i < 16; ++i) {
-        m_volumes[i] = 0.8;
-        m_pans[i] = 0.5;
-        m_reverbSends[i] = 40.0 / 127.0;
-        m_chorusSends[i] = 0.0;
-        m_mutes[i] = false;
-        m_solos[i] = false;
-        m_programs[i] = 0;
-        m_channelSoundFontNames[i].clear();
-        m_channelPresetNames[i].clear();
+    for (int i = 0; i < InitialTrackCount; ++i) {
+        Track track;
+        track.id = m_nextTrackId++;
+        track.name = QStringLiteral("Faixa %1").arg(i + 1);
+        track.midiChannel = i;
+        track.volume = 0.8;
+        track.pan = 0.5;
+        track.reverbSend = 40;
+        track.chorusSend = 0;
+        m_tracks.append(track);
     }
 }
 
@@ -71,39 +71,158 @@ StudioController::~StudioController()
     stopEngine();
 }
 
-void StudioController::scheduleChannelsChanged()
+void StudioController::scheduleTracksChanged()
 {
-    if (m_channelsChangedTimer && !m_channelsChangedTimer->isActive())
-        m_channelsChangedTimer->start();
+    if (m_tracksChangedTimer && !m_tracksChangedTimer->isActive())
+        m_tracksChangedTimer->start();
 }
 
-QVariantList StudioController::channels() const
+bool StudioController::validTrackIndex(int trackIndex) const
+{
+    return trackIndex >= 0 && trackIndex < m_tracks.size();
+}
+
+bool StudioController::validLayerIndex(int trackIndex, int layerIndex) const
+{
+    return validTrackIndex(trackIndex) &&
+           layerIndex >= 0 && layerIndex < m_tracks.at(trackIndex).layers.size();
+}
+
+QString StudioController::uniqueTrackName(const QString &baseName, int ignoreTrackIndex) const
+{
+    const QString cleanBase = baseName.trimmed().left(32);
+    auto isTaken = [this, ignoreTrackIndex](const QString &candidate) {
+        for (int i = 0; i < m_tracks.size(); ++i) {
+            if (i == ignoreTrackIndex)
+                continue;
+            if (m_tracks.at(i).name.compare(candidate, Qt::CaseInsensitive) == 0)
+                return true;
+        }
+        return false;
+    };
+
+    if (!isTaken(cleanBase))
+        return cleanBase;
+
+    for (int suffix = 2; suffix < 100000; ++suffix) {
+        const QString ending = QStringLiteral(" %1").arg(suffix);
+        const QString candidate = cleanBase.left(std::max(1, 32 - static_cast<int>(ending.size()))) + ending;
+        if (!isTaken(candidate))
+            return candidate;
+    }
+    return QStringLiteral("Faixa %1").arg(m_nextTrackId);
+}
+
+bool StudioController::trackReceivesMidi(const Track &track, int midiChannel) const
+{
+    return midiChannel >= 0 && midiChannel <= 15 &&
+           (track.midiChannel == -1 || track.midiChannel == midiChannel);
+}
+
+bool StudioController::trackIsAudible(int trackIndex) const
+{
+    if (!validTrackIndex(trackIndex))
+        return false;
+    const Track &track = m_tracks.at(trackIndex);
+    if (track.muted)
+        return false;
+    const bool anyTrackSolo = std::any_of(
+        m_tracks.cbegin(), m_tracks.cend(),
+        [](const Track &item) { return item.solo; });
+    return !anyTrackSolo || track.solo;
+}
+
+bool StudioController::layerIsAudible(int trackIndex, int layerIndex) const
+{
+    if (!validLayerIndex(trackIndex, layerIndex) || !trackIsAudible(trackIndex))
+        return false;
+    const Track &track = m_tracks.at(trackIndex);
+    const InstrumentLayer &layer = track.layers.at(layerIndex);
+    if (layer.muted)
+        return false;
+    const bool anyLayerSolo = std::any_of(
+        track.layers.cbegin(), track.layers.cend(),
+        [](const InstrumentLayer &item) { return item.solo; });
+    return !anyLayerSolo || layer.solo;
+}
+
+void StudioController::applyTrackMix(int trackIndex)
+{
+    if (!m_synth || !validTrackIndex(trackIndex))
+        return;
+
+    Track &track = m_tracks[trackIndex];
+    for (int layerIndex = 0; layerIndex < track.layers.size(); ++layerIndex) {
+        const InstrumentLayer &layer = track.layers.at(layerIndex);
+        const double gain = layerIsAudible(trackIndex, layerIndex)
+                                ? std::clamp(track.volume * layer.volume, 0.0, 1.0)
+                                : 0.0;
+        const int midiVolume = static_cast<int>(std::lround(gain * 127.0));
+        const double combinedPan = std::clamp(track.pan + (layer.pan - 0.5), 0.0, 1.0);
+        const int midiPan = static_cast<int>(std::lround(combinedPan * 127.0));
+        const int reverb = std::clamp(track.reverbSend + (layer.reverbSend - ReverbTrimNeutral), 0, 127);
+        const int chorus = std::clamp(track.chorusSend + layer.chorusSend, 0, 127);
+
+        fluid_synth_cc(m_synth, layer.synthChannel, 7, midiVolume);
+        fluid_synth_cc(m_synth, layer.synthChannel, 10, midiPan);
+        fluid_synth_cc(m_synth, layer.synthChannel, 91, reverb);
+        fluid_synth_cc(m_synth, layer.synthChannel, 93, chorus);
+    }
+}
+
+void StudioController::applyAllTrackMix()
+{
+    for (int i = 0; i < m_tracks.size(); ++i)
+        applyTrackMix(i);
+    scheduleTracksChanged();
+}
+
+void StudioController::silenceTrack(int trackIndex)
+{
+    if (!m_synth || !validTrackIndex(trackIndex))
+        return;
+    for (const auto &layer : m_tracks.at(trackIndex).layers)
+        fluid_synth_all_sounds_off(m_synth, layer.synthChannel);
+}
+
+QVariantList StudioController::tracks() const
 {
     QVariantList result;
-    result.reserve(16);
-    for (int i = 0; i < 16; ++i) {
-        QVariantMap channel;
-        channel.insert("volume", m_volumes[i]);
-        channel.insert("pan", m_pans[i]);
-        channel.insert("muted", m_mutes[i]);
-        channel.insert("solo", m_solos[i]);
-        channel.insert("program", m_programs[i]);
-        channel.insert("soundFont", m_channelSoundFontNames[i]);
-        channel.insert("preset", m_channelPresetNames[i]);
-        channel.insert("layerCount", m_channelLayers[i].size());
-        channel.insert("reverbSend", m_reverbSends[i]);
-        channel.insert("chorusSend", m_chorusSends[i]);
+    result.reserve(m_tracks.size());
+
+    for (const Track &track : m_tracks) {
+        QVariantMap item;
+        item.insert(QStringLiteral("id"), track.id);
+        item.insert(QStringLiteral("name"), track.name);
+        item.insert(QStringLiteral("midiChannel"), track.midiChannel);
+        item.insert(QStringLiteral("volume"), track.volume);
+        item.insert(QStringLiteral("pan"), track.pan);
+        item.insert(QStringLiteral("muted"), track.muted);
+        item.insert(QStringLiteral("solo"), track.solo);
+        item.insert(QStringLiteral("reverbSend"), track.reverbSend);
+        item.insert(QStringLiteral("chorusSend"), track.chorusSend);
+        item.insert(QStringLiteral("layerCount"), track.layers.size());
+
         QVariantList layers;
-        for (const auto &layer : m_channelLayers[i]) {
-            QVariantMap item;
-            item.insert("soundFont", layer.soundFontName);
-            item.insert("preset", layer.presetName);
-            item.insert("lowKey", layer.lowKey);
-            item.insert("highKey", layer.highKey);
-            layers.append(item);
+        for (const InstrumentLayer &layer : track.layers) {
+            QVariantMap layerItem;
+            layerItem.insert(QStringLiteral("soundFont"), layer.soundFontName);
+            layerItem.insert(QStringLiteral("soundFontPath"), layer.soundFontPath);
+            layerItem.insert(QStringLiteral("preset"), layer.presetName);
+            layerItem.insert(QStringLiteral("bank"), layer.bank);
+            layerItem.insert(QStringLiteral("program"), layer.program);
+            layerItem.insert(QStringLiteral("volume"), layer.volume);
+            layerItem.insert(QStringLiteral("pan"), layer.pan);
+            layerItem.insert(QStringLiteral("muted"), layer.muted);
+            layerItem.insert(QStringLiteral("solo"), layer.solo);
+            layerItem.insert(QStringLiteral("lowKey"), layer.lowKey);
+            layerItem.insert(QStringLiteral("highKey"), layer.highKey);
+            layerItem.insert(QStringLiteral("reverbSend"), layer.reverbSend);
+            layerItem.insert(QStringLiteral("chorusSend"), layer.chorusSend);
+            layers.append(layerItem);
         }
-        channel.insert("layers", layers);
-        result.append(channel);
+        item.insert(QStringLiteral("layers"), layers);
+        result.append(item);
     }
     return result;
 }
@@ -112,11 +231,19 @@ int StudioController::allocateSynthChannel() const
 {
     if (!m_synth)
         return -1;
+
     for (int candidate = 16; candidate < 256; ++candidate) {
         bool used = false;
-        for (int logical = 0; logical < 16 && !used; ++logical)
-            for (const auto &layer : m_channelLayers[logical])
-                if (layer.synthChannel == candidate) { used = true; break; }
+        for (const Track &track : m_tracks) {
+            for (const InstrumentLayer &layer : track.layers) {
+                if (layer.synthChannel == candidate) {
+                    used = true;
+                    break;
+                }
+            }
+            if (used)
+                break;
+        }
         if (!used)
             return candidate;
     }
@@ -153,6 +280,7 @@ void StudioController::recordMidiEvent(int type, int channel, int data1, int dat
     case MidiPitchBend: description = QStringLiteral("Pitch Bend = %1").arg(data1 - 8192); break;
     default: return;
     }
+
     QVariantMap item;
     item.insert(QStringLiteral("time"), QDateTime::currentDateTime().toString(QStringLiteral("HH:mm:ss.zzz")));
     item.insert(QStringLiteral("channel"), channel + 1);
@@ -192,7 +320,6 @@ bool StudioController::openMidiInput()
     }
 
     snd_seq_nonblock(m_alsaSeq, 1);
-    // Recebe anúncios de criação, remoção e alteração de portas do ALSA Sequencer.
     snd_seq_connect_from(m_alsaSeq, m_alsaPort,
                          SND_SEQ_CLIENT_SYSTEM, SND_SEQ_PORT_SYSTEM_ANNOUNCE);
     if (!m_midiPollTimer) {
@@ -266,25 +393,29 @@ void StudioController::refreshMidiDevices()
             const QString portName = QString::fromLocal8Bit(
                 snd_seq_port_info_get_name(portInfo));
             if (!m_midiChannelMap.contains(id))
-                m_midiChannelMap.insert(id, 0);
+                m_midiChannelMap.insert(id, -1);
 
             QVariantMap item;
-            item.insert("id", id);
-            item.insert("name", clientName + " · " + portName);
-            item.insert("connected", m_connectedMidiSources.contains(id));
-            item.insert("channel", m_midiChannelMap.value(id, 0));
+            item.insert(QStringLiteral("id"), id);
+            item.insert(QStringLiteral("name"), clientName + " · " + portName);
+            item.insert(QStringLiteral("connected"), m_connectedMidiSources.contains(id));
+            item.insert(QStringLiteral("channel"), m_midiChannelMap.value(id, -1));
             devices.append(item);
         }
     }
 
     m_midiDevices = devices;
     for (auto it = m_connectedMidiSources.begin(); it != m_connectedMidiSources.end();) {
-        if (!availableSources.contains(*it)) it = m_connectedMidiSources.erase(it);
-        else ++it;
+        if (!availableSources.contains(*it))
+            it = m_connectedMidiSources.erase(it);
+        else
+            ++it;
     }
     for (auto it = m_midiChannelMap.begin(); it != m_midiChannelMap.end();) {
-        if (!availableSources.contains(it.key())) it = m_midiChannelMap.erase(it);
-        else ++it;
+        if (!availableSources.contains(it.key()))
+            it = m_midiChannelMap.erase(it);
+        else
+            ++it;
     }
     emit midiDevicesChanged();
 }
@@ -333,6 +464,12 @@ void StudioController::disconnectMidiDevice(const QString &deviceId)
             return;
         }
     }
+
+    const int forcedChannel = m_midiChannelMap.value(deviceId, -1);
+    for (int i = 0; i < m_tracks.size(); ++i) {
+        if (forcedChannel < 0 || trackReceivesMidi(m_tracks.at(i), forcedChannel))
+            silenceTrack(i);
+    }
     m_connectedMidiSources.remove(deviceId);
     refreshMidiDevices();
     setStatus("Controlador MIDI desconectado");
@@ -340,11 +477,23 @@ void StudioController::disconnectMidiDevice(const QString &deviceId)
 
 void StudioController::setMidiDeviceChannel(const QString &deviceId, int channel)
 {
-    if (channel < 0 || channel > 15 || !m_midiChannelMap.contains(deviceId))
+    if (channel < -1 || channel > 15 || !m_midiChannelMap.contains(deviceId))
         return;
+
+    const int oldChannel = m_midiChannelMap.value(deviceId, -1);
+    if (oldChannel == channel)
+        return;
+
+    for (int i = 0; i < m_tracks.size(); ++i) {
+        if (oldChannel < 0 || trackReceivesMidi(m_tracks.at(i), oldChannel) ||
+            channel < 0 || trackReceivesMidi(m_tracks.at(i), channel))
+            silenceTrack(i);
+    }
     m_midiChannelMap.insert(deviceId, channel);
     refreshMidiDevices();
-    setStatus(QString("Controlador direcionado ao canal MIDI %1").arg(channel + 1));
+    setStatus(channel < 0
+                  ? QStringLiteral("Controlador seguirá os canais MIDI enviados pelo dispositivo")
+                  : QString("Controlador direcionado ao canal MIDI %1").arg(channel + 1));
 }
 
 void StudioController::pollMidiInput()
@@ -376,12 +525,10 @@ void StudioController::pollMidiInput()
                 for (const QString &source : m_connectedMidiSources) {
                     if ((event->type == SND_SEQ_EVENT_PORT_EXIT && source == exactSource) ||
                         (event->type == SND_SEQ_EVENT_CLIENT_EXIT && source.startsWith(clientPrefix))) {
-                        const int logicalChannel = m_midiChannelMap.value(source, 0);
-                        if (m_channelLayers[logicalChannel].isEmpty()) {
-                            fluid_synth_all_sounds_off(m_synth, logicalChannel);
-                        } else {
-                            for (const auto &layer : m_channelLayers[logicalChannel])
-                                fluid_synth_all_sounds_off(m_synth, layer.synthChannel);
+                        const int forcedChannel = m_midiChannelMap.value(source, -1);
+                        for (int i = 0; i < m_tracks.size(); ++i) {
+                            if (forcedChannel < 0 || trackReceivesMidi(m_tracks.at(i), forcedChannel))
+                                silenceTrack(i);
                         }
                         removedSources.append(source);
                     }
@@ -404,29 +551,40 @@ void StudioController::pollMidiInput()
             continue;
         }
 
-        const int channel = m_midiChannelMap.value(sourceId, 0);
+        const int forcedChannel = m_midiChannelMap.value(sourceId, -1);
         switch (event->type) {
         case SND_SEQ_EVENT_NOTEON: {
+            const int sourceChannel = event->data.note.channel;
+            const int channel = forcedChannel >= 0 ? forcedChannel : sourceChannel;
             const int type = event->data.note.velocity == 0 ? MidiNoteOff : MidiNoteOn;
             recordMidiEvent(type, channel, event->data.note.note, event->data.note.velocity);
             emit midiEventReceived(type, channel, event->data.note.note, event->data.note.velocity);
             break;
         }
-        case SND_SEQ_EVENT_NOTEOFF:
+        case SND_SEQ_EVENT_NOTEOFF: {
+            const int sourceChannel = event->data.note.channel;
+            const int channel = forcedChannel >= 0 ? forcedChannel : sourceChannel;
             recordMidiEvent(MidiNoteOff, channel, event->data.note.note, 0);
             emit midiEventReceived(MidiNoteOff, channel, event->data.note.note, 0);
             break;
-        case SND_SEQ_EVENT_CONTROLLER:
+        }
+        case SND_SEQ_EVENT_CONTROLLER: {
+            const int sourceChannel = event->data.control.channel;
+            const int channel = forcedChannel >= 0 ? forcedChannel : sourceChannel;
             recordMidiEvent(MidiControlChange, channel, event->data.control.param,
                             event->data.control.value);
             emit midiEventReceived(MidiControlChange, channel,
                                    event->data.control.param, event->data.control.value);
             break;
-        case SND_SEQ_EVENT_PITCHBEND:
+        }
+        case SND_SEQ_EVENT_PITCHBEND: {
+            const int sourceChannel = event->data.control.channel;
+            const int channel = forcedChannel >= 0 ? forcedChannel : sourceChannel;
             recordMidiEvent(MidiPitchBend, channel, event->data.control.value + 8192, 0);
             emit midiEventReceived(MidiPitchBend, channel,
                                    event->data.control.value + 8192, 0);
             break;
+        }
         default:
             break;
         }
@@ -443,7 +601,8 @@ void StudioController::startEngine()
 
     m_settings = new_fluid_settings();
     if (!m_settings) {
-        reportError(QStringLiteral("Falha ao iniciar o motor"), QStringLiteral("Não foi possível criar as configurações do FluidSynth."));
+        reportError(QStringLiteral("Falha ao iniciar o motor"),
+                    QStringLiteral("Não foi possível criar as configurações do FluidSynth."));
         return;
     }
 
@@ -456,7 +615,8 @@ void StudioController::startEngine()
     if (!m_synth) {
         delete_fluid_settings(m_settings);
         m_settings = nullptr;
-        reportError(QStringLiteral("Falha ao iniciar o motor"), QStringLiteral("Não foi possível criar a instância do sintetizador."));
+        reportError(QStringLiteral("Falha ao iniciar o motor"),
+                    QStringLiteral("Não foi possível criar a instância do sintetizador."));
         emit engineRunningChanged();
         return;
     }
@@ -467,7 +627,8 @@ void StudioController::startEngine()
         m_synth = nullptr;
         delete_fluid_settings(m_settings);
         m_settings = nullptr;
-        reportError(QStringLiteral("Falha ao iniciar o áudio"), QStringLiteral("Não foi possível abrir o backend de áudio padrão."));
+        reportError(QStringLiteral("Falha ao iniciar o áudio"),
+                    QStringLiteral("Não foi possível abrir o backend de áudio padrão."));
         emit engineRunningChanged();
         return;
     }
@@ -477,13 +638,7 @@ void StudioController::startEngine()
 
     m_midiInputRunning = openMidiInput();
     emit midiInputRunningChanged();
-
-    for (int channel = 0; channel < 16; ++channel) {
-        setChannelVolume(channel, m_volumes[channel]);
-        setChannelPan(channel, m_pans[channel]);
-        setChannelReverbSend(channel, m_reverbSends[channel]);
-        setChannelChorusSend(channel, m_chorusSends[channel]);
-    }
+    applyAllTrackMix();
 
     qCInfo(lcStudioSynth) << "Motor FluidSynth iniciado:" << fluid_version_str();
     setStatus(QString("Motor ativo · FluidSynth %1 · MIDI %2")
@@ -497,7 +652,6 @@ void StudioController::stopEngine()
     qCInfo(lcStudioSynth) << "Encerrando motor FluidSynth";
     closeMidiInput();
     if (m_synth) {
-        // Stoppe vozes nos 256 canais FluidSynth antes de destruir o driver de áudio.
         for (int channel = 0; channel < 256; ++channel)
             fluid_synth_all_sounds_off(m_synth, channel);
         if (m_audio)
@@ -512,12 +666,10 @@ void StudioController::stopEngine()
         delete_fluid_audio_driver(m_audio);
         m_audio = nullptr;
     }
-
     if (m_synth) {
         delete_fluid_synth(m_synth);
         m_synth = nullptr;
     }
-
     if (m_settings) {
         delete_fluid_settings(m_settings);
         m_settings = nullptr;
@@ -531,13 +683,10 @@ void StudioController::stopEngine()
     m_activeSoundFont.clear();
     m_recentMidiEvents.clear();
     emit recentMidiEventsChanged();
-    for (int channel = 0; channel < 16; ++channel) {
-        m_channelLayers[channel].clear();
-        m_programs[channel] = 0;
-        m_channelSoundFontNames[channel].clear();
-        m_channelPresetNames[channel].clear();
-    }
-    scheduleChannelsChanged();
+
+    for (Track &track : m_tracks)
+        track.layers.clear();
+    scheduleTracksChanged();
 
     emit soundFontsChanged();
     emit presetsChanged();
@@ -553,7 +702,6 @@ void StudioController::chooseSoundFont()
         "Selecionar SoundFont",
         QDir::homePath(),
         "SoundFonts (*.sf2 *.sf3);;Todos os arquivos (*)");
-
     if (!path.isEmpty())
         loadSoundFont(path);
 }
@@ -562,7 +710,6 @@ bool StudioController::loadSoundFont(const QString &path)
 {
     if (!m_synth)
         startEngine();
-
     if (!m_synth)
         return false;
 
@@ -581,7 +728,8 @@ bool StudioController::loadSoundFont(const QString &path)
 
     const int soundFontId = fluid_synth_sfload(m_synth, canonicalPath.toUtf8().constData(), 0);
     if (soundFontId < 0) {
-        reportError(QStringLiteral("Falha ao carregar SoundFont"), QStringLiteral("O FluidSynth não conseguiu carregar o arquivo selecionado."));
+        reportError(QStringLiteral("Falha ao carregar SoundFont"),
+                    QStringLiteral("O FluidSynth não conseguiu carregar o arquivo selecionado."));
         return false;
     }
 
@@ -603,7 +751,6 @@ void StudioController::activateSoundFont(const QString &name)
     const int index = m_soundFonts.indexOf(name);
     if (index < 0 || index >= m_soundFontIds.size())
         return;
-
     m_soundFontId = m_soundFontIds.at(index);
     m_activeSoundFont = m_soundFonts.at(index);
     refreshPresets();
@@ -614,13 +761,11 @@ void StudioController::activateSoundFont(const QString &name)
 void StudioController::refreshPresets()
 {
     m_presets.clear();
-
     if (m_synth && m_soundFontId >= 0) {
         fluid_sfont_t *soundFont = fluid_synth_get_sfont_by_id(m_synth, m_soundFontId);
         if (soundFont) {
             fluid_sfont_iteration_start(soundFont);
             fluid_preset_t *preset = nullptr;
-
             while ((preset = fluid_sfont_iteration_next(soundFont)) != nullptr) {
                 m_presets.append(
                     QString("%1 · Banco %2 · Programa %3")
@@ -630,7 +775,6 @@ void StudioController::refreshPresets()
             }
         }
     }
-
     emit presetsChanged();
 }
 
@@ -639,7 +783,6 @@ QStringList StudioController::presetsForSoundFont(const QString &name) const
     QStringList result;
     if (!m_synth)
         return result;
-
     const int soundFontIndex = m_soundFonts.indexOf(name);
     if (soundFontIndex < 0 || soundFontIndex >= m_soundFontIds.size())
         return result;
@@ -660,15 +803,209 @@ QStringList StudioController::presetsForSoundFont(const QString &name) const
     return result;
 }
 
-void StudioController::selectPreset(int channel, int presetIndex)
+int StudioController::addTrack()
 {
-    selectPreset(channel, m_activeSoundFont, presetIndex);
+    if (m_tracks.size() >= MaximumTrackCount) {
+        setStatus(QStringLiteral("Limite de %1 faixas atingido").arg(MaximumTrackCount));
+        return -1;
+    }
+
+    Track track;
+    track.id = m_nextTrackId++;
+    track.name = uniqueTrackName(QStringLiteral("Faixa %1").arg(m_tracks.size() + 1));
+    track.midiChannel = m_tracks.size() % 16;
+    m_tracks.append(track);
+    scheduleTracksChanged();
+    setStatus(QStringLiteral("Nova faixa criada: %1").arg(track.name));
+    return m_tracks.size() - 1;
 }
 
-void StudioController::selectPreset(int channel, const QString &soundFontName, int presetIndex)
+void StudioController::removeTrack(int trackIndex)
 {
-    if (!m_synth || channel < 0 || channel > 15 || soundFontName.isEmpty()) {
-        setStatus("Selecione um SoundFont e um canal MIDI válidos");
+    if (!validTrackIndex(trackIndex))
+        return;
+    if (m_tracks.size() <= 1) {
+        setStatus(QStringLiteral("O mixer precisa manter ao menos uma faixa"));
+        return;
+    }
+
+    silenceTrack(trackIndex);
+    const QString removedName = m_tracks.at(trackIndex).name;
+    m_tracks.removeAt(trackIndex);
+    applyAllTrackMix();
+    setStatus(QStringLiteral("Faixa removida: %1").arg(removedName));
+}
+
+void StudioController::duplicateTrack(int trackIndex)
+{
+    if (!validTrackIndex(trackIndex))
+        return;
+    if (m_tracks.size() >= MaximumTrackCount) {
+        setStatus(QStringLiteral("Limite de %1 faixas atingido").arg(MaximumTrackCount));
+        return;
+    }
+
+    const Track source = m_tracks.at(trackIndex);
+    Track copy = source;
+    copy.id = m_nextTrackId++;
+    copy.name = uniqueTrackName(source.name.left(23) + QStringLiteral(" (cópia)"));
+    copy.solo = false; // Solo é exclusivo entre faixas; a cópia não herda o solo global.
+    copy.layers.clear();
+    m_tracks.append(copy);
+    const int destinationIndex = m_tracks.size() - 1;
+
+    for (const InstrumentLayer &sourceLayer : source.layers) {
+        const int synthChannel = allocateSynthChannel();
+        if (synthChannel < 0 ||
+            fluid_synth_program_select(m_synth, synthChannel,
+                                       sourceLayer.soundFontId,
+                                       sourceLayer.bank, sourceLayer.program) != FLUID_OK) {
+            silenceTrack(destinationIndex);
+            m_tracks.removeAt(destinationIndex);
+            setStatus(QStringLiteral("Não foi possível duplicar: limite de camadas ou preset indisponível"));
+            return;
+        }
+        InstrumentLayer layer = sourceLayer;
+        layer.synthChannel = synthChannel;
+        m_tracks[destinationIndex].layers.append(layer);
+    }
+
+    applyTrackMix(destinationIndex);
+    scheduleTracksChanged();
+    setStatus(QStringLiteral("Faixa duplicada: %1").arg(m_tracks.at(destinationIndex).name));
+}
+
+void StudioController::setTrackName(int trackIndex, const QString &name)
+{
+    if (!validTrackIndex(trackIndex))
+        return;
+    const QString cleanName = name.trimmed();
+    if (cleanName.isEmpty() || cleanName.size() > 32) {
+        reportError(QStringLiteral("Nome de faixa inválido"),
+                    QStringLiteral("Use entre 1 e 32 caracteres."));
+        return;
+    }
+    for (int i = 0; i < m_tracks.size(); ++i) {
+        if (i != trackIndex && m_tracks.at(i).name.compare(cleanName, Qt::CaseInsensitive) == 0) {
+            reportError(QStringLiteral("Nome de faixa em uso"),
+                        QStringLiteral("Já existe outra faixa com esse nome."));
+            return;
+        }
+    }
+    m_tracks[trackIndex].name = uniqueTrackName(cleanName, trackIndex);
+    scheduleTracksChanged();
+}
+
+void StudioController::setTrackMidiChannel(int trackIndex, int midiChannel)
+{
+    if (!validTrackIndex(trackIndex) || midiChannel < -1 || midiChannel > 15)
+        return;
+    Track &track = m_tracks[trackIndex];
+    if (track.midiChannel == midiChannel)
+        return;
+    silenceTrack(trackIndex);
+    track.midiChannel = midiChannel;
+    scheduleTracksChanged();
+    setStatus(midiChannel < 0
+                  ? QStringLiteral("%1 recebe todos os canais MIDI").arg(track.name)
+                  : QString("%1 recebe MIDI %2").arg(track.name).arg(midiChannel + 1));
+}
+
+void StudioController::setTrackVolume(int trackIndex, double value)
+{
+    if (!validTrackIndex(trackIndex))
+        return;
+    m_tracks[trackIndex].volume = std::clamp(value, 0.0, 1.0);
+    applyTrackMix(trackIndex);
+}
+
+void StudioController::setTrackPan(int trackIndex, double value)
+{
+    if (!validTrackIndex(trackIndex))
+        return;
+    m_tracks[trackIndex].pan = std::clamp(value, 0.0, 1.0);
+    applyTrackMix(trackIndex);
+}
+
+void StudioController::setTrackMute(int trackIndex, bool muted)
+{
+    if (!validTrackIndex(trackIndex))
+        return;
+    m_tracks[trackIndex].muted = muted;
+    if (muted)
+        silenceTrack(trackIndex);
+    applyAllTrackMix();
+}
+
+void StudioController::setTrackSolo(int trackIndex, bool solo)
+{
+    if (!validTrackIndex(trackIndex))
+        return;
+    if (solo) {
+        for (int i = 0; i < m_tracks.size(); ++i) {
+            m_tracks[i].solo = (i == trackIndex);
+        }
+    } else {
+        m_tracks[trackIndex].solo = false;
+    }
+    applyAllTrackMix();
+}
+
+void StudioController::setTrackReverbSend(int trackIndex, int value)
+{
+    if (!validTrackIndex(trackIndex))
+        return;
+    m_tracks[trackIndex].reverbSend = std::clamp(value, 0, 127);
+    applyTrackMix(trackIndex);
+}
+
+void StudioController::setTrackChorusSend(int trackIndex, int value)
+{
+    if (!validTrackIndex(trackIndex))
+        return;
+    m_tracks[trackIndex].chorusSend = std::clamp(value, 0, 127);
+    applyTrackMix(trackIndex);
+}
+
+void StudioController::panicTrack(int trackIndex)
+{
+    if (!validTrackIndex(trackIndex) || !m_synth)
+        return;
+    silenceTrack(trackIndex);
+    setStatus(QStringLiteral("Pânico executado em %1").arg(m_tracks.at(trackIndex).name));
+}
+
+void StudioController::resetMixer()
+{
+    for (Track &track : m_tracks) {
+        track.volume = 1.0;
+        track.pan = 0.5;
+        track.muted = false;
+        track.solo = false;
+        track.reverbSend = 40;
+        track.chorusSend = 0;
+        for (InstrumentLayer &layer : track.layers) {
+            layer.volume = 1.0;
+            layer.pan = 0.5;
+            layer.muted = false;
+            layer.solo = false;
+            layer.reverbSend = ReverbTrimNeutral;
+            layer.chorusSend = 0;
+        }
+    }
+    applyAllTrackMix();
+    setStatus(QStringLiteral("Mixer restaurado aos valores padrão"));
+}
+
+void StudioController::selectPreset(int trackIndex, int presetIndex)
+{
+    selectPreset(trackIndex, m_activeSoundFont, presetIndex);
+}
+
+void StudioController::selectPreset(int trackIndex, const QString &soundFontName, int presetIndex)
+{
+    if (!m_synth || !validTrackIndex(trackIndex) || soundFontName.isEmpty()) {
+        setStatus("Selecione um SoundFont e uma faixa válidos");
         return;
     }
 
@@ -690,76 +1027,243 @@ void StudioController::selectPreset(int channel, const QString &soundFontName, i
         if (index++ != presetIndex)
             continue;
 
+        if (m_tracks.at(trackIndex).layers.size() >= MaximumSynthLayers) {
+            setStatus(QStringLiteral("Limite de instrumentos por faixa atingido"));
+            return;
+        }
         const int bank = fluid_preset_get_banknum(preset);
         const int program = fluid_preset_get_num(preset);
         const int synthChannel = allocateSynthChannel();
         if (synthChannel < 0) {
-            setStatus("Limite de camadas de instrumentos atingido (240)");
+            setStatus(QStringLiteral("Limite de %1 instrumentos no motor atingido").arg(MaximumSynthLayers));
             return;
         }
         if (fluid_synth_program_select(m_synth, synthChannel, soundFontId, bank, program) != FLUID_OK) {
             setStatus("O FluidSynth não conseguiu atribuir o preset à nova camada");
             return;
         }
+
         InstrumentLayer layer;
         layer.synthChannel = synthChannel;
         layer.soundFontId = soundFontId;
         layer.bank = bank;
         layer.program = program;
-        layer.lowKey = 0;
-        layer.highKey = 127;
         layer.soundFontName = soundFontName;
+        layer.soundFontPath = m_soundFontPaths.value(soundFontIndex);
         layer.presetName = QString::fromUtf8(fluid_preset_get_name(preset));
-        fluid_synth_cc(m_synth, synthChannel, 91, static_cast<int>(std::lround(m_reverbSends[channel] * 127.0)));
-        fluid_synth_cc(m_synth, synthChannel, 93, static_cast<int>(std::lround(m_chorusSends[channel] * 127.0)));
-        m_channelLayers[channel].append(layer);
-        m_programs[channel] = program;
-        QStringList names;
-        QStringList fonts;
-        for (const auto &item : m_channelLayers[channel]) {
-            names.append(item.presetName);
-            if (!fonts.contains(item.soundFontName))
-                fonts.append(item.soundFontName);
-        }
-        m_channelSoundFontNames[channel] = fonts.join(" + ");
-        m_channelPresetNames[channel] = names.join(" + ");
-        setChannelVolume(channel, m_volumes[channel]);
-        setChannelPan(channel, m_pans[channel]);
-        scheduleChannelsChanged();
-        setStatus(QString("%1 camada(s) atribuída(s) ao canal MIDI %2")
-                      .arg(m_channelLayers[channel].size()).arg(channel + 1));
+        m_tracks[trackIndex].layers.append(layer);
+        applyTrackMix(trackIndex);
+        setStatus(QString("%1 instrumento(s) em %2")
+                      .arg(m_tracks.at(trackIndex).layers.size())
+                      .arg(m_tracks.at(trackIndex).name));
         return;
     }
 
     setStatus("Preset não encontrado no SoundFont selecionado");
 }
 
-void StudioController::setChannelVolume(int channel, double value)
+void StudioController::removeLayer(int trackIndex, int layerIndex)
 {
-    if (channel < 0 || channel > 15)
+    if (!validLayerIndex(trackIndex, layerIndex))
         return;
+    if (m_synth)
+        fluid_synth_all_sounds_off(m_synth, m_tracks.at(trackIndex).layers.at(layerIndex).synthChannel);
 
-    m_volumes[channel] = std::clamp(value, 0.0, 1.0);
-    scheduleChannelsChanged();
-    if (!m_synth)
+    const QString presetName = m_tracks.at(trackIndex).layers.at(layerIndex).presetName;
+    m_tracks[trackIndex].layers.removeAt(layerIndex);
+    applyTrackMix(trackIndex);
+    setStatus(QStringLiteral("Instrumento removido: %1").arg(presetName));
+}
+
+void StudioController::setLayerVolume(int trackIndex, int layerIndex, double value)
+{
+    if (!validLayerIndex(trackIndex, layerIndex))
         return;
+    m_tracks[trackIndex].layers[layerIndex].volume = std::clamp(value, 0.0, 1.0);
+    applyTrackMix(trackIndex);
+}
 
-    const bool anySolo = std::any_of(
-        std::begin(m_solos), std::end(m_solos),
-        [](bool solo) { return solo; });
+void StudioController::setLayerPan(int trackIndex, int layerIndex, double value)
+{
+    if (!validLayerIndex(trackIndex, layerIndex))
+        return;
+    m_tracks[trackIndex].layers[layerIndex].pan = std::clamp(value, 0.0, 1.0);
+    applyTrackMix(trackIndex);
+}
 
-    const double effectiveGain =
-        (m_mutes[channel] || (anySolo && !m_solos[channel]))
-            ? 0.0
-            : m_volumes[channel];
+void StudioController::setLayerMute(int trackIndex, int layerIndex, bool muted)
+{
+    if (!validLayerIndex(trackIndex, layerIndex))
+        return;
+    m_tracks[trackIndex].layers[layerIndex].muted = muted;
+    if (muted && m_synth)
+        fluid_synth_all_sounds_off(m_synth, m_tracks.at(trackIndex).layers.at(layerIndex).synthChannel);
+    applyTrackMix(trackIndex);
+}
 
-    const int midiVolume = static_cast<int>(std::lround(effectiveGain * 127.0));
-    if (m_channelLayers[channel].isEmpty()) {
-        fluid_synth_cc(m_synth, channel, 7, midiVolume);
+void StudioController::setLayerSolo(int trackIndex, int layerIndex, bool solo)
+{
+    if (!validLayerIndex(trackIndex, layerIndex))
+        return;
+    Track &track = m_tracks[trackIndex];
+    if (solo) {
+        for (int i = 0; i < track.layers.size(); ++i) {
+            track.layers[i].solo = (i == layerIndex);
+        }
     } else {
-        for (const auto &layer : m_channelLayers[channel])
-            fluid_synth_cc(m_synth, layer.synthChannel, 7, midiVolume);
+        track.layers[layerIndex].solo = false;
     }
+    applyTrackMix(trackIndex);
+}
+
+void StudioController::setLayerKeyRange(int trackIndex, int layerIndex, int lowKey, int highKey)
+{
+    if (!validLayerIndex(trackIndex, layerIndex))
+        return;
+    if (lowKey < 0 || highKey > 127 || lowKey > highKey) {
+        reportError(QStringLiteral("Zona de teclado inválida"),
+                    QStringLiteral("A nota inicial deve ser menor ou igual à nota final, entre 0 e 127."));
+        return;
+    }
+
+    InstrumentLayer &layer = m_tracks[trackIndex].layers[layerIndex];
+    if (layer.lowKey == lowKey && layer.highKey == highKey)
+        return;
+    if (m_synth)
+        fluid_synth_all_sounds_off(m_synth, layer.synthChannel);
+    layer.lowKey = lowKey;
+    layer.highKey = highKey;
+    scheduleTracksChanged();
+    setStatus(QString("Zona da camada atualizada: %1–%2").arg(lowKey).arg(highKey));
+}
+
+void StudioController::setLayerReverbSend(int trackIndex, int layerIndex, int value)
+{
+    if (!validLayerIndex(trackIndex, layerIndex))
+        return;
+    m_tracks[trackIndex].layers[layerIndex].reverbSend = std::clamp(value, 0, 127);
+    applyTrackMix(trackIndex);
+}
+
+void StudioController::setLayerChorusSend(int trackIndex, int layerIndex, int value)
+{
+    if (!validLayerIndex(trackIndex, layerIndex))
+        return;
+    m_tracks[trackIndex].layers[layerIndex].chorusSend = std::clamp(value, 0, 127);
+    applyTrackMix(trackIndex);
+}
+
+void StudioController::testLayer(int trackIndex, int layerIndex)
+{
+    if (!m_synth || !validLayerIndex(trackIndex, layerIndex))
+        return;
+    const int synthChannel = m_tracks.at(trackIndex).layers.at(layerIndex).synthChannel;
+    fluid_synth_noteon(m_synth, synthChannel, 60, 92);
+    QTimer::singleShot(420, this, [this, synthChannel]() {
+        if (m_synth)
+            fluid_synth_noteoff(m_synth, synthChannel, 60);
+    });
+}
+
+void StudioController::noteOn(int midiChannel, int key, int velocity)
+{
+    if (!m_synth || midiChannel < 0 || midiChannel > 15 || key < 0 || key > 127)
+        return;
+
+    const int safeVelocity = std::clamp(velocity, 0, 127);
+    if (safeVelocity == 0) {
+        noteOff(midiChannel, key);
+        return;
+    }
+
+    for (int trackIndex = 0; trackIndex < m_tracks.size(); ++trackIndex) {
+        const Track &track = m_tracks.at(trackIndex);
+        if (!trackReceivesMidi(track, midiChannel) || !trackIsAudible(trackIndex))
+            continue;
+        for (int layerIndex = 0; layerIndex < track.layers.size(); ++layerIndex) {
+            const InstrumentLayer &layer = track.layers.at(layerIndex);
+            if (key < layer.lowKey || key > layer.highKey ||
+                !layerIsAudible(trackIndex, layerIndex))
+                continue;
+            fluid_synth_noteon(m_synth, layer.synthChannel, key, safeVelocity);
+        }
+    }
+}
+
+void StudioController::noteOff(int midiChannel, int key)
+{
+    if (!m_synth || midiChannel < 0 || midiChannel > 15 || key < 0 || key > 127)
+        return;
+
+    // Nota-off é enviada mesmo a layers mutados/soloados para libertar notas já iniciadas.
+    for (const Track &track : m_tracks) {
+        if (!trackReceivesMidi(track, midiChannel))
+            continue;
+        for (const InstrumentLayer &layer : track.layers) {
+            if (key >= layer.lowKey && key <= layer.highKey)
+                fluid_synth_noteoff(m_synth, layer.synthChannel, key);
+        }
+    }
+}
+
+void StudioController::controlChange(int midiChannel, int controller, int value)
+{
+    if (!m_synth || midiChannel < 0 || midiChannel > 15 ||
+        controller < 0 || controller > 127 || value < 0 || value > 127)
+        return;
+
+    for (int i = 0; i < m_tracks.size(); ++i) {
+        if (!trackReceivesMidi(m_tracks.at(i), midiChannel))
+            continue;
+
+        if (controller == 7) {
+            setTrackVolume(i, value / 127.0);
+            continue;
+        }
+        if (controller == 10) {
+            setTrackPan(i, value / 127.0);
+            continue;
+        }
+        if (controller == 91) {
+            setTrackReverbSend(i, value);
+            continue;
+        }
+        if (controller == 93) {
+            setTrackChorusSend(i, value);
+            continue;
+        }
+        for (const InstrumentLayer &layer : m_tracks.at(i).layers)
+            fluid_synth_cc(m_synth, layer.synthChannel, controller, value);
+    }
+}
+
+void StudioController::pitchBend(int midiChannel, int value)
+{
+    if (!m_synth || midiChannel < 0 || midiChannel > 15 || value < 0 || value > 16383)
+        return;
+
+    for (const Track &track : m_tracks) {
+        if (!trackReceivesMidi(track, midiChannel))
+            continue;
+        for (const InstrumentLayer &layer : track.layers)
+            fluid_synth_pitch_bend(m_synth, layer.synthChannel, value);
+    }
+}
+
+void StudioController::panic()
+{
+    if (!m_synth) {
+        setStatus(QStringLiteral("O motor está desligado"));
+        return;
+    }
+    for (const Track &track : m_tracks) {
+        for (const InstrumentLayer &layer : track.layers) {
+            fluid_synth_all_sounds_off(m_synth, layer.synthChannel);
+            fluid_synth_cc(m_synth, layer.synthChannel, 120, 0);
+            fluid_synth_cc(m_synth, layer.synthChannel, 123, 0);
+        }
+    }
+    setStatus(QStringLiteral("Pânico MIDI: todas as notas interrompidas"));
 }
 
 void StudioController::setMasterVolume(double value)
@@ -770,233 +1274,14 @@ void StudioController::setMasterVolume(double value)
     emit masterVolumeChanged();
 }
 
-void StudioController::setChannelPan(int channel, double value)
-{
-    if (channel < 0 || channel > 15)
-        return;
-
-    m_pans[channel] = std::clamp(value, 0.0, 1.0);
-    scheduleChannelsChanged();
-    if (m_synth) {
-        const int midiPan = static_cast<int>(std::lround(m_pans[channel] * 127.0));
-        if (m_channelLayers[channel].isEmpty())
-            fluid_synth_cc(m_synth, channel, 10, midiPan);
-        else
-            for (const auto &layer : m_channelLayers[channel])
-                fluid_synth_cc(m_synth, layer.synthChannel, 10, midiPan);
-    }
-}
-
-void StudioController::setChannelReverbSend(int channel, double value)
-{
-    if (channel < 0 || channel > 15)
-        return;
-    m_reverbSends[channel] = std::clamp(value, 0.0, 1.0);
-    const int midiValue = static_cast<int>(std::lround(m_reverbSends[channel] * 127.0));
-    if (m_synth) {
-        if (m_channelLayers[channel].isEmpty())
-            fluid_synth_cc(m_synth, channel, 91, midiValue);
-        else
-            for (const auto &layer : m_channelLayers[channel])
-                fluid_synth_cc(m_synth, layer.synthChannel, 91, midiValue);
-    }
-    scheduleChannelsChanged();
-}
-
-void StudioController::setChannelChorusSend(int channel, double value)
-{
-    if (channel < 0 || channel > 15)
-        return;
-    m_chorusSends[channel] = std::clamp(value, 0.0, 1.0);
-    const int midiValue = static_cast<int>(std::lround(m_chorusSends[channel] * 127.0));
-    if (m_synth) {
-        if (m_channelLayers[channel].isEmpty())
-            fluid_synth_cc(m_synth, channel, 93, midiValue);
-        else
-            for (const auto &layer : m_channelLayers[channel])
-                fluid_synth_cc(m_synth, layer.synthChannel, 93, midiValue);
-    }
-    scheduleChannelsChanged();
-}
-
-void StudioController::setChannelMute(int channel, bool muted)
-{
-    if (channel < 0 || channel > 15)
-        return;
-
-    m_mutes[channel] = muted;
-    for (int i = 0; i < 16; ++i)
-        setChannelVolume(i, m_volumes[i]);
-}
-
-void StudioController::setChannelSolo(int channel, bool solo)
-{
-    if (channel < 0 || channel > 15)
-        return;
-
-    if (solo) {
-        for (int i = 0; i < 16; ++i)
-            m_solos[i] = (i == channel);
-    } else {
-        m_solos[channel] = false;
-    }
-    for (int i = 0; i < 16; ++i)
-        setChannelVolume(i, m_volumes[i]);
-}
-
-void StudioController::setLayerKeyRange(int channel, int layerIndex, int lowKey, int highKey)
-{
-    if (!m_synth || channel < 0 || channel > 15 ||
-        layerIndex < 0 || layerIndex >= m_channelLayers[channel].size())
-        return;
-    if (lowKey < 0 || highKey > 127 || lowKey > highKey) {
-        reportError(QStringLiteral("Zona de teclado inválida"),
-                    QStringLiteral("A nota inicial deve ser menor ou igual à nota final, entre 0 e 127."));
-        return;
-    }
-    auto &layer = m_channelLayers[channel][layerIndex];
-    if (layer.lowKey == lowKey && layer.highKey == highKey)
-        return;
-    // Evita notas presas quando a zona é alterada com uma tecla pressionada.
-    fluid_synth_all_sounds_off(m_synth, layer.synthChannel);
-    layer.lowKey = lowKey;
-    layer.highKey = highKey;
-    scheduleChannelsChanged();
-    setStatus(QString("Zona da camada atualizada: %1–%2").arg(lowKey).arg(highKey));
-}
-
-void StudioController::removeChannelLayer(int channel, int layerIndex)
-{
-    if (!m_synth || channel < 0 || channel > 15 ||
-        layerIndex < 0 || layerIndex >= m_channelLayers[channel].size())
-        return;
-
-    const int synthChannel = m_channelLayers[channel].at(layerIndex).synthChannel;
-    fluid_synth_all_sounds_off(m_synth, synthChannel);
-    m_channelLayers[channel].removeAt(layerIndex);
-
-    QStringList names, fonts;
-    for (const auto &layer : m_channelLayers[channel]) {
-        names.append(layer.presetName);
-        if (!fonts.contains(layer.soundFontName))
-            fonts.append(layer.soundFontName);
-    }
-    m_channelPresetNames[channel] = names.join(" + ");
-    m_channelSoundFontNames[channel] = fonts.join(" + ");
-    m_programs[channel] = m_channelLayers[channel].isEmpty() ? 0 : m_channelLayers[channel].last().program;
-    if (m_channelLayers[channel].isEmpty()) {
-        setChannelVolume(channel, m_volumes[channel]);
-        setChannelPan(channel, m_pans[channel]);
-        setChannelReverbSend(channel, m_reverbSends[channel]);
-        setChannelChorusSend(channel, m_chorusSends[channel]);
-    }
-
-    scheduleChannelsChanged();
-    setStatus(QString("Camada removida do canal MIDI %1").arg(channel + 1));
-}
-
-void StudioController::noteOn(int channel, int key, int velocity)
-{
-    if (!m_synth || channel < 0 || channel > 15 || key < 0 || key > 127)
-        return;
-
-    const int v = std::clamp(velocity, 0, 127);
-    if (v == 0) { noteOff(channel, key); return; }
-
-    if (m_channelLayers[channel].isEmpty()) {
-        fluid_synth_noteon(m_synth, channel, key, v);
-        return;
-    }
-    for (const auto &layer : m_channelLayers[channel]) {
-        if (key >= layer.lowKey && key <= layer.highKey)
-            fluid_synth_noteon(m_synth, layer.synthChannel, key, v);
-    }
-}
-
-void StudioController::noteOff(int channel, int key)
-{
-    if (!m_synth || channel < 0 || channel > 15 || key < 0 || key > 127)
-        return;
-
-    if (m_channelLayers[channel].isEmpty()) {
-        fluid_synth_noteoff(m_synth, channel, key);
-        return;
-    }
-    for (const auto &layer : m_channelLayers[channel]) {
-        if (key >= layer.lowKey && key <= layer.highKey)
-            fluid_synth_noteoff(m_synth, layer.synthChannel, key);
-    }
-}
-
-void StudioController::controlChange(int channel, int controller, int value)
-{
-    if (!m_synth || channel < 0 || channel > 15 ||
-        controller < 0 || controller > 127 || value < 0 || value > 127)
-        return;
-
-    // CC7 e CC10 passam pelo mixer para respeitar mute, solo e os valores exibidos.
-    if (controller == 7) {
-        setChannelVolume(channel, value / 127.0);
-        return;
-    }
-    if (controller == 10) {
-        setChannelPan(channel, value / 127.0);
-        return;
-    }
-    if (controller == 91) {
-        setChannelReverbSend(channel, value / 127.0);
-        return;
-    }
-    if (controller == 93) {
-        setChannelChorusSend(channel, value / 127.0);
-        return;
-    }
-
-    if (m_channelLayers[channel].isEmpty()) {
-        fluid_synth_cc(m_synth, channel, controller, value);
-        return;
-    }
-    for (const auto &layer : m_channelLayers[channel])
-        fluid_synth_cc(m_synth, layer.synthChannel, controller, value);
-}
-
-void StudioController::pitchBend(int channel, int value)
-{
-    if (!m_synth || channel < 0 || channel > 15 || value < 0 || value > 16383)
-        return;
-
-    if (m_channelLayers[channel].isEmpty()) {
-        fluid_synth_pitch_bend(m_synth, channel, value);
-        return;
-    }
-    for (const auto &layer : m_channelLayers[channel])
-        fluid_synth_pitch_bend(m_synth, layer.synthChannel, value);
-}
-
-void StudioController::panic()
-{
-    if (!m_synth) {
-        setStatus(QStringLiteral("O motor está desligado"));
-        return;
-    }
-    for (int channel = 0; channel < 256; ++channel) {
-        fluid_synth_all_sounds_off(m_synth, channel);
-        fluid_synth_cc(m_synth, channel, 120, 0);
-        fluid_synth_cc(m_synth, channel, 123, 0);
-    }
-    setStatus(QStringLiteral("Pânico MIDI: todas as notas interrompidas"));
-}
-
 void StudioController::setEffects(bool reverb, bool chorus)
 {
     m_reverb = reverb;
     m_chorus = chorus;
-
     if (m_synth) {
         fluid_synth_set_reverb_on(m_synth, reverb ? 1 : 0);
         fluid_synth_set_chorus_on(m_synth, chorus ? 1 : 0);
     }
-
     emit effectsChanged();
 }
 
@@ -1009,7 +1294,6 @@ QStringList StudioController::scenes() const
 {
     QDir directory(scenesDirectory());
     QStringList result;
-
     for (const QString &file : directory.entryList({"*.json"}, QDir::Files)) {
         const QString name = QFileInfo(file).completeBaseName();
         if (isValidSceneName(name))
@@ -1021,54 +1305,617 @@ QStringList StudioController::scenes() const
 QJsonObject StudioController::captureScene() const
 {
     QJsonObject scene;
-    scene["version"] = 2;
-    scene["soundFont"] = m_activeSoundFont;
-    scene["reverb"] = m_reverb;
-    scene["chorus"] = m_chorus;
-    scene["masterVolume"] = m_masterVolume;
+    scene.insert(QStringLiteral("version"), 3);
+    scene.insert(QStringLiteral("soundFont"), m_activeSoundFont);
+    scene.insert(QStringLiteral("reverb"), m_reverb);
+    scene.insert(QStringLiteral("chorus"), m_chorus);
+    scene.insert(QStringLiteral("masterVolume"), m_masterVolume);
 
-    QJsonArray volumes;
-    QJsonArray pans;
-    QJsonArray mutes;
-    QJsonArray solos;
-    QJsonArray programs;
-    QJsonArray reverbSends;
-    QJsonArray chorusSends;
-    QJsonArray channelLayers;
+    QJsonArray tracks;
+    for (const Track &track : m_tracks) {
+        QJsonObject trackObject;
+        trackObject.insert(QStringLiteral("id"), track.id);
+        trackObject.insert(QStringLiteral("name"), track.name);
+        trackObject.insert(QStringLiteral("midiChannel"), track.midiChannel);
+        trackObject.insert(QStringLiteral("volume"), track.volume);
+        trackObject.insert(QStringLiteral("pan"), track.pan);
+        trackObject.insert(QStringLiteral("muted"), track.muted);
+        trackObject.insert(QStringLiteral("solo"), track.solo);
+        trackObject.insert(QStringLiteral("reverbSend"), track.reverbSend);
+        trackObject.insert(QStringLiteral("chorusSend"), track.chorusSend);
 
-    for (int i = 0; i < 16; ++i) {
-        volumes.append(m_volumes[i]);
-        pans.append(m_pans[i]);
-        mutes.append(m_mutes[i]);
-        solos.append(m_solos[i]);
-        programs.append(m_programs[i]);
-        reverbSends.append(m_reverbSends[i]);
-        chorusSends.append(m_chorusSends[i]);
         QJsonArray layers;
-        for (const auto &layer : m_channelLayers[i]) {
-            QJsonObject item;
-            item["soundFont"] = layer.soundFontName;
-            item["bank"] = layer.bank;
-            item["program"] = layer.program;
-            item["lowKey"] = layer.lowKey;
-            item["highKey"] = layer.highKey;
-            const int fontIndex = m_soundFonts.indexOf(layer.soundFontName);
-            if (fontIndex >= 0 && fontIndex < m_soundFontPaths.size())
-                item["soundFontPath"] = m_soundFontPaths.at(fontIndex);
-            layers.append(item);
+        for (const InstrumentLayer &layer : track.layers) {
+            QJsonObject layerObject;
+            layerObject.insert(QStringLiteral("soundFont"), layer.soundFontName);
+            layerObject.insert(QStringLiteral("soundFontPath"), layer.soundFontPath);
+            layerObject.insert(QStringLiteral("bank"), layer.bank);
+            layerObject.insert(QStringLiteral("program"), layer.program);
+            layerObject.insert(QStringLiteral("volume"), layer.volume);
+            layerObject.insert(QStringLiteral("pan"), layer.pan);
+            layerObject.insert(QStringLiteral("muted"), layer.muted);
+            layerObject.insert(QStringLiteral("solo"), layer.solo);
+            layerObject.insert(QStringLiteral("lowKey"), layer.lowKey);
+            layerObject.insert(QStringLiteral("highKey"), layer.highKey);
+            layerObject.insert(QStringLiteral("reverbSend"), layer.reverbSend);
+            layerObject.insert(QStringLiteral("chorusSend"), layer.chorusSend);
+            layers.append(layerObject);
         }
-        channelLayers.append(layers);
+        trackObject.insert(QStringLiteral("layers"), layers);
+        tracks.append(trackObject);
+    }
+    scene.insert(QStringLiteral("tracks"), tracks);
+    return scene;
+}
+
+bool StudioController::validateSceneObject(const QJsonObject &scene, QString *errorMessage)
+{
+    auto fail = [errorMessage](const QString &message) {
+        if (errorMessage)
+            *errorMessage = message;
+        return false;
+    };
+
+    const QJsonValue versionValue = scene.value(QStringLiteral("version"));
+    const int version = versionValue.isUndefined() ? 0 : versionValue.toInt(-1);
+    if (version < 0 || version > 3)
+        return fail(QStringLiteral("Versão de cena não suportada."));
+
+    const QJsonValue masterVolume = scene.value(QStringLiteral("masterVolume"));
+    const QJsonValue reverb = scene.value(QStringLiteral("reverb"));
+    const QJsonValue chorus = scene.value(QStringLiteral("chorus"));
+    const QJsonValue activeSoundFont = scene.value(QStringLiteral("soundFont"));
+    if ((!masterVolume.isUndefined() &&
+         (!masterVolume.isDouble() || masterVolume.toDouble() < 0.0 || masterVolume.toDouble() > 1.0)) ||
+        (!reverb.isUndefined() && !reverb.isBool()) ||
+        (!chorus.isUndefined() && !chorus.isBool()) ||
+        (!activeSoundFont.isUndefined() && !activeSoundFont.isString()))
+        return fail(QStringLiteral("Metadados principais da cena inválidos."));
+
+    auto isIntegerInRange = [](const QJsonValue &value, int minimum, int maximum) {
+        return value.isDouble() && std::floor(value.toDouble()) == value.toDouble() &&
+               value.toDouble() >= minimum && value.toDouble() <= maximum;
+    };
+    auto isRealInRange = [](const QJsonValue &value, double minimum, double maximum) {
+        return value.isDouble() && value.toDouble() >= minimum && value.toDouble() <= maximum;
+    };
+    auto isBoolOrMissing = [](const QJsonValue &value) {
+        return value.isUndefined() || value.isBool();
+    };
+    auto isIntOrMissing = [&isIntegerInRange](const QJsonValue &value, int minimum, int maximum) {
+        return value.isUndefined() || isIntegerInRange(value, minimum, maximum);
+    };
+    auto isRealOrMissing = [&isRealInRange](const QJsonValue &value, double minimum, double maximum) {
+        return value.isUndefined() || isRealInRange(value, minimum, maximum);
+    };
+
+    if (version >= 3) {
+        const QJsonValue tracksValue = scene.value(QStringLiteral("tracks"));
+        if (!tracksValue.isArray() || tracksValue.toArray().isEmpty() ||
+            tracksValue.toArray().size() > MaximumTrackCount)
+            return fail(QStringLiteral("A cena precisa conter entre 1 e 16 faixas."));
+
+        QSet<int> trackIds;
+        QSet<QString> trackNames;
+        int totalLayers = 0;
+        for (const QJsonValue &trackValue : tracksValue.toArray()) {
+            if (!trackValue.isObject())
+                return fail(QStringLiteral("Estrutura de faixa inválida."));
+            const QJsonObject track = trackValue.toObject();
+            const QJsonValue id = track.value(QStringLiteral("id"));
+            const QJsonValue name = track.value(QStringLiteral("name"));
+            const QJsonValue midiChannel = track.value(QStringLiteral("midiChannel"));
+            const QString normalizedTrackName = name.toString().trimmed().toCaseFolded();
+            if (!isIntegerInRange(id, 0, 1000000) || trackIds.contains(id.toInt()) ||
+                !name.isString() || normalizedTrackName.isEmpty() || name.toString().size() > 32 ||
+                trackNames.contains(normalizedTrackName) ||
+                !isIntegerInRange(midiChannel, -1, 15) ||
+                !isRealOrMissing(track.value(QStringLiteral("volume")), 0.0, 1.0) ||
+                !isRealOrMissing(track.value(QStringLiteral("pan")), 0.0, 1.0) ||
+                !isBoolOrMissing(track.value(QStringLiteral("muted"))) ||
+                !isBoolOrMissing(track.value(QStringLiteral("solo"))) ||
+                !isIntOrMissing(track.value(QStringLiteral("reverbSend")), 0, 127) ||
+                !isIntOrMissing(track.value(QStringLiteral("chorusSend")), 0, 127))
+                return fail(QStringLiteral("Dados de faixa inválidos."));
+            trackIds.insert(id.toInt());
+            trackNames.insert(normalizedTrackName);
+
+            const QJsonValue layersValue = track.value(QStringLiteral("layers"));
+            if (!layersValue.isArray())
+                return fail(QStringLiteral("Lista de instrumentos inválida."));
+            totalLayers += layersValue.toArray().size();
+            if (totalLayers > MaximumSynthLayers)
+                return fail(QStringLiteral("A cena excede o limite de 240 instrumentos."));
+
+            for (const QJsonValue &layerValue : layersValue.toArray()) {
+                if (!layerValue.isObject())
+                    return fail(QStringLiteral("Instrumento inválido."));
+                const QJsonObject layer = layerValue.toObject();
+                const QJsonValue font = layer.value(QStringLiteral("soundFont"));
+                const QJsonValue path = layer.value(QStringLiteral("soundFontPath"));
+                const QJsonValue bank = layer.value(QStringLiteral("bank"));
+                const QJsonValue program = layer.value(QStringLiteral("program"));
+                if (!font.isString() ||
+                    (!path.isUndefined() && !path.isString()) ||
+                    !isIntOrMissing(bank, 0, 16383) ||
+                    !isIntOrMissing(program, 0, 127) ||
+                    !isRealOrMissing(layer.value(QStringLiteral("volume")), 0.0, 1.0) ||
+                    !isRealOrMissing(layer.value(QStringLiteral("pan")), 0.0, 1.0) ||
+                    !isBoolOrMissing(layer.value(QStringLiteral("muted"))) ||
+                    !isBoolOrMissing(layer.value(QStringLiteral("solo"))) ||
+                    !isIntOrMissing(layer.value(QStringLiteral("lowKey")), 0, 127) ||
+                    !isIntOrMissing(layer.value(QStringLiteral("highKey")), 0, 127) ||
+                    !isIntOrMissing(layer.value(QStringLiteral("reverbSend")), 0, 127) ||
+                    !isIntOrMissing(layer.value(QStringLiteral("chorusSend")), 0, 127))
+                    return fail(QStringLiteral("Parâmetros de instrumento inválidos."));
+                const int low = layer.value(QStringLiteral("lowKey")).toInt(0);
+                const int high = layer.value(QStringLiteral("highKey")).toInt(127);
+                if (low > high)
+                    return fail(QStringLiteral("Zona de teclado inválida."));
+            }
+        }
+        return true;
     }
 
-    scene["channelLayers"] = channelLayers;
-    scene["volumes"] = volumes;
-    scene["pans"] = pans;
-    scene["mutes"] = mutes;
-    scene["solos"] = solos;
-    scene["programs"] = programs;
-    scene["reverbSends"] = reverbSends;
-    scene["chorusSends"] = chorusSends;
-    return scene;
+    auto validateNumericArray = [&scene, &isRealInRange, &isIntegerInRange](const QString &key,
+                                                                           double minimum,
+                                                                           double maximum,
+                                                                           bool integer) {
+        const QJsonValue value = scene.value(key);
+        if (value.isUndefined())
+            return true;
+        if (!value.isArray() || value.toArray().size() > 16)
+            return false;
+        for (const QJsonValue &entry : value.toArray()) {
+            if (integer ? !isIntegerInRange(entry, static_cast<int>(minimum), static_cast<int>(maximum))
+                        : !isRealInRange(entry, minimum, maximum))
+                return false;
+        }
+        return true;
+    };
+    auto validateBoolArray = [&scene](const QString &key) {
+        const QJsonValue value = scene.value(key);
+        if (value.isUndefined())
+            return true;
+        if (!value.isArray() || value.toArray().size() > 16)
+            return false;
+        for (const QJsonValue &entry : value.toArray())
+            if (!entry.isBool())
+                return false;
+        return true;
+    };
+
+    if (!validateNumericArray(QStringLiteral("volumes"), 0.0, 1.0, false) ||
+        !validateNumericArray(QStringLiteral("pans"), 0.0, 1.0, false) ||
+        !validateBoolArray(QStringLiteral("mutes")) ||
+        !validateBoolArray(QStringLiteral("solos")) ||
+        !validateNumericArray(QStringLiteral("programs"), 0.0, 127.0, true) ||
+        !validateNumericArray(QStringLiteral("reverbSends"), 0.0, 1.0, false) ||
+        !validateNumericArray(QStringLiteral("chorusSends"), 0.0, 1.0, false))
+        return fail(QStringLiteral("Arrays de canais inválidos."));
+
+    const QJsonValue channelLayersValue = scene.value(QStringLiteral("channelLayers"));
+    if (!channelLayersValue.isUndefined() &&
+        (!channelLayersValue.isArray() || channelLayersValue.toArray().size() > 16))
+        return fail(QStringLiteral("Lista de canais da cena inválida."));
+
+    int totalLayers = 0;
+    for (const QJsonValue &channelValue : channelLayersValue.toArray()) {
+        if (!channelValue.isArray())
+            return fail(QStringLiteral("Lista de camadas inválida."));
+        totalLayers += channelValue.toArray().size();
+        if (totalLayers > MaximumSynthLayers)
+            return fail(QStringLiteral("A cena excede o limite de 240 instrumentos."));
+        for (const QJsonValue &layerValue : channelValue.toArray()) {
+            if (!layerValue.isObject())
+                return fail(QStringLiteral("Camada de instrumento inválida."));
+            const QJsonObject layer = layerValue.toObject();
+            const QJsonValue font = layer.value(QStringLiteral("soundFont"));
+            const QJsonValue path = layer.value(QStringLiteral("soundFontPath"));
+            if ((!font.isUndefined() && !font.isString()) ||
+                (!path.isUndefined() && !path.isString()) ||
+                !isIntOrMissing(layer.value(QStringLiteral("bank")), 0, 16383) ||
+                !isIntOrMissing(layer.value(QStringLiteral("program")), 0, 127) ||
+                !isIntOrMissing(layer.value(QStringLiteral("lowKey")), 0, 127) ||
+                !isIntOrMissing(layer.value(QStringLiteral("highKey")), 0, 127))
+                return fail(QStringLiteral("Dados de camada legada inválidos."));
+            if (layer.value(QStringLiteral("lowKey")).toInt(0) >
+                layer.value(QStringLiteral("highKey")).toInt(127))
+                return fail(QStringLiteral("Zona de teclado legada inválida."));
+        }
+    }
+    return true;
+}
+
+void StudioController::applyScene(const QJsonObject &scene)
+{
+    setEffects(scene.value(QStringLiteral("reverb")).toBool(true),
+               scene.value(QStringLiteral("chorus")).toBool(true));
+    setMasterVolume(scene.value(QStringLiteral("masterVolume")).toDouble(m_masterVolume));
+
+    const int version = scene.value(QStringLiteral("version")).toInt(0);
+    QVector<QJsonObject> trackObjects;
+
+    if (version >= 3) {
+        for (const QJsonValue &value : scene.value(QStringLiteral("tracks")).toArray())
+            trackObjects.append(value.toObject());
+    } else {
+        const QJsonArray volumes = scene.value(QStringLiteral("volumes")).toArray();
+        const QJsonArray pans = scene.value(QStringLiteral("pans")).toArray();
+        const QJsonArray mutes = scene.value(QStringLiteral("mutes")).toArray();
+        const QJsonArray solos = scene.value(QStringLiteral("solos")).toArray();
+        const QJsonArray reverbSends = scene.value(QStringLiteral("reverbSends")).toArray();
+        const QJsonArray chorusSends = scene.value(QStringLiteral("chorusSends")).toArray();
+        const QJsonArray channelLayers = scene.value(QStringLiteral("channelLayers")).toArray();
+
+        for (int channel = 0; channel < 16; ++channel) {
+            QJsonObject track;
+            track.insert(QStringLiteral("id"), channel);
+            track.insert(QStringLiteral("name"), QStringLiteral("Faixa %1").arg(channel + 1));
+            track.insert(QStringLiteral("midiChannel"), channel);
+            track.insert(QStringLiteral("volume"), channel < volumes.size() ? volumes[channel].toDouble(0.8) : 0.8);
+            track.insert(QStringLiteral("pan"), channel < pans.size() ? pans[channel].toDouble(0.5) : 0.5);
+            track.insert(QStringLiteral("muted"), channel < mutes.size() ? mutes[channel].toBool() : false);
+            track.insert(QStringLiteral("solo"), channel < solos.size() ? solos[channel].toBool() : false);
+            track.insert(QStringLiteral("reverbSend"),
+                          channel < reverbSends.size()
+                              ? static_cast<int>(std::lround(reverbSends[channel].toDouble(40.0 / 127.0) * 127.0))
+                              : 40);
+            track.insert(QStringLiteral("chorusSend"),
+                          channel < chorusSends.size()
+                              ? static_cast<int>(std::lround(chorusSends[channel].toDouble(0.0) * 127.0))
+                              : 0);
+
+            QJsonArray migratedLayers;
+            if (channel < channelLayers.size()) {
+                for (const QJsonValue &oldLayerValue : channelLayers[channel].toArray()) {
+                    QJsonObject oldLayer = oldLayerValue.toObject();
+                    oldLayer.insert(QStringLiteral("volume"), 1.0);
+                    oldLayer.insert(QStringLiteral("pan"), 0.5);
+                    oldLayer.insert(QStringLiteral("muted"), false);
+                    oldLayer.insert(QStringLiteral("solo"), false);
+                    oldLayer.insert(QStringLiteral("reverbSend"), ReverbTrimNeutral);
+                    oldLayer.insert(QStringLiteral("chorusSend"), 0);
+                    migratedLayers.append(oldLayer);
+                }
+            }
+            track.insert(QStringLiteral("layers"), migratedLayers);
+            trackObjects.append(track);
+        }
+    }
+
+    for (int i = 0; i < m_tracks.size(); ++i)
+        silenceTrack(i);
+    m_tracks.clear();
+    m_nextTrackId = 0;
+
+    for (const QJsonObject &trackObject : trackObjects) {
+        Track track;
+        track.id = trackObject.value(QStringLiteral("id")).toInt(m_nextTrackId);
+        m_nextTrackId = std::max(m_nextTrackId, track.id + 1);
+        track.name = trackObject.value(QStringLiteral("name")).toString(QStringLiteral("Faixa %1").arg(m_tracks.size() + 1));
+        track.midiChannel = std::clamp(trackObject.value(QStringLiteral("midiChannel")).toInt(0), -1, 15);
+        track.volume = std::clamp(trackObject.value(QStringLiteral("volume")).toDouble(0.8), 0.0, 1.0);
+        track.pan = std::clamp(trackObject.value(QStringLiteral("pan")).toDouble(0.5), 0.0, 1.0);
+        track.muted = trackObject.value(QStringLiteral("muted")).toBool(false);
+        track.solo = trackObject.value(QStringLiteral("solo")).toBool(false);
+        track.reverbSend = std::clamp(trackObject.value(QStringLiteral("reverbSend")).toInt(40), 0, 127);
+        track.chorusSend = std::clamp(trackObject.value(QStringLiteral("chorusSend")).toInt(0), 0, 127);
+        m_tracks.append(track);
+        const int trackIndex = m_tracks.size() - 1;
+
+        for (const QJsonValue &layerValue : trackObject.value(QStringLiteral("layers")).toArray()) {
+            const QJsonObject layerObject = layerValue.toObject();
+            const QString fontName = layerObject.value(QStringLiteral("soundFont")).toString();
+            const QString fontPath = layerObject.value(QStringLiteral("soundFontPath")).toString();
+
+            int fontIndex = m_soundFonts.indexOf(fontName);
+            if (fontIndex < 0 && !fontPath.isEmpty() && QFile::exists(fontPath)) {
+                loadSoundFont(fontPath);
+                fontIndex = m_soundFontPaths.indexOf(QFileInfo(fontPath).canonicalFilePath());
+            }
+            if (fontIndex < 0 || fontIndex >= m_soundFontIds.size())
+                continue;
+
+            const int bank = layerObject.value(QStringLiteral("bank")).toInt(0);
+            const int program = layerObject.value(QStringLiteral("program")).toInt(0);
+            const int synthChannel = allocateSynthChannel();
+            if (synthChannel < 0)
+                break;
+
+            const int fontId = m_soundFontIds.at(fontIndex);
+            if (fluid_synth_program_select(m_synth, synthChannel, fontId, bank, program) != FLUID_OK)
+                continue;
+
+            InstrumentLayer layer;
+            layer.synthChannel = synthChannel;
+            layer.soundFontId = fontId;
+            layer.bank = bank;
+            layer.program = program;
+            layer.volume = std::clamp(layerObject.value(QStringLiteral("volume")).toDouble(1.0), 0.0, 1.0);
+            layer.pan = std::clamp(layerObject.value(QStringLiteral("pan")).toDouble(0.5), 0.0, 1.0);
+            layer.muted = layerObject.value(QStringLiteral("muted")).toBool(false);
+            layer.solo = layerObject.value(QStringLiteral("solo")).toBool(false);
+            layer.lowKey = std::clamp(layerObject.value(QStringLiteral("lowKey")).toInt(0), 0, 127);
+            layer.highKey = std::clamp(layerObject.value(QStringLiteral("highKey")).toInt(127), 0, 127);
+            layer.reverbSend = std::clamp(layerObject.value(QStringLiteral("reverbSend")).toInt(ReverbTrimNeutral), 0, 127);
+            layer.chorusSend = std::clamp(layerObject.value(QStringLiteral("chorusSend")).toInt(0), 0, 127);
+            layer.soundFontName = fontName;
+            layer.soundFontPath = m_soundFontPaths.value(fontIndex, fontPath);
+
+            fluid_sfont_t *soundFont = fluid_synth_get_sfont_by_id(m_synth, fontId);
+            if (soundFont) {
+                fluid_preset_t *preset = fluid_sfont_get_preset(soundFont, bank, program);
+                if (preset)
+                    layer.presetName = QString::fromUtf8(fluid_preset_get_name(preset));
+            }
+            if (layer.presetName.isEmpty())
+                layer.presetName = QString("Programa %1").arg(program);
+            m_tracks[trackIndex].layers.append(layer);
+        }
+    }
+
+    // Solo permanece exclusivo também ao importar cenas externas.
+    bool trackSoloAssigned = false;
+    for (Track &track : m_tracks) {
+        if (track.solo) {
+            if (trackSoloAssigned)
+                track.solo = false;
+            else
+                trackSoloAssigned = true;
+        }
+
+        // Solo de instrumento é exclusivo dentro de cada faixa, independentemente
+        // de a própria faixa estar em solo global.
+        bool layerSoloAssigned = false;
+        for (InstrumentLayer &layer : track.layers) {
+            if (!layer.solo)
+                continue;
+            if (layerSoloAssigned)
+                layer.solo = false;
+            else
+                layerSoloAssigned = true;
+        }
+    }
+
+    if (m_tracks.isEmpty()) {
+        Track defaultTrack;
+        defaultTrack.id = m_nextTrackId++;
+        defaultTrack.name = QStringLiteral("Faixa 1");
+        defaultTrack.midiChannel = 0;
+        m_tracks.append(defaultTrack);
+    }
+
+    const QString activeFont = scene.value(QStringLiteral("soundFont")).toString();
+    if (!activeFont.isEmpty() && m_soundFonts.contains(activeFont))
+        activateSoundFont(activeFont);
+
+    applyAllTrackMix();
+}
+
+bool StudioController::loadScene(const QString &name)
+{
+    const QString safeName = name.trimmed();
+    if (!isValidSceneName(safeName)) {
+        reportError(QStringLiteral("Nome de cena inválido"), QStringLiteral("O nome informado não é válido."));
+        return false;
+    }
+
+    QFile file(scenesDirectory() + "/" + safeName + ".json");
+    if (!file.open(QIODevice::ReadOnly)) {
+        reportError(QStringLiteral("Cena não encontrada"), file.errorString());
+        return false;
+    }
+    if (file.size() > 8 * 1024 * 1024) {
+        reportError(QStringLiteral("Cena muito grande"), QStringLiteral("O limite para uma cena é de 8 MB."));
+        return false;
+    }
+
+    QJsonParseError error;
+    const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &error);
+    if (error.error != QJsonParseError::NoError || !document.isObject()) {
+        reportError(QStringLiteral("Cena inválida"), error.errorString());
+        return false;
+    }
+
+    QString validationError;
+    if (!validateSceneObject(document.object(), &validationError)) {
+        reportError(QStringLiteral("Cena incompatível"), validationError);
+        return false;
+    }
+
+    if (!m_synth) {
+        startEngine();
+        if (!m_synth) {
+            reportError(QStringLiteral("Falha ao carregar cena"),
+                        QStringLiteral("Não foi possível iniciar o motor para restaurar os instrumentos."));
+            return false;
+        }
+    }
+
+    applyScene(document.object());
+    qCInfo(lcStudioScenes) << "Cena carregada:" << safeName;
+    setStatus("Cena carregada: " + safeName);
+    return true;
+}
+
+bool StudioController::renameScene(const QString &oldName, const QString &newName)
+{
+    const QString safeOldName = oldName.trimmed();
+    const QString safeNewName = newName.trimmed();
+    if (!isValidSceneName(safeOldName) || !isValidSceneName(safeNewName)) {
+        reportError(QStringLiteral("Nome de cena inválido"),
+                    QStringLiteral("Use letras sem acento, números, espaços, hífen ou sublinhado (até 64 caracteres)."));
+        return false;
+    }
+    if (safeOldName == safeNewName)
+        return true;
+
+    const QString oldPath = scenesDirectory() + "/" + safeOldName + ".json";
+    const QString newPath = scenesDirectory() + "/" + safeNewName + ".json";
+    if (!QFile::exists(oldPath)) {
+        reportError(QStringLiteral("Cena não encontrada"), safeOldName);
+        return false;
+    }
+    if (QFile::exists(newPath)) {
+        reportError(QStringLiteral("Cena já existe"),
+                    QStringLiteral("Já existe uma cena com o nome %1.").arg(safeNewName));
+        return false;
+    }
+    if (!QFile::rename(oldPath, newPath)) {
+        reportError(QStringLiteral("Falha ao renomear cena"),
+                    QStringLiteral("Não foi possível renomear a cena selecionada."));
+        return false;
+    }
+    emit scenesChanged();
+    setStatus(QStringLiteral("Cena renomeada: %1").arg(safeNewName));
+    return true;
+}
+
+bool StudioController::duplicateScene(const QString &sourceName, const QString &newName)
+{
+    const QString safeSourceName = sourceName.trimmed();
+    const QString safeNewName = newName.trimmed();
+    if (!isValidSceneName(safeSourceName) || !isValidSceneName(safeNewName)) {
+        reportError(QStringLiteral("Nome de cena inválido"),
+                    QStringLiteral("Use letras sem acento, números, espaços, hífen ou sublinhado (até 64 caracteres)."));
+        return false;
+    }
+
+    QFile source(scenesDirectory() + "/" + safeSourceName + ".json");
+    if (!source.open(QIODevice::ReadOnly)) {
+        reportError(QStringLiteral("Cena não encontrada"), source.errorString());
+        return false;
+    }
+    const QByteArray contents = source.readAll();
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(contents, &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+        reportError(QStringLiteral("Cena inválida"), parseError.errorString());
+        return false;
+    }
+    QString validationError;
+    if (!validateSceneObject(document.object(), &validationError)) {
+        reportError(QStringLiteral("Cena incompatível"), validationError);
+        return false;
+    }
+
+    const QString destinationPath = scenesDirectory() + "/" + safeNewName + ".json";
+    if (QFile::exists(destinationPath)) {
+        reportError(QStringLiteral("Cena já existe"),
+                    QStringLiteral("Já existe uma cena com o nome %1.").arg(safeNewName));
+        return false;
+    }
+
+    QSaveFile destination(destinationPath);
+    if (!destination.open(QIODevice::WriteOnly) ||
+        destination.write(contents) != contents.size() || !destination.commit()) {
+        reportError(QStringLiteral("Falha ao duplicar cena"), destination.errorString());
+        return false;
+    }
+    emit scenesChanged();
+    setStatus(QStringLiteral("Cena duplicada: %1").arg(safeNewName));
+    return true;
+}
+
+bool StudioController::exportScene(const QString &name)
+{
+    const QString safeName = name.trimmed();
+    if (!isValidSceneName(safeName)) {
+        reportError(QStringLiteral("Nome de cena inválido"), safeName);
+        return false;
+    }
+
+    QFile source(scenesDirectory() + "/" + safeName + ".json");
+    if (!source.open(QIODevice::ReadOnly)) {
+        reportError(QStringLiteral("Cena não encontrada"), source.errorString());
+        return false;
+    }
+    const QByteArray contents = source.readAll();
+
+    QString destinationPath = QFileDialog::getSaveFileName(
+        nullptr, QStringLiteral("Exportar cena"),
+        QDir::homePath() + "/" + safeName + ".json",
+        QStringLiteral("Arquivos de cena (*.json)"));
+    if (destinationPath.isEmpty())
+        return false;
+    if (QFileInfo(destinationPath).suffix().isEmpty())
+        destinationPath += QStringLiteral(".json");
+
+    QSaveFile destination(destinationPath);
+    if (!destination.open(QIODevice::WriteOnly) ||
+        destination.write(contents) != contents.size() || !destination.commit()) {
+        reportError(QStringLiteral("Falha ao exportar cena"), destination.errorString());
+        return false;
+    }
+
+    setStatus(QStringLiteral("Cena exportada: %1").arg(destinationPath));
+    return true;
+}
+
+bool StudioController::importScene()
+{
+    const QString sourcePath = QFileDialog::getOpenFileName(
+        nullptr, QStringLiteral("Importar cena"),
+        QDir::homePath(),
+        QStringLiteral("Arquivos de cena (*.json)"));
+    if (sourcePath.isEmpty())
+        return false;
+
+    const QFileInfo sourceInfo(sourcePath);
+    if (sourceInfo.size() > 8 * 1024 * 1024) {
+        reportError(QStringLiteral("Arquivo de cena muito grande"),
+                    QStringLiteral("O limite para importar uma cena é de 8 MB."));
+        return false;
+    }
+
+    QFile source(sourcePath);
+    if (!source.open(QIODevice::ReadOnly)) {
+        reportError(QStringLiteral("Falha ao abrir arquivo de cena"), source.errorString());
+        return false;
+    }
+    const QByteArray contents = source.readAll();
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(contents, &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+        reportError(QStringLiteral("Arquivo de cena inválido"), parseError.errorString());
+        return false;
+    }
+
+    QString validationError;
+    if (!validateSceneObject(document.object(), &validationError)) {
+        reportError(QStringLiteral("Cena incompatível"), validationError);
+        return false;
+    }
+
+    const QString importedName = sourceInfo.completeBaseName();
+    if (!isValidSceneName(importedName)) {
+        reportError(QStringLiteral("Nome de arquivo inválido"),
+                    QStringLiteral("Renomeie o arquivo para usar apenas letras sem acento, números, espaços, hífen ou sublinhado (até 64 caracteres)."));
+        return false;
+    }
+
+    if (!QDir().mkpath(scenesDirectory())) {
+        reportError(QStringLiteral("Falha ao importar cena"),
+                    QStringLiteral("Não foi possível criar a pasta de cenas."));
+        return false;
+    }
+    const QString destinationPath = scenesDirectory() + "/" + importedName + ".json";
+    if (QFile::exists(destinationPath)) {
+        reportError(QStringLiteral("Cena já existe"),
+                    QStringLiteral("Já existe uma cena com o nome %1.").arg(importedName));
+        return false;
+    }
+
+    QSaveFile destination(destinationPath);
+    if (!destination.open(QIODevice::WriteOnly) ||
+        destination.write(contents) != contents.size() || !destination.commit()) {
+        reportError(QStringLiteral("Falha ao importar cena"), destination.errorString());
+        return false;
+    }
+    emit scenesChanged();
+    setStatus(QStringLiteral("Cena importada: %1").arg(importedName));
+    return true;
 }
 
 void StudioController::saveScene(const QString &name)
@@ -1107,464 +1954,6 @@ void StudioController::saveScene(const QString &name)
     setStatus("Cena salva: " + safeName);
 }
 
-void StudioController::applyScene(const QJsonObject &scene)
-{
-    setEffects(scene["reverb"].toBool(true), scene["chorus"].toBool(true));
-    setMasterVolume(scene["masterVolume"].toDouble(m_masterVolume));
-
-    const QJsonArray volumes = scene["volumes"].toArray();
-    const QJsonArray pans = scene["pans"].toArray();
-    const QJsonArray mutes = scene["mutes"].toArray();
-    const QJsonArray solos = scene["solos"].toArray();
-    const QJsonArray programs = scene["programs"].toArray();
-    const QJsonArray savedLayers = scene["channelLayers"].toArray();
-
-    // Limpa camadas existentes e recompõe a partir da cena.
-    if (m_synth) {
-        for (int i = 0; i < 16; ++i) {
-            for (const auto &layer : m_channelLayers[i])
-                fluid_synth_all_sounds_off(m_synth, layer.synthChannel);
-            m_channelLayers[i].clear();
-            m_channelPresetNames[i].clear();
-            m_channelSoundFontNames[i].clear();
-        }
-
-        for (int i = 0; i < 16 && i < savedLayers.size(); ++i) {
-            const QJsonArray layers = savedLayers[i].toArray();
-            QStringList presetNames, fontNames;
-
-            for (const QJsonValue &value : layers) {
-                const QJsonObject item = value.toObject();
-                const QString fontName = item["soundFont"].toString();
-
-                // Localiza o SoundFont; se ausente, tenta recarregar pelo caminho salvo.
-                int fontIndex = m_soundFonts.indexOf(fontName);
-                if (fontIndex < 0) {
-                    const QString fontPath = item["soundFontPath"].toString();
-                    if (!fontPath.isEmpty() && QFile::exists(fontPath)) {
-                        loadSoundFont(fontPath);
-                        fontIndex = m_soundFonts.indexOf(fontName);
-                    }
-                }
-                if (fontIndex < 0 || fontIndex >= m_soundFontIds.size())
-                    continue;
-
-                const int synthChannel = allocateSynthChannel();
-                if (synthChannel < 0)
-                    break;
-
-                const int fontId = m_soundFontIds.at(fontIndex);
-                const int bank = item["bank"].toInt();
-                const int program = item["program"].toInt();
-                if (fluid_synth_program_select(m_synth, synthChannel, fontId, bank, program) != FLUID_OK)
-                    continue;
-
-                InstrumentLayer layer;
-                layer.synthChannel = synthChannel;
-                layer.soundFontId = fontId;
-                layer.bank = bank;
-                layer.program = program;
-                layer.lowKey = std::clamp(item.value(QStringLiteral("lowKey")).toInt(0), 0, 127);
-                layer.highKey = std::clamp(item.value(QStringLiteral("highKey")).toInt(127), 0, 127);
-                if (layer.lowKey > layer.highKey)
-                    continue;
-                layer.soundFontName = fontName;
-
-                fluid_sfont_t *sf = fluid_synth_get_sfont_by_id(m_synth, fontId);
-                if (sf) {
-                    fluid_preset_t *pr = fluid_sfont_get_preset(sf, bank, program);
-                    if (pr)
-                        layer.presetName = QString::fromUtf8(fluid_preset_get_name(pr));
-                }
-                if (layer.presetName.isEmpty())
-                    layer.presetName = QString("Programa %1").arg(program);
-
-                m_channelLayers[i].append(layer);
-                presetNames.append(layer.presetName);
-                if (!fontNames.contains(fontName))
-                    fontNames.append(fontName);
-            }
-            m_channelPresetNames[i] = presetNames.join(" + ");
-            m_channelSoundFontNames[i] = fontNames.join(" + ");
-        }
-    }
-
-    for (int i = 0; i < 16; ++i) {
-        if (i < volumes.size())
-            m_volumes[i] = std::clamp(volumes[i].toDouble(0.8), 0.0, 1.0);
-        if (i < pans.size())
-            m_pans[i] = std::clamp(pans[i].toDouble(0.5), 0.0, 1.0);
-        if (i < mutes.size())
-            m_mutes[i] = mutes[i].toBool();
-        if (i < solos.size())
-            m_solos[i] = solos[i].toBool();
-        if (i < programs.size())
-            m_programs[i] = programs[i].toInt();
-        // Scenes without effect-send fields (schemas 0 and 1) use GM defaults.
-        m_reverbSends[i] = 40.0 / 127.0;
-        m_chorusSends[i] = 0.0;
-        const QJsonArray savedReverbSends = scene.value(QStringLiteral("reverbSends")).toArray();
-        const QJsonArray savedChorusSends = scene.value(QStringLiteral("chorusSends")).toArray();
-        if (i < savedReverbSends.size())
-            m_reverbSends[i] = std::clamp(savedReverbSends[i].toDouble(40.0 / 127.0), 0.0, 1.0);
-        if (i < savedChorusSends.size())
-            m_chorusSends[i] = std::clamp(savedChorusSends[i].toDouble(0.0), 0.0, 1.0);
-    }
-
-    // Garante solo exclusivo (primeiro canal solo vence).
-    bool soloAlreadyAssigned = false;
-    for (int i = 0; i < 16; ++i) {
-        if (m_solos[i]) {
-            if (soloAlreadyAssigned)
-                m_solos[i] = false;
-            else
-                soloAlreadyAssigned = true;
-        }
-    }
-
-    for (int i = 0; i < 16; ++i) {
-        setChannelVolume(i, m_volumes[i]);
-        setChannelPan(i, m_pans[i]);
-        setChannelReverbSend(i, m_reverbSends[i]);
-        setChannelChorusSend(i, m_chorusSends[i]);
-    }
-
-    // Restaura SoundFont ativo para exibição na SoundFontsPage.
-    const QString savedActiveFont = scene["soundFont"].toString();
-    if (!savedActiveFont.isEmpty() && m_soundFonts.contains(savedActiveFont))
-        activateSoundFont(savedActiveFont);
-
-    scheduleChannelsChanged();
-}
-
-bool StudioController::loadScene(const QString &name)
-{
-    const QString safeName = name.trimmed();
-    if (!isValidSceneName(safeName)) {
-        reportError(QStringLiteral("Nome de cena inválido"),
-                    QStringLiteral("O nome informado não é válido."));
-        return false;
-    }
-
-    QFile file(scenesDirectory() + "/" + safeName + ".json");
-    if (!file.open(QIODevice::ReadOnly)) {
-        reportError(QStringLiteral("Cena não encontrada"), file.errorString());
-        return false;
-    }
-
-    QJsonParseError error;
-    const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &error);
-    if (error.error != QJsonParseError::NoError || !document.isObject()) {
-        reportError(QStringLiteral("Cena inválida"), error.errorString());
-        return false;
-    }
-
-    const QJsonObject scene = document.object();
-    const QJsonValue versionValue = scene.value(QStringLiteral("version"));
-    // Schema 0: cenas antigas sem version; schema 1: mixer e camadas; schema 2: key zones e sends.
-    const int schemaVersion = versionValue.isUndefined() ? 0 : versionValue.toInt(-1);
-    auto numericArrayIsValid = [&scene](const QString &key, double minimum, double maximum,
-                                         bool requireInteger = false) {
-        const QJsonValue value = scene.value(key);
-        if (value.isUndefined())
-            return true;
-        if (!value.isArray() || value.toArray().size() > 16)
-            return false;
-        for (const QJsonValue &entry : value.toArray()) {
-            if (!entry.isDouble())
-                return false;
-            const double number = entry.toDouble();
-            if (number < minimum || number > maximum ||
-                (requireInteger && std::floor(number) != number))
-                return false;
-        }
-        return true;
-    };
-    auto booleanArrayIsValid = [&scene](const QString &key) {
-        const QJsonValue value = scene.value(key);
-        if (value.isUndefined())
-            return true;
-        if (!value.isArray() || value.toArray().size() > 16)
-            return false;
-        for (const QJsonValue &entry : value.toArray())
-            if (!entry.isBool())
-                return false;
-        return true;
-    };
-    const QJsonValue savedMasterVolume = scene.value(QStringLiteral("masterVolume"));
-    const QJsonValue savedReverb = scene.value(QStringLiteral("reverb"));
-    const QJsonValue savedChorus = scene.value(QStringLiteral("chorus"));
-    const QJsonValue savedActiveSoundFont = scene.value(QStringLiteral("soundFont"));
-    const bool metadataValid =
-        (savedMasterVolume.isUndefined() ||
-         (savedMasterVolume.isDouble() && savedMasterVolume.toDouble() >= 0.0 &&
-          savedMasterVolume.toDouble() <= 1.0)) &&
-        (savedReverb.isUndefined() || savedReverb.isBool()) &&
-        (savedChorus.isUndefined() || savedChorus.isBool()) &&
-        (savedActiveSoundFont.isUndefined() || savedActiveSoundFont.isString());
-    const bool arraysValid =
-        numericArrayIsValid(QStringLiteral("volumes"), 0.0, 1.0) &&
-        numericArrayIsValid(QStringLiteral("pans"), 0.0, 1.0) &&
-        booleanArrayIsValid(QStringLiteral("mutes")) &&
-        booleanArrayIsValid(QStringLiteral("solos")) &&
-        numericArrayIsValid(QStringLiteral("programs"), 0.0, 127.0, true) &&
-        numericArrayIsValid(QStringLiteral("reverbSends"), 0.0, 1.0) &&
-        numericArrayIsValid(QStringLiteral("chorusSends"), 0.0, 1.0) &&
-        (scene.value(QStringLiteral("channelLayers")).isUndefined() ||
-         (scene.value(QStringLiteral("channelLayers")).isArray() &&
-          scene.value(QStringLiteral("channelLayers")).toArray().size() <= 16));
-
-    bool layersValid = true;
-    int totalLayerCount = 0;
-    const QJsonArray layerChannels = scene.value(QStringLiteral("channelLayers")).toArray();
-    for (const QJsonValue &channelValue : layerChannels) {
-        if (!channelValue.isArray()) {
-            layersValid = false;
-            break;
-        }
-        const QJsonArray channelLayers = channelValue.toArray();
-        totalLayerCount += channelLayers.size();
-        if (channelLayers.size() > 240 || totalLayerCount > 240) {
-            layersValid = false;
-            break;
-        }
-        for (const QJsonValue &layerValue : channelLayers) {
-            if (!layerValue.isObject()) {
-                layersValid = false;
-                break;
-            }
-            const QJsonObject layer = layerValue.toObject();
-            const QJsonValue font = layer.value(QStringLiteral("soundFont"));
-            const QJsonValue bank = layer.value(QStringLiteral("bank"));
-            const QJsonValue program = layer.value(QStringLiteral("program"));
-            const QJsonValue path = layer.value(QStringLiteral("soundFontPath"));
-            const QJsonValue lowKey = layer.value(QStringLiteral("lowKey"));
-            const QJsonValue highKey = layer.value(QStringLiteral("highKey"));
-            const int low = lowKey.isUndefined() ? 0 : lowKey.toInt(-1);
-            const int high = highKey.isUndefined() ? 127 : highKey.toInt(-1);
-            const bool bankValid = bank.isUndefined() ||
-                (bank.isDouble() && bank.toDouble() >= 0.0 && bank.toDouble() <= 16383.0 &&
-                 std::floor(bank.toDouble()) == bank.toDouble());
-            const bool programValid = program.isUndefined() ||
-                (program.isDouble() && program.toDouble() >= 0.0 && program.toDouble() <= 127.0 &&
-                 std::floor(program.toDouble()) == program.toDouble());
-            if ((!font.isUndefined() && !font.isString()) ||
-                !bankValid || !programValid ||
-                (!path.isUndefined() && !path.isString()) ||
-                low < 0 || low > 127 || high < 0 || high > 127 || low > high) {
-                layersValid = false;
-                break;
-            }
-        }
-        if (!layersValid)
-            break;
-    }
-
-    if (schemaVersion < 0 || schemaVersion > 2 || !metadataValid || !arraysValid || !layersValid) {
-        reportError(QStringLiteral("Cena incompatível"),
-                    QStringLiteral("O arquivo contém uma versão ou estrutura de cena não suportada."));
-        return false;
-    }
-
-    if (!m_synth) {
-        startEngine();
-        if (!m_synth) {
-            reportError(QStringLiteral("Falha ao carregar cena"),
-                        QStringLiteral("Não foi possível iniciar o motor para restaurar os instrumentos."));
-            return false;
-        }
-    }
-
-    applyScene(scene);
-    qCInfo(lcStudioScenes) << "Cena carregada:" << safeName;
-    setStatus("Cena carregada: " + safeName);
-    return true;
-}
-
-bool StudioController::renameScene(const QString &oldName, const QString &newName)
-{
-    const QString safeOldName = oldName.trimmed();
-    const QString safeNewName = newName.trimmed();
-    if (!isValidSceneName(safeOldName) || !isValidSceneName(safeNewName)) {
-        reportError(QStringLiteral("Nome de cena inválido"),
-                    QStringLiteral("Use letras sem acento, números, espaços, hífen ou sublinhado (até 64 caracteres)."));
-        return false;
-    }
-    if (safeOldName == safeNewName)
-        return true;
-
-    const QString oldPath = scenesDirectory() + "/" + safeOldName + ".json";
-    const QString newPath = scenesDirectory() + "/" + safeNewName + ".json";
-    if (!QFile::exists(oldPath)) {
-        reportError(QStringLiteral("Cena não encontrada"), safeOldName);
-        return false;
-    }
-    if (QFile::exists(newPath)) {
-        reportError(QStringLiteral("Cena já existe"),
-                    QStringLiteral("Já existe uma cena com o nome %1.").arg(safeNewName));
-        return false;
-    }
-    if (!QFile::rename(oldPath, newPath)) {
-        reportError(QStringLiteral("Falha ao renomear cena"),
-                    QStringLiteral("Não foi possível renomear a cena selecionada."));
-        return false;
-    }
-
-    emit scenesChanged();
-    setStatus(QStringLiteral("Cena renomeada: %1").arg(safeNewName));
-    return true;
-}
-
-bool StudioController::duplicateScene(const QString &sourceName, const QString &newName)
-{
-    const QString safeSourceName = sourceName.trimmed();
-    const QString safeNewName = newName.trimmed();
-    if (!isValidSceneName(safeSourceName) || !isValidSceneName(safeNewName)) {
-        reportError(QStringLiteral("Nome de cena inválido"),
-                    QStringLiteral("Use letras sem acento, números, espaços, hífen ou sublinhado (até 64 caracteres)."));
-        return false;
-    }
-
-    QFile source(scenesDirectory() + "/" + safeSourceName + ".json");
-    if (!source.open(QIODevice::ReadOnly)) {
-        reportError(QStringLiteral("Cena não encontrada"), source.errorString());
-        return false;
-    }
-    const QByteArray contents = source.readAll();
-    QJsonParseError parseError;
-    const QJsonDocument document = QJsonDocument::fromJson(contents, &parseError);
-    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
-        reportError(QStringLiteral("Cena inválida"), parseError.errorString());
-        return false;
-    }
-
-    const QString destinationPath = scenesDirectory() + "/" + safeNewName + ".json";
-    if (QFile::exists(destinationPath)) {
-        reportError(QStringLiteral("Cena já existe"),
-                    QStringLiteral("Já existe uma cena com o nome %1.").arg(safeNewName));
-        return false;
-    }
-
-    QSaveFile destination(destinationPath);
-    if (!destination.open(QIODevice::WriteOnly)) {
-        reportError(QStringLiteral("Falha ao duplicar cena"), destination.errorString());
-        return false;
-    }
-    if (destination.write(contents) != contents.size() || !destination.commit()) {
-        reportError(QStringLiteral("Falha ao duplicar cena"), destination.errorString());
-        return false;
-    }
-
-    emit scenesChanged();
-    setStatus(QStringLiteral("Cena duplicada: %1").arg(safeNewName));
-    return true;
-}
-
-bool StudioController::exportScene(const QString &name)
-{
-    const QString safeName = name.trimmed();
-    if (!isValidSceneName(safeName)) {
-        reportError(QStringLiteral("Nome de cena inválido"), safeName);
-        return false;
-    }
-
-    QFile source(scenesDirectory() + "/" + safeName + ".json");
-    if (!source.open(QIODevice::ReadOnly)) {
-        reportError(QStringLiteral("Cena não encontrada"), source.errorString());
-        return false;
-    }
-    const QByteArray contents = source.readAll();
-
-    QString destinationPath = QFileDialog::getSaveFileName(
-        nullptr, QStringLiteral("Exportar cena"),
-        QDir::homePath() + "/" + safeName + ".json",
-        QStringLiteral("Arquivos de cena (*.json)"));
-    if (destinationPath.isEmpty())
-        return false;
-    if (QFileInfo(destinationPath).suffix().isEmpty())
-        destinationPath += QStringLiteral(".json");
-
-    QSaveFile destination(destinationPath);
-    if (!destination.open(QIODevice::WriteOnly) ||
-        destination.write(contents) != contents.size() ||
-        !destination.commit()) {
-        reportError(QStringLiteral("Falha ao exportar cena"), destination.errorString());
-        return false;
-    }
-
-    setStatus(QStringLiteral("Cena exportada: %1").arg(destinationPath));
-    return true;
-}
-
-bool StudioController::importScene()
-{
-    const QString sourcePath = QFileDialog::getOpenFileName(
-        nullptr, QStringLiteral("Importar cena"),
-        QDir::homePath(),
-        QStringLiteral("Arquivos de cena (*.json)"));
-    if (sourcePath.isEmpty())
-        return false;
-
-    const QFileInfo sourceInfo(sourcePath);
-    if (sourceInfo.size() > 8 * 1024 * 1024) {
-        reportError(QStringLiteral("Arquivo de cena muito grande"),
-                    QStringLiteral("O limite para importar uma cena é de 8 MB."));
-        return false;
-    }
-
-    QFile source(sourcePath);
-    if (!source.open(QIODevice::ReadOnly)) {
-        reportError(QStringLiteral("Falha ao abrir arquivo de cena"), source.errorString());
-        return false;
-    }
-    const QByteArray contents = source.readAll();
-    QJsonParseError parseError;
-    const QJsonDocument document = QJsonDocument::fromJson(contents, &parseError);
-    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
-        reportError(QStringLiteral("Arquivo de cena inválido"), parseError.errorString());
-        return false;
-    }
-
-    const QJsonValue versionValue = document.object().value(QStringLiteral("version"));
-    const int version = versionValue.isUndefined() ? 0 : versionValue.toInt(-1);
-    if (version < 0 || version > 2) {
-        reportError(QStringLiteral("Versão de cena não suportada"),
-                    QStringLiteral("Este arquivo foi criado por uma versão incompatível do aplicativo."));
-        return false;
-    }
-
-    const QString importedName = sourceInfo.completeBaseName();
-    if (!isValidSceneName(importedName)) {
-        reportError(QStringLiteral("Nome de arquivo inválido"),
-                    QStringLiteral("Renomeie o arquivo para usar apenas letras sem acento, números, espaços, hífen ou sublinhado (até 64 caracteres)."));
-        return false;
-    }
-
-    if (!QDir().mkpath(scenesDirectory())) {
-        reportError(QStringLiteral("Falha ao importar cena"),
-                    QStringLiteral("Não foi possível criar a pasta de cenas."));
-        return false;
-    }
-    const QString destinationPath = scenesDirectory() + "/" + importedName + ".json";
-    if (QFile::exists(destinationPath)) {
-        reportError(QStringLiteral("Cena já existe"),
-                    QStringLiteral("Já existe uma cena com o nome %1.").arg(importedName));
-        return false;
-    }
-
-    QSaveFile destination(destinationPath);
-    if (!destination.open(QIODevice::WriteOnly) ||
-        destination.write(contents) != contents.size() ||
-        !destination.commit()) {
-        reportError(QStringLiteral("Falha ao importar cena"), destination.errorString());
-        return false;
-    }
-
-    emit scenesChanged();
-    setStatus(QStringLiteral("Cena importada: %1").arg(importedName));
-    return true;
-}
-
 void StudioController::deleteScene(const QString &name)
 {
     const QString safeName = name.trimmed();
@@ -1580,7 +1969,6 @@ void StudioController::deleteScene(const QString &name)
                     QStringLiteral("Não foi possível excluir a cena selecionada."));
         return;
     }
-
     emit scenesChanged();
     setStatus("Cena removida: " + safeName);
 }

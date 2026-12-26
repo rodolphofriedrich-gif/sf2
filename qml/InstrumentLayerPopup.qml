@@ -1,0 +1,225 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+Popup {
+    id: root
+    required property var studio
+    required property var theme
+    property int trackIndex: -1
+    property int layerIndex: -1
+    property var trackData: ({})
+    property string trackName: ""
+    readonly property var layerData: (trackData && layerIndex >= 0 && trackData.layers && layerIndex < trackData.layers.length) ? trackData.layers[layerIndex] : ({})
+
+    modal: true
+    focus: true
+    width: 420
+    padding: 15
+    anchors.centerIn: Overlay.overlay
+    closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+
+    background: Rectangle {
+        color: root.theme.surfaceRaised
+        radius: 11
+        border.color: root.theme.lineStrong
+    }
+
+    ColumnLayout {
+        width: parent.width
+        spacing: 9
+
+        RowLayout {
+            Layout.fillWidth: true
+            Label {
+                text: "INSTRUMENTO"
+                color: root.theme.sectionHeader
+                font.pixelSize: 10
+                font.bold: true
+            }
+            Item { Layout.fillWidth: true }
+            Label {
+                text: root.trackName
+                color: root.theme.accent
+                font.pixelSize: 9
+            }
+        }
+
+        Label {
+            text: root.layerData.preset || "Instrumento"
+            color: root.theme.textMain
+            font.pixelSize: 16
+            font.bold: true
+            elide: Text.ElideRight
+            Layout.fillWidth: true
+        }
+        Label {
+            text: (root.layerData.soundFont || "") + " · Banco " +
+                  (root.layerData.bank || 0) + " · Programa " + (root.layerData.program || 0)
+            color: root.theme.textMuted
+            font.pixelSize: 9
+            elide: Text.ElideMiddle
+            Layout.fillWidth: true
+        }
+
+        Rectangle { Layout.fillWidth: true; height: 1; color: root.theme.line }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Label { text: "Volume"; color: root.theme.textMuted; Layout.preferredWidth: 82 }
+            Slider {
+                id: layerVolume
+                Layout.fillWidth: true
+                from: 0
+                to: 1
+                value: root.layerData.volume === undefined ? 1 : root.layerData.volume
+                onMoved: root.studio.setLayerVolume(root.trackIndex, root.layerIndex, value)
+            }
+            Label {
+                text: Math.round(layerVolume.value * 100) + "%"
+                color: root.theme.textMain
+                font.pixelSize: 10
+                Layout.preferredWidth: 38
+                horizontalAlignment: Text.AlignRight
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Label { text: "Pan"; color: root.theme.textMuted; Layout.preferredWidth: 82 }
+            Slider {
+                id: layerPan
+                Layout.fillWidth: true
+                from: 0
+                to: 1
+                value: root.layerData.pan === undefined ? 0.5 : root.layerData.pan
+                onMoved: root.studio.setLayerPan(root.trackIndex, root.layerIndex, value)
+            }
+            Label {
+                text: layerPan.value < 0.48 ? "L " + Math.round((0.5-layerPan.value)*200) :
+                      layerPan.value > 0.52 ? "R " + Math.round((layerPan.value-0.5)*200) : "C"
+                color: root.theme.textMain
+                font.pixelSize: 10
+                Layout.preferredWidth: 38
+                horizontalAlignment: Text.AlignRight
+            }
+        }
+
+        Rectangle { Layout.fillWidth: true; height: 1; color: root.theme.line }
+
+        Label { text: "ZONA DE TECLADO"; color: root.theme.sectionHeader; font.pixelSize: 9; font.bold: true }
+        RowLayout {
+            Layout.fillWidth: true
+            Label { text: "Nota inicial"; color: root.theme.textMuted; Layout.fillWidth: true }
+            SpinBox {
+                id: lowKey
+                from: 0
+                to: highKey.value
+                value: root.layerData.lowKey === undefined ? 0 : root.layerData.lowKey
+                onValueModified: root.studio.setLayerKeyRange(root.trackIndex, root.layerIndex,
+                                                               value, highKey.value)
+            }
+            Label { text: "Nota final"; color: root.theme.textMuted; Layout.fillWidth: true }
+            SpinBox {
+                id: highKey
+                from: lowKey.value
+                to: 127
+                value: root.layerData.highKey === undefined ? 127 : root.layerData.highKey
+                onValueModified: root.studio.setLayerKeyRange(root.trackIndex, root.layerIndex,
+                                                               lowKey.value, value)
+            }
+        }
+
+        Rectangle { Layout.fillWidth: true; height: 1; color: root.theme.line }
+
+        Label { text: "ENVIOS DE EFEITOS · TRIM DA FAIXA"; color: root.theme.sectionHeader; font.pixelSize: 9; font.bold: true }
+        RowLayout {
+            Layout.fillWidth: true
+            Label { text: "REV"; color: root.theme.textMuted; Layout.preferredWidth: 82 }
+            Slider {
+                id: reverbTrim
+                Layout.fillWidth: true
+                from: 0
+                to: 127
+                value: root.layerData.reverbSend === undefined ? 64 : root.layerData.reverbSend
+                onMoved: root.studio.setLayerReverbSend(root.trackIndex, root.layerIndex, Math.round(value))
+            }
+            Label {
+                text: Math.round(reverbTrim.value) + (Math.round(reverbTrim.value) === 64 ? " · neutro" : "")
+                color: root.theme.textMain
+                font.pixelSize: 9
+                Layout.preferredWidth: 65
+            }
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            Label { text: "CHO"; color: root.theme.textMuted; Layout.preferredWidth: 82 }
+            Slider {
+                id: chorusTrim
+                Layout.fillWidth: true
+                from: 0
+                to: 127
+                value: root.layerData.chorusSend === undefined ? 0 : root.layerData.chorusSend
+                onMoved: root.studio.setLayerChorusSend(root.trackIndex, root.layerIndex, Math.round(value))
+            }
+            Label {
+                text: "+" + Math.round(chorusTrim.value)
+                color: root.theme.textMain
+                font.pixelSize: 9
+                Layout.preferredWidth: 65
+            }
+        }
+        Label {
+            text: "REV efetivo = faixa + (trim − 64) · CHO efetivo = faixa + trim"
+            color: root.theme.textMuted
+            font.pixelSize: 8
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+            Button {
+                text: root.layerData.muted ? "Desmutar" : "Mute"
+                onClicked: root.studio.setLayerMute(root.trackIndex, root.layerIndex, !root.layerData.muted)
+                palette.buttonText: root.layerData.muted ? root.theme.textStrong : root.theme.textMain
+                background: Rectangle {
+                    radius: 6
+                    color: root.layerData.muted ? root.theme.dangerBg : root.theme.surface
+                    border.color: root.layerData.muted ? root.theme.danger : root.theme.line
+                }
+            }
+            Button {
+                text: root.layerData.solo ? "Solo ativo" : "Solo"
+                onClicked: root.studio.setLayerSolo(root.trackIndex, root.layerIndex, !root.layerData.solo)
+                palette.buttonText: root.layerData.solo ? root.theme.textStrong : root.theme.textMain
+                background: Rectangle {
+                    radius: 6
+                    color: root.layerData.solo ? root.theme.soloBg : root.theme.surface
+                    border.color: root.layerData.solo ? root.theme.accent : root.theme.line
+                }
+            }
+            Item { Layout.fillWidth: true }
+            Button {
+                text: "Testar nota"
+                onClicked: root.studio.testLayer(root.trackIndex, root.layerIndex)
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Button {
+                text: "Remover instrumento"
+                onClicked: {
+                    root.close()
+                    root.studio.removeLayer(root.trackIndex, root.layerIndex)
+                }
+                palette.buttonText: root.theme.dangerText
+                background: Rectangle { color: root.theme.dangerBg; radius: 6; border.color: root.theme.dangerBorder }
+            }
+            Item { Layout.fillWidth: true }
+            Button { text: "Fechar"; onClicked: root.close() }
+        }
+    }
+}

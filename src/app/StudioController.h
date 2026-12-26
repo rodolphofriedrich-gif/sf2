@@ -29,7 +29,7 @@ class StudioController final : public QObject
     Q_PROPERTY(bool reverbEnabled READ reverbEnabled NOTIFY effectsChanged)
     Q_PROPERTY(bool chorusEnabled READ chorusEnabled NOTIFY effectsChanged)
     Q_PROPERTY(double masterVolume READ masterVolume NOTIFY masterVolumeChanged)
-    Q_PROPERTY(QVariantList channels READ channels NOTIFY channelsChanged)
+    Q_PROPERTY(QVariantList tracks READ tracks NOTIFY tracksChanged)
 
 public:
     explicit StudioController(QObject *parent = nullptr);
@@ -45,7 +45,7 @@ public:
     bool reverbEnabled() const { return m_reverb; }
     bool chorusEnabled() const { return m_chorus; }
     double masterVolume() const { return m_masterVolume; }
-    QVariantList channels() const;
+    QVariantList tracks() const;
     QVariantList midiDevices() const { return m_midiDevices; }
     QVariantList recentMidiEvents() const { return m_recentMidiEvents; }
 
@@ -54,30 +54,52 @@ public:
     Q_INVOKABLE void refreshMidiDevices();
     Q_INVOKABLE void connectMidiDevice(const QString &deviceId);
     Q_INVOKABLE void disconnectMidiDevice(const QString &deviceId);
+    // -1 segue o canal enviado pelo controlador; 0..15 força um canal de destino.
     Q_INVOKABLE void setMidiDeviceChannel(const QString &deviceId, int channel);
+
     Q_INVOKABLE void chooseSoundFont();
     Q_INVOKABLE bool loadSoundFont(const QString &path);
     Q_INVOKABLE void activateSoundFont(const QString &name);
     Q_INVOKABLE QStringList presetsForSoundFont(const QString &name) const;
-    Q_INVOKABLE void selectPreset(int channel, int presetIndex);
-    Q_INVOKABLE void selectPreset(int channel, const QString &soundFontName, int presetIndex);
-    Q_INVOKABLE void removeChannelLayer(int channel, int layerIndex);
-    Q_INVOKABLE void setLayerKeyRange(int channel, int layerIndex, int lowKey, int highKey);
-    Q_INVOKABLE void noteOn(int channel, int key, int velocity);
-    Q_INVOKABLE void noteOff(int channel, int key);
-    Q_INVOKABLE void controlChange(int channel, int controller, int value);
-    Q_INVOKABLE void pitchBend(int channel, int value);
+    Q_INVOKABLE void selectPreset(int trackIndex, int presetIndex);
+    Q_INVOKABLE void selectPreset(int trackIndex, const QString &soundFontName, int presetIndex);
+
+    Q_INVOKABLE int addTrack();
+    Q_INVOKABLE void removeTrack(int trackIndex);
+    Q_INVOKABLE void duplicateTrack(int trackIndex);
+    Q_INVOKABLE void setTrackName(int trackIndex, const QString &name);
+    Q_INVOKABLE void setTrackMidiChannel(int trackIndex, int midiChannel);
+    Q_INVOKABLE void setTrackVolume(int trackIndex, double value);
+    Q_INVOKABLE void setTrackPan(int trackIndex, double value);
+    Q_INVOKABLE void setTrackMute(int trackIndex, bool muted);
+    Q_INVOKABLE void setTrackSolo(int trackIndex, bool solo);
+    Q_INVOKABLE void setTrackReverbSend(int trackIndex, int value);
+    Q_INVOKABLE void setTrackChorusSend(int trackIndex, int value);
+    Q_INVOKABLE void panicTrack(int trackIndex);
+    Q_INVOKABLE void resetMixer();
+
+    Q_INVOKABLE void removeLayer(int trackIndex, int layerIndex);
+    Q_INVOKABLE void setLayerVolume(int trackIndex, int layerIndex, double value);
+    Q_INVOKABLE void setLayerPan(int trackIndex, int layerIndex, double value);
+    Q_INVOKABLE void setLayerMute(int trackIndex, int layerIndex, bool muted);
+    Q_INVOKABLE void setLayerSolo(int trackIndex, int layerIndex, bool solo);
+    Q_INVOKABLE void setLayerKeyRange(int trackIndex, int layerIndex, int lowKey, int highKey);
+    // Reverb usa 64 como trim neutro; Chorus usa 0 como offset neutro.
+    Q_INVOKABLE void setLayerReverbSend(int trackIndex, int layerIndex, int value);
+    Q_INVOKABLE void setLayerChorusSend(int trackIndex, int layerIndex, int value);
+    Q_INVOKABLE void testLayer(int trackIndex, int layerIndex);
+
+    Q_INVOKABLE void noteOn(int midiChannel, int key, int velocity);
+    Q_INVOKABLE void noteOff(int midiChannel, int key);
+    Q_INVOKABLE void controlChange(int midiChannel, int controller, int value);
+    Q_INVOKABLE void pitchBend(int midiChannel, int value);
     Q_INVOKABLE void panic();
     Q_INVOKABLE void reportError(const QString &title, const QString &message);
     static bool isValidSceneName(const QString &name);
-    Q_INVOKABLE void setChannelVolume(int channel, double value);
-    Q_INVOKABLE void setChannelPan(int channel, double value);
-    Q_INVOKABLE void setChannelReverbSend(int channel, double value);
-    Q_INVOKABLE void setChannelChorusSend(int channel, double value);
+    static bool validateSceneObject(const QJsonObject &scene, QString *errorMessage = nullptr);
     Q_INVOKABLE void setMasterVolume(double value);
-    Q_INVOKABLE void setChannelMute(int channel, bool muted);
-    Q_INVOKABLE void setChannelSolo(int channel, bool solo);
     Q_INVOKABLE void setEffects(bool reverb, bool chorus);
+
     Q_INVOKABLE void saveScene(const QString &name);
     Q_INVOKABLE bool loadScene(const QString &name);
     Q_INVOKABLE bool renameScene(const QString &oldName, const QString &newName);
@@ -99,26 +121,58 @@ signals:
     void scenesChanged();
     void effectsChanged();
     void masterVolumeChanged();
-    void channelsChanged();
+    void tracksChanged();
 
 private:
-    bool openMidiInput();
-    void closeMidiInput();
-    void pollMidiInput();
-    int allocateSynthChannel() const;
-    void scheduleChannelsChanged();
-
     struct InstrumentLayer {
         int synthChannel = -1;
         int soundFontId = -1;
         int bank = 0;
         int program = 0;
+        double volume = 1.0;
+        double pan = 0.5;
+        bool muted = false;
+        bool solo = false;
         int lowKey = 0;
         int highKey = 127;
+        int reverbSend = 64; // 64 = posição neutra do trim da faixa
+        int chorusSend = 0;  // 0 = nenhum offset adicional
         QString soundFontName;
+        QString soundFontPath;
         QString presetName;
     };
 
+    struct Track {
+        int id = -1;
+        QString name;
+        int midiChannel = 0; // -1 = todos os canais MIDI
+        double volume = 0.8;
+        double pan = 0.5;
+        bool muted = false;
+        bool solo = false;
+        int reverbSend = 40;
+        int chorusSend = 0;
+        QVector<InstrumentLayer> layers;
+    };
+
+    static constexpr int InitialTrackCount = 8;
+    static constexpr int MaximumTrackCount = 16;
+    static constexpr int MaximumSynthLayers = 240;
+
+    bool openMidiInput();
+    void closeMidiInput();
+    void pollMidiInput();
+    int allocateSynthChannel() const;
+    void scheduleTracksChanged();
+    bool validTrackIndex(int trackIndex) const;
+    bool validLayerIndex(int trackIndex, int layerIndex) const;
+    QString uniqueTrackName(const QString &baseName, int ignoreTrackIndex = -1) const;
+    bool trackReceivesMidi(const Track &track, int midiChannel) const;
+    bool trackIsAudible(int trackIndex) const;
+    bool layerIsAudible(int trackIndex, int layerIndex) const;
+    void applyTrackMix(int trackIndex);
+    void applyAllTrackMix();
+    void silenceTrack(int trackIndex);
     void setStatus(const QString &message);
     void recordMidiEvent(int type, int channel, int data1, int data2);
     void refreshPresets();
@@ -132,7 +186,7 @@ private:
     snd_seq_t *m_alsaSeq = nullptr;
     int m_alsaPort = -1;
     QTimer *m_midiPollTimer = nullptr;
-    QTimer *m_channelsChangedTimer = nullptr;
+    QTimer *m_tracksChangedTimer = nullptr;
     QVariantList m_midiDevices;
     QVariantList m_recentMidiEvents;
     QHash<QString, int> m_midiChannelMap;
@@ -148,14 +202,7 @@ private:
     bool m_reverb = true;
     bool m_chorus = true;
     double m_masterVolume = 0.7;
-    double m_volumes[16];
-    double m_pans[16];
-    double m_reverbSends[16];
-    double m_chorusSends[16];
-    bool m_mutes[16];
-    bool m_solos[16];
-    int m_programs[16];
-    QString m_channelSoundFontNames[16];
-    QString m_channelPresetNames[16];
-    QVector<InstrumentLayer> m_channelLayers[16];
+    QVector<Track> m_tracks;
+    int m_nextTrackId = 0;
 };
+

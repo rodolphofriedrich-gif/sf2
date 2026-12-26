@@ -25,7 +25,7 @@ Item {
         }
 
         Label {
-            text: "Conecte cada controlador e direcione sua execução para um canal lógico do mixer."
+            text: "Cada faixa escolhe o canal MIDI que recebe. O controlador pode preservar o canal enviado ou forçar um canal de roteamento."
             color: appWindow.textMuted
             font.pixelSize: 12
             wrapMode: Text.WordWrap
@@ -110,14 +110,16 @@ Item {
                                 }
                             }
 
-                            Label { text: "CANAL"; color: appWindow.textMuted; font.pixelSize: 9 }
+                            Label { text: "ROTEAMENTO"; color: appWindow.textMuted; font.pixelSize: 8 }
 
                             ComboBox {
                                 Layout.preferredWidth: 118
-                                model: ["Canal 1","Canal 2","Canal 3","Canal 4","Canal 5","Canal 6","Canal 7","Canal 8",
-                                        "Canal 9","Canal 10","Canal 11","Canal 12","Canal 13","Canal 14","Canal 15","Canal 16"]
-                                currentIndex: modelData.channel
-                                onActivated: studio.setMidiDeviceChannel(modelData.id, currentIndex)
+                                model: ["Seguir canal MIDI", "Forçar MIDI 1","Forçar MIDI 2","Forçar MIDI 3","Forçar MIDI 4",
+                                        "Forçar MIDI 5","Forçar MIDI 6","Forçar MIDI 7","Forçar MIDI 8",
+                                        "Forçar MIDI 9","Forçar MIDI 10","Forçar MIDI 11","Forçar MIDI 12",
+                                        "Forçar MIDI 13","Forçar MIDI 14","Forçar MIDI 15","Forçar MIDI 16"]
+                                currentIndex: modelData.channel + 1
+                                onActivated: studio.setMidiDeviceChannel(modelData.id, currentIndex - 1)
                             }
 
                             Button {
@@ -176,7 +178,7 @@ Item {
 
                 Label {
                     Layout.fillWidth: true
-                    text: "Cada controlador conectado atua no canal selecionado. É possível conectar vários controladores e direcioná-los a canais diferentes. As camadas de instrumentos do canal continuam soando juntas."
+                    text: "Cada faixa pode ouvir MIDI 1–16 ou Todos. Dispositivos podem preservar o canal transmitido ou forçar um único canal. Mais de uma faixa pode ouvir o mesmo canal, com mixagem independente."
                     color: appWindow.textMuted
                     font.pixelSize: 10
                     wrapMode: Text.WordWrap

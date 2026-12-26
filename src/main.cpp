@@ -13,7 +13,7 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
     QCoreApplication::setApplicationName(QStringLiteral("FluidSynth Studio Linux"));
     QCoreApplication::setOrganizationName(QStringLiteral("SF Studio"));
-    QCoreApplication::setApplicationVersion(QStringLiteral("0.3.0"));
+    QCoreApplication::setApplicationVersion(QStringLiteral("0.4.0"));
 
     QCommandLineParser parser;
     parser.setApplicationDescription(QStringLiteral("Workstation SoundFont MIDI para Linux"));
