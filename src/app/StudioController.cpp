@@ -6,6 +6,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QDateTime>
+#include <QLoggingCategory>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QThread>
@@ -18,6 +19,10 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+
+Q_LOGGING_CATEGORY(lcStudioSynth, "fluidsynthstudio.synth")
+Q_LOGGING_CATEGORY(lcStudioMidi, "fluidsynthstudio.midi")
+Q_LOGGING_CATEGORY(lcStudioScenes, "fluidsynthstudio.scenes")
 
 namespace {
 constexpr int MidiNoteOff = 0x80;
@@ -166,6 +171,7 @@ bool StudioController::openMidiInput()
     const int openResult = snd_seq_open(&m_alsaSeq, "default",
                                         SND_SEQ_OPEN_INPUT, SND_SEQ_NONBLOCK);
     if (openResult < 0) {
+        qCWarning(lcStudioMidi) << "Não foi possível abrir ALSA Sequencer:" << snd_strerror(openResult);
         m_alsaSeq = nullptr;
         setStatus(QString("Entrada MIDI ALSA indisponível: %1")
                       .arg(QString::fromLocal8Bit(snd_strerror(openResult))));
@@ -197,6 +203,7 @@ bool StudioController::openMidiInput()
     }
     m_midiPollTimer->start();
     refreshMidiDevices();
+    qCInfo(lcStudioMidi) << "Entrada ALSA Sequencer inicializada";
     return true;
 }
 
@@ -478,6 +485,7 @@ void StudioController::startEngine()
         setChannelChorusSend(channel, m_chorusSends[channel]);
     }
 
+    qCInfo(lcStudioSynth) << "Motor FluidSynth iniciado:" << fluid_version_str();
     setStatus(QString("Motor ativo · FluidSynth %1 · MIDI %2")
                   .arg(QString::fromLatin1(fluid_version_str()))
                   .arg(m_midiInputRunning ? "ALSA habilitado" : "indisponível"));
@@ -486,6 +494,7 @@ void StudioController::startEngine()
 
 void StudioController::stopEngine()
 {
+    qCInfo(lcStudioSynth) << "Encerrando motor FluidSynth";
     closeMidiInput();
     if (m_synth) {
         // Stoppe vozes nos 256 canais FluidSynth antes de destruir o driver de áudio.
@@ -584,6 +593,7 @@ bool StudioController::loadSoundFont(const QString &path)
 
     refreshPresets();
     emit soundFontsChanged();
+    qCInfo(lcStudioSynth) << "SoundFont carregado:" << canonicalPath;
     setStatus("SoundFont carregado: " + m_activeSoundFont);
     return true;
 }
@@ -1093,6 +1103,7 @@ void StudioController::saveScene(const QString &name)
     }
 
     emit scenesChanged();
+    qCInfo(lcStudioScenes) << "Cena salva:" << safeName;
     setStatus("Cena salva: " + safeName);
 }
 
@@ -1365,6 +1376,7 @@ bool StudioController::loadScene(const QString &name)
     }
 
     applyScene(scene);
+    qCInfo(lcStudioScenes) << "Cena carregada:" << safeName;
     setStatus("Cena carregada: " + safeName);
     return true;
 }
