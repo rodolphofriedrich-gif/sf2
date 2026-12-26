@@ -1218,10 +1218,3 @@ void StudioController::deleteScene(const QString &name)
     emit scenesChanged();
     setStatus("Cena removida: " + safeName);
 }
-
-
-{
-    QFile::remove(scenesDirectory() + "/" + QFileInfo(name).completeBaseName() + ".json");
-    emit scenesChanged();
-    setStatus("Cena removida: " + name);
-}
