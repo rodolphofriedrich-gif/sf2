@@ -213,6 +213,13 @@ Item {
                         currentIndex: Math.max(0, Math.min(appWindow.currentPresetTrack, studio.tracks.length - 1))
                         font.pixelSize: 12
                         onActivated: appWindow.currentPresetTrack = currentIndex
+                        palette.buttonText: appWindow.textMain
+                        background: Rectangle {
+                            color: appWindow.theme.surfaceDeep
+                            radius: 5
+                            border.color: presetTargetTrack.visualFocus ? appWindow.accent : appWindow.line
+                            border.width: presetTargetTrack.visualFocus ? 2 : 1
+                        }
                     }
 
                     TextField {
