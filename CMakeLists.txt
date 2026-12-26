@@ -90,4 +90,6 @@ set(CPACK_PACKAGE_CONTACT "https://github.com/rodolphofriedrich-gif/sf2")
 set(CPACK_GENERATOR "DEB")
 set(CPACK_DEBIAN_PACKAGE_MAINTAINER "FluidSynth Studio Linux")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+set(CPACK_DEBIAN_PACKAGE_DEPENDS
+    "qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtqml-workerscript, qml6-module-qtquick-templates, qml6-module-qtquick-window, qt6-qpa-plugins")
 include(CPack)
