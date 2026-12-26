@@ -29,8 +29,19 @@ Item {
                 }
                 RowLayout {
                     Layout.fillWidth: true
-                    Label { text: "Idioma"; color: appWindow.textMain; Layout.fillWidth: true }
+                    Label { text: "Idioma da interface"; color: appWindow.textMain; Layout.fillWidth: true }
                     Label { text: "Português (Brasil)"; color: appWindow.textMuted }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: "Versão"; color: appWindow.textMain; Layout.fillWidth: true }
+                    Label { text: "0.3.0"; color: appWindow.textMuted; font.family: appWindow.theme.technicalFont }
+                }
+                Button {
+                    text: "Sobre o FluidSynth Studio Linux"
+                    onClicked: appWindow.openAboutDialog()
+                    palette.buttonText: appWindow.textMain
+                    background: Rectangle { color: appWindow.theme.surfaceRaised; radius: 6; border.color: appWindow.line }
                 }
             }
         }
@@ -53,7 +64,7 @@ Item {
         Item { Layout.fillHeight: true }
 
         Label {
-            text: "As preferências serão persistidas localmente quando a camada de configurações estiver implementada."
+            text: "Preferências avançadas e seleção de idioma ainda não estão disponíveis nesta versão."
             color: appWindow.accent
             font.pixelSize: 10
             wrapMode: Text.WordWrap
