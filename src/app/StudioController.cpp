@@ -1,5 +1,6 @@
 #include "StudioController.h"
 
+#include <QApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
@@ -13,13 +14,14 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
-#include <cerrno>
 
 namespace {
 constexpr int MidiNoteOff = 0x80;
 constexpr int MidiNoteOn = 0x90;
 constexpr int MidiControlChange = 0xB0;
 constexpr int MidiPitchBend = 0xE0;
+// Intervalo de coalescência para atualizações do mixer (≈60 Hz).
+constexpr int ChannelsChangedIntervalMs = 16;
 }
 
 StudioController::StudioController(QObject *parent)
@@ -35,6 +37,12 @@ StudioController::StudioController(QObject *parent)
                 default: break; // Program Change não substitui as camadas escolhidas no mixer.
                 }
             }, Qt::QueuedConnection);
+
+    m_channelsChangedTimer = new QTimer(this);
+    m_channelsChangedTimer->setSingleShot(true);
+    m_channelsChangedTimer->setInterval(ChannelsChangedIntervalMs);
+    connect(m_channelsChangedTimer, &QTimer::timeout,
+            this, [this]() { emit channelsChanged(); });
 
     for (int i = 0; i < 16; ++i) {
         m_volumes[i] = 0.8;
@@ -53,6 +61,12 @@ StudioController::StudioController(QObject *parent)
 StudioController::~StudioController()
 {
     stopEngine();
+}
+
+void StudioController::scheduleChannelsChanged()
+{
+    if (m_channelsChangedTimer && !m_channelsChangedTimer->isActive())
+        m_channelsChangedTimer->start();
 }
 
 QVariantList StudioController::channels() const
@@ -84,13 +98,15 @@ QVariantList StudioController::channels() const
 
 int StudioController::allocateSynthChannel() const
 {
-    if (!m_synth) return -1;
+    if (!m_synth)
+        return -1;
     for (int candidate = 16; candidate < 256; ++candidate) {
         bool used = false;
         for (int logical = 0; logical < 16 && !used; ++logical)
             for (const auto &layer : m_channelLayers[logical])
                 if (layer.synthChannel == candidate) { used = true; break; }
-        if (!used) return candidate;
+        if (!used)
+            return candidate;
     }
     return -1;
 }
@@ -99,7 +115,6 @@ void StudioController::setStatus(const QString &message)
 {
     if (m_status == message)
         return;
-
     m_status = message;
     emit statusChanged();
 }
@@ -411,7 +426,7 @@ void StudioController::stopEngine()
         m_channelSoundFontNames[channel].clear();
         m_channelPresetNames[channel].clear();
     }
-    emit channelsChanged();
+    scheduleChannelsChanged();
 
     emit soundFontsChanged();
     emit presetsChanged();
@@ -421,8 +436,9 @@ void StudioController::stopEngine()
 
 void StudioController::chooseSoundFont()
 {
+    QWidget *parentWindow = QApplication::activeWindow();
     const QString path = QFileDialog::getOpenFileName(
-        nullptr,
+        parentWindow,
         "Selecionar SoundFont",
         QDir::homePath(),
         "SoundFonts (*.sf2 *.sf3);;Todos os arquivos (*)");
@@ -589,14 +605,16 @@ void StudioController::selectPreset(int channel, const QString &soundFontName, i
         QStringList fonts;
         for (const auto &item : m_channelLayers[channel]) {
             names.append(item.presetName);
-            if (!fonts.contains(item.soundFontName)) fonts.append(item.soundFontName);
+            if (!fonts.contains(item.soundFontName))
+                fonts.append(item.soundFontName);
         }
         m_channelSoundFontNames[channel] = fonts.join(" + ");
         m_channelPresetNames[channel] = names.join(" + ");
         setChannelVolume(channel, m_volumes[channel]);
         setChannelPan(channel, m_pans[channel]);
-        emit channelsChanged();
-        setStatus(QString("%1 camada(s) atribuída(s) ao canal MIDI %2").arg(m_channelLayers[channel].size()).arg(channel + 1));
+        scheduleChannelsChanged();
+        setStatus(QString("%1 camada(s) atribuída(s) ao canal MIDI %2")
+                      .arg(m_channelLayers[channel].size()).arg(channel + 1));
         return;
     }
 
@@ -609,13 +627,12 @@ void StudioController::setChannelVolume(int channel, double value)
         return;
 
     m_volumes[channel] = std::clamp(value, 0.0, 1.0);
-    emit channelsChanged();
+    scheduleChannelsChanged();
     if (!m_synth)
         return;
 
     const bool anySolo = std::any_of(
-        std::begin(m_solos),
-        std::end(m_solos),
+        std::begin(m_solos), std::end(m_solos),
         [](bool solo) { return solo; });
 
     const double effectiveGain =
@@ -646,13 +663,14 @@ void StudioController::setChannelPan(int channel, double value)
         return;
 
     m_pans[channel] = std::clamp(value, 0.0, 1.0);
-    emit channelsChanged();
+    scheduleChannelsChanged();
     if (m_synth) {
+        const int midiPan = static_cast<int>(std::lround(m_pans[channel] * 127.0));
         if (m_channelLayers[channel].isEmpty())
-            fluid_synth_cc(m_synth, channel, 10, static_cast<int>(std::lround(m_pans[channel] * 127.0)));
+            fluid_synth_cc(m_synth, channel, 10, midiPan);
         else
             for (const auto &layer : m_channelLayers[channel])
-                fluid_synth_cc(m_synth, layer.synthChannel, 10, static_cast<int>(std::lround(m_pans[channel] * 127.0)));
+                fluid_synth_cc(m_synth, layer.synthChannel, 10, midiPan);
     }
 }
 
@@ -679,41 +697,59 @@ void StudioController::setChannelSolo(int channel, bool solo)
     }
     for (int i = 0; i < 16; ++i)
         setChannelVolume(i, m_volumes[i]);
-    emit channelsChanged();
 }
 
 void StudioController::removeChannelLayer(int channel, int layerIndex)
 {
-    if (!m_synth || channel < 0 || channel > 15 || layerIndex < 0 || layerIndex >= m_channelLayers[channel].size()) return;
+    if (!m_synth || channel < 0 || channel > 15 ||
+        layerIndex < 0 || layerIndex >= m_channelLayers[channel].size())
+        return;
+
     const int synthChannel = m_channelLayers[channel].at(layerIndex).synthChannel;
     fluid_synth_all_sounds_off(m_synth, synthChannel);
     m_channelLayers[channel].removeAt(layerIndex);
+
     QStringList names, fonts;
     for (const auto &layer : m_channelLayers[channel]) {
         names.append(layer.presetName);
-        if (!fonts.contains(layer.soundFontName)) fonts.append(layer.soundFontName);
+        if (!fonts.contains(layer.soundFontName))
+            fonts.append(layer.soundFontName);
     }
     m_channelPresetNames[channel] = names.join(" + ");
     m_channelSoundFontNames[channel] = fonts.join(" + ");
     m_programs[channel] = m_channelLayers[channel].isEmpty() ? 0 : m_channelLayers[channel].last().program;
-    emit channelsChanged();
+
+    scheduleChannelsChanged();
     setStatus(QString("Camada removida do canal MIDI %1").arg(channel + 1));
 }
 
 void StudioController::noteOn(int channel, int key, int velocity)
 {
-    if (!m_synth || channel < 0 || channel > 15 || key < 0 || key > 127) return;
+    if (!m_synth || channel < 0 || channel > 15 || key < 0 || key > 127)
+        return;
+
     const int v = std::clamp(velocity, 0, 127);
     if (v == 0) { noteOff(channel, key); return; }
-    if (m_channelLayers[channel].isEmpty()) { fluid_synth_noteon(m_synth, channel, key, v); return; }
-    for (const auto &layer : m_channelLayers[channel]) fluid_synth_noteon(m_synth, layer.synthChannel, key, v);
+
+    if (m_channelLayers[channel].isEmpty()) {
+        fluid_synth_noteon(m_synth, channel, key, v);
+        return;
+    }
+    for (const auto &layer : m_channelLayers[channel])
+        fluid_synth_noteon(m_synth, layer.synthChannel, key, v);
 }
 
 void StudioController::noteOff(int channel, int key)
 {
-    if (!m_synth || channel < 0 || channel > 15 || key < 0 || key > 127) return;
-    if (m_channelLayers[channel].isEmpty()) { fluid_synth_noteoff(m_synth, channel, key); return; }
-    for (const auto &layer : m_channelLayers[channel]) fluid_synth_noteoff(m_synth, layer.synthChannel, key);
+    if (!m_synth || channel < 0 || channel > 15 || key < 0 || key > 127)
+        return;
+
+    if (m_channelLayers[channel].isEmpty()) {
+        fluid_synth_noteoff(m_synth, channel, key);
+        return;
+    }
+    for (const auto &layer : m_channelLayers[channel])
+        fluid_synth_noteoff(m_synth, layer.synthChannel, key);
 }
 
 void StudioController::controlChange(int channel, int controller, int value)
@@ -742,7 +778,9 @@ void StudioController::controlChange(int channel, int controller, int value)
 
 void StudioController::pitchBend(int channel, int value)
 {
-    if (!m_synth || channel < 0 || channel > 15 || value < 0 || value > 16383) return;
+    if (!m_synth || channel < 0 || channel > 15 || value < 0 || value > 16383)
+        return;
+
     if (m_channelLayers[channel].isEmpty()) {
         fluid_synth_pitch_bend(m_synth, channel, value);
         return;
@@ -807,6 +845,9 @@ QJsonObject StudioController::captureScene() const
             item["soundFont"] = layer.soundFontName;
             item["bank"] = layer.bank;
             item["program"] = layer.program;
+            const int fontIndex = m_soundFonts.indexOf(layer.soundFontName);
+            if (fontIndex >= 0 && fontIndex < m_soundFontPaths.size())
+                item["soundFontPath"] = m_soundFontPaths.at(fontIndex);
             layers.append(item);
         }
         channelLayers.append(layers);
@@ -860,6 +901,7 @@ void StudioController::applyScene(const QJsonObject &scene)
     const QJsonArray programs = scene["programs"].toArray();
     const QJsonArray savedLayers = scene["channelLayers"].toArray();
 
+    // Limpa camadas existentes e recompõe a partir da cena.
     if (m_synth) {
         for (int i = 0; i < 16; ++i) {
             for (const auto &layer : m_channelLayers[i])
@@ -868,38 +910,57 @@ void StudioController::applyScene(const QJsonObject &scene)
             m_channelPresetNames[i].clear();
             m_channelSoundFontNames[i].clear();
         }
+
         for (int i = 0; i < 16 && i < savedLayers.size(); ++i) {
             const QJsonArray layers = savedLayers[i].toArray();
             QStringList presetNames, fontNames;
+
             for (const QJsonValue &value : layers) {
                 const QJsonObject item = value.toObject();
                 const QString fontName = item["soundFont"].toString();
-                const int fontIndex = m_soundFonts.indexOf(fontName);
+
+                // Localiza o SoundFont; se ausente, tenta recarregar pelo caminho salvo.
+                int fontIndex = m_soundFonts.indexOf(fontName);
+                if (fontIndex < 0) {
+                    const QString fontPath = item["soundFontPath"].toString();
+                    if (!fontPath.isEmpty() && QFile::exists(fontPath)) {
+                        loadSoundFont(fontPath);
+                        fontIndex = m_soundFonts.indexOf(fontName);
+                    }
+                }
                 if (fontIndex < 0 || fontIndex >= m_soundFontIds.size())
                     continue;
+
                 const int synthChannel = allocateSynthChannel();
-                if (synthChannel < 16)
+                if (synthChannel < 0)
                     break;
+
                 const int fontId = m_soundFontIds.at(fontIndex);
                 const int bank = item["bank"].toInt();
                 const int program = item["program"].toInt();
                 if (fluid_synth_program_select(m_synth, synthChannel, fontId, bank, program) != FLUID_OK)
                     continue;
+
                 InstrumentLayer layer;
                 layer.synthChannel = synthChannel;
                 layer.soundFontId = fontId;
                 layer.bank = bank;
                 layer.program = program;
                 layer.soundFontName = fontName;
+
                 fluid_sfont_t *sf = fluid_synth_get_sfont_by_id(m_synth, fontId);
                 if (sf) {
                     fluid_preset_t *pr = fluid_sfont_get_preset(sf, bank, program);
-                    if (pr) layer.presetName = QString::fromUtf8(fluid_preset_get_name(pr));
+                    if (pr)
+                        layer.presetName = QString::fromUtf8(fluid_preset_get_name(pr));
                 }
-                if (layer.presetName.isEmpty()) layer.presetName = QString("Programa %1").arg(program);
+                if (layer.presetName.isEmpty())
+                    layer.presetName = QString("Programa %1").arg(program);
+
                 m_channelLayers[i].append(layer);
                 presetNames.append(layer.presetName);
-                if (!fontNames.contains(fontName)) fontNames.append(fontName);
+                if (!fontNames.contains(fontName))
+                    fontNames.append(fontName);
             }
             m_channelPresetNames[i] = presetNames.join(" + ");
             m_channelSoundFontNames[i] = fontNames.join(" + ");
@@ -919,18 +980,28 @@ void StudioController::applyScene(const QJsonObject &scene)
             m_programs[i] = programs[i].toInt();
     }
 
+    // Garante solo exclusivo (primeiro canal solo vence).
     bool soloAlreadyAssigned = false;
     for (int i = 0; i < 16; ++i) {
         if (m_solos[i]) {
-            if (soloAlreadyAssigned) m_solos[i] = false;
-            else soloAlreadyAssigned = true;
+            if (soloAlreadyAssigned)
+                m_solos[i] = false;
+            else
+                soloAlreadyAssigned = true;
         }
     }
+
     for (int i = 0; i < 16; ++i) {
         setChannelVolume(i, m_volumes[i]);
         setChannelPan(i, m_pans[i]);
     }
-    emit channelsChanged();
+
+    // Restaura SoundFont ativo para exibição na SoundFontsPage.
+    const QString savedActiveFont = scene["soundFont"].toString();
+    if (!savedActiveFont.isEmpty() && m_soundFonts.contains(savedActiveFont))
+        activateSoundFont(savedActiveFont);
+
+    scheduleChannelsChanged();
 }
 
 bool StudioController::loadScene(const QString &name)
@@ -960,4 +1031,3 @@ void StudioController::deleteScene(const QString &name)
     emit scenesChanged();
     setStatus("Cena removida: " + name);
 }
-
