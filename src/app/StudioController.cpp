@@ -402,7 +402,7 @@ void StudioController::startEngine()
 
     m_settings = new_fluid_settings();
     if (!m_settings) {
-        setStatus("Falha ao criar configurações FluidSynth");
+        reportError(QStringLiteral("Falha ao iniciar o motor"), QStringLiteral("Não foi possível criar as configurações do FluidSynth."));
         return;
     }
 
@@ -415,7 +415,7 @@ void StudioController::startEngine()
     if (!m_synth) {
         delete_fluid_settings(m_settings);
         m_settings = nullptr;
-        setStatus("Falha ao criar sintetizador");
+        reportError(QStringLiteral("Falha ao iniciar o motor"), QStringLiteral("Não foi possível criar a instância do sintetizador."));
         emit engineRunningChanged();
         return;
     }
@@ -426,7 +426,7 @@ void StudioController::startEngine()
         m_synth = nullptr;
         delete_fluid_settings(m_settings);
         m_settings = nullptr;
-        setStatus("Não foi possível abrir o backend de áudio padrão");
+        reportError(QStringLiteral("Falha ao iniciar o áudio"), QStringLiteral("Não foi possível abrir o backend de áudio padrão."));
         emit engineRunningChanged();
         return;
     }
@@ -523,7 +523,7 @@ bool StudioController::loadSoundFont(const QString &path)
 
     const QFileInfo fileInfo(path);
     if (!fileInfo.exists() || !fileInfo.isFile()) {
-        setStatus("Arquivo SoundFont não encontrado");
+        reportError(QStringLiteral("SoundFont não encontrado"), path);
         return false;
     }
 
@@ -536,7 +536,7 @@ bool StudioController::loadSoundFont(const QString &path)
 
     const int soundFontId = fluid_synth_sfload(m_synth, canonicalPath.toUtf8().constData(), 0);
     if (soundFontId < 0) {
-        setStatus("Não foi possível carregar o SoundFont");
+        reportError(QStringLiteral("Falha ao carregar SoundFont"), QStringLiteral("O FluidSynth não conseguiu carregar o arquivo selecionado."));
         return false;
     }
 
