@@ -22,7 +22,7 @@ Item {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     Label { text: "Tema visual"; color: appWindow.textMain; Layout.fillWidth: true }
-                                    Label { text: "Azul escuro • padrão de estúdio"; color: appWindow.textMuted }
+                                    Label { text: "Grafite • DAW"; color: appWindow.textMuted }
                                 }
                                 RowLayout {
                                     Layout.fillWidth: true
