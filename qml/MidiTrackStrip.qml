@@ -166,8 +166,9 @@ Frame {
                         id: layerDelegate
                         required property var modelData
                         required property int index
-                        width: Math.max(0, ListView.view.width - 4)
-                        height: 44
+                        width: Math.max(0, ListView.view.width -
+                            (root.trackData.layers.length > 1 ? 12 : 4))
+                        height: 40
 
                         MouseArea {
                             anchors.fill: parent
