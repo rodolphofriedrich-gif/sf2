@@ -157,15 +157,16 @@ Item {
                         clip: true
                         model: studio.presetsForSoundFont(appWindow.currentPresetSoundFont.length
                                                           ? appWindow.currentPresetSoundFont
-                                                          : studio.activeSoundFont).filter(function(preset) {
-                            return preset.toLowerCase().indexOf(presetSearch.text.toLowerCase()) !== -1
+                                                          : studio.activeSoundFont).map(function(preset, originalIndex) {
+                            return { name: preset, presetIndex: originalIndex }
+                        }).filter(function(preset) {
+                            return preset.name.toLowerCase().indexOf(presetSearch.text.toLowerCase()) !== -1
                         })
 
                         delegate: Button {
-                            required property string modelData
-                            required property int index
+                            required property var modelData
                             width: ListView.view.width
-                            text: modelData
+                            text: modelData.name
                             font.pixelSize: 10
                             contentItem: Text {
                                 text: parent.text
@@ -181,7 +182,7 @@ Item {
                                     appWindow.currentPresetSoundFont.length
                                         ? appWindow.currentPresetSoundFont
                                         : studio.activeSoundFont,
-                                    index
+                                    modelData.presetIndex
                                 )
                             }
                             palette.buttonText: appWindow.textMain
