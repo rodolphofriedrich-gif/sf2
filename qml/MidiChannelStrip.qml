@@ -33,6 +33,7 @@ Frame {
             resetValue: 50
             value: control.channelData.pan * 100
             onMoved: control.studio.setChannelPan(control.channelNumber - 1, value / 100.0)
+            onResetRequested: control.studio.setChannelPan(control.channelNumber - 1, resetValue / 100.0)
         }
         Button {
             Layout.fillWidth: true
@@ -92,7 +93,6 @@ Frame {
                 Layout.fillWidth: true
                 text: "S"
                 checkable: true
-                checked: control.channelData.solo
                 font.pixelSize: 10
                 onClicked: control.studio.setChannelSolo(control.channelNumber - 1, !control.channelData.solo)
                 palette.buttonText: checked ? "#ffffff" : control.theme.textMuted
