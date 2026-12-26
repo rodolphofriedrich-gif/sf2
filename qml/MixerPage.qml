@@ -53,8 +53,8 @@ Item {
                 delegate: MidiChannelStrip {
                     required property int index
                     channelNumber: index + appWindow.currentBank * 8 + 1
-                    channelData: studio.channels[channelNumber - 1]
-                    studio: studio
+                    channelData: root.studio.channels[channelNumber - 1]
+                    studio: root.studio
                     theme: appWindow.theme
                     onAssignInstrument: (channel, soundFont) => {
                         appWindow.currentPresetChannel = channel
