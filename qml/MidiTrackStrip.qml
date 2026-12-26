@@ -119,6 +119,7 @@ Frame {
         }
 
         Button {
+            visible: root.trackData.layers.length > 0
             Layout.fillWidth: true
             Layout.preferredHeight: 34
             text: "＋  Adicionar instrumento"
@@ -139,7 +140,7 @@ Frame {
         ListView {
             id: layerList
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(170, contentHeight)
+            Layout.preferredHeight: Math.min(125, contentHeight)
             Layout.minimumHeight: 0
             visible: root.trackData.layers.length > 0
             clip: true
