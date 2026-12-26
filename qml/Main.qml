@@ -57,589 +57,62 @@ ApplicationWindow {
                 anchors.fill: parent
                 currentIndex: window.currentPage
 
-                // 0 — Mixer MIDI
-                Item {
-                    ColumnLayout {
-                        anchors.fill: parent
-                        spacing: 10
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Label { text: "MIXER MIDI"; color: window.textMain; font.pixelSize: 19; font.bold: true }
-                            Label { text: "16 canais"; color: window.textMuted; font.pixelSize: 11 }
-                            Item { Layout.fillWidth: true }
-                            Button {
-                                text: "Canais 1–8"
-                                checkable: true
-                                checked: window.currentBank === 0
-                                onClicked: window.currentBank = 0
-                                palette.buttonText: checked ? "#ffffff" : window.textMuted
-                                background: Rectangle { radius: 7; color: parent.checked ? "#51442D" : window.panel; border.color: window.line }
-                            }
-                            Button {
-                                text: "Canais 9–16"
-                                checkable: true
-                                checked: window.currentBank === 1
-                                onClicked: window.currentBank = 1
-                                palette.buttonText: checked ? "#ffffff" : window.textMuted
-                                background: Rectangle { radius: 7; color: parent.checked ? "#51442D" : window.panel; border.color: window.line }
-                            }
-                        }
-                        Rectangle { Layout.fillWidth: true; height: 1; color: "#303438" }
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            spacing: 6
-                            Repeater {
-                                model: 8
-                                delegate: MidiChannelStrip {
-                                    required property int index
-                                    channelNumber: index + window.currentBank * 8 + 1
-                                    channelData: studio.channels[channelNumber - 1]
-                                    studio: studio
-                                    theme: window.theme
-                                    onAssignInstrument: (channel, soundFont) => {
-                                        window.currentPresetChannel = channel
-                                        window.currentPresetSoundFont = soundFont
-                                        presetDialog.open()
-                                    }
-                                }
-                            }
-                            Frame {
-                                Layout.preferredWidth: 82
-                                Layout.fillHeight: true
-                                padding: 5
-                                background: Rectangle { color: "#1B1D20"; radius: 9; border.color: "#D6A34A" }
-                                ColumnLayout {
-                                    anchors.fill: parent
-                                    Label { text: "MASTER"; color: "#F2E4C5"; font.pixelSize: 10; font.bold: true; Layout.alignment: Qt.AlignHCenter }
-                                    Item { Layout.fillHeight: true }
-                                    StudioFader {
-                                        id: masterFader
-                                        Layout.fillHeight: true
-                                        Layout.alignment: Qt.AlignHCenter
-                                        compact: true
-                                        value: studio.masterVolume * 127
-                                        onMoved: studio.setMasterVolume(value / 127.0)
-                                    }
-                                    Label { text: Math.round(masterFader.value); color: "#F2E4C5"; font.pixelSize: 10; Layout.alignment: Qt.AlignHCenter }
-                                    Label { text: "SAÍDA"; color: "#F2E4C5"; font.pixelSize: 8; Layout.alignment: Qt.AlignHCenter }
-                                }
-                            }
-                        }
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Label { text: "REVERB     CHORUS     DELAY"; color: window.textMuted; font.pixelSize: 10 }
-                            Item { Layout.fillWidth: true }
-                            Label { text: "Mute múltiplo • Solo exclusivo • Camadas por canal"; color: window.textMuted; font.pixelSize: 9 }
-                        }
-                    }
+                // 0 — MixerPage
+                MixerPage {
+                    appWindow: window
+                    studio: window.controller
+                    theme: window.theme
                 }
 
-                // 1 — SoundFonts
-                Item {
-                    ColumnLayout {
-                        anchors.fill: parent
-                        spacing: 12
-                        RowLayout {
-                            Label { text: "BIBLIOTECA SOUNDFONT"; color: window.textMain; font.pixelSize: 19; font.bold: true }
-                            Item { Layout.fillWidth: true }
-                            Button { text: "+  Adicionar SF2/SF3"; onClicked: studio.chooseSoundFont(); palette.buttonText: "#ffffff"; background: Rectangle { color: "#51442D"; radius: 7; border.color: "#C6A15B" } }
-                        }
-                        Label { text: "Gerencie arquivos, bancos e instrumentos disponíveis no estúdio."; color: window.textMuted; font.pixelSize: 12 }
-                        Rectangle { Layout.fillWidth: true; height: 1; color: "#303438" }
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            Frame {
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                background: Rectangle { color: window.panel; radius: 9; border.color: window.line }
-                                ColumnLayout {
-                                    anchors.fill: parent
-                                    Label { text: "SoundFonts instalados"; color: window.textMain; font.pixelSize: 14; font.bold: true }
-                                    TextField {
-                                        Layout.fillWidth: true
-                                        placeholderText: "Buscar SoundFont..."
-                                        color: window.textMain
-                                        placeholderTextColor: "#AAA79D"
-                                        background: Rectangle { color: "#0B1019"; radius: 6; border.color: window.line }
-                                    }
-                                    Label {
-                                        text: studio.soundFonts.length === 0
-                                              ? "Nenhum SoundFont carregado. Use Adicionar SF2/SF3 para carregar um arquivo."
-                                              : "Carregados nesta sessão"
-                                        color: window.textMuted
-                                        font.pixelSize: 10
-                                        Layout.fillWidth: true
-                                    }
-                                    ListView {
-                                        Layout.fillWidth: true
-                                        Layout.fillHeight: true
-                                        clip: true
-                                        model: studio.soundFonts
-                                        delegate: Rectangle {
-                                            required property string modelData
-                                            required property int index
-                                            width: ListView.view.width
-                                            height: 42
-                                            radius: 6
-                                            color: studio.activeSoundFont === modelData ? "#302C25" : "transparent"
-                                            border.color: studio.activeSoundFont === modelData ? "#D6A34A" : "transparent"
-                                            RowLayout {
-                                                anchors.fill: parent
-                                                anchors.leftMargin: 8
-                                                anchors.rightMargin: 8
-                                                Label {
-                                                    text: modelData
-                                                    color: window.textMain
-                                                    elide: Text.ElideMiddle
-                                                    Layout.fillWidth: true
-                                                }
-                                                Label {
-                                                    text: studio.activeSoundFont === modelData ? "ATIVO" : "ATIVAR"
-                                                    color: "#D6A34A"
-                                                    font.pixelSize: 9
-                                                }
-                                            }
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                onClicked: {
-                                                studio.activateSoundFont(modelData)
-                                                window.currentPresetSoundFont = modelData
-                                            }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            Frame {
-                                Layout.preferredWidth: 310
-                                Layout.fillHeight: true
-                                background: Rectangle { color: window.panel; radius: 9; border.color: window.line }
-                                ColumnLayout {
-                                    anchors.fill: parent
-                                    Label { text: "PRESETS"; color: window.textMain; font.pixelSize: 14; font.bold: true }
-                                    Label {
-                                        text: window.currentPresetSoundFont.length
-                                              ? window.currentPresetSoundFont
-                                              : (studio.activeSoundFont.length ? studio.activeSoundFont : "Nenhum SoundFont ativo")
-                                        color: window.textMuted
-                                        wrapMode: Text.WordWrap
-                                        Layout.fillWidth: true
-                                    }
-                                    ComboBox {
-                                        id: presetTargetChannel
-                                        Layout.fillWidth: true
-                                        model: ["Canal MIDI 1", "Canal MIDI 2", "Canal MIDI 3", "Canal MIDI 4",
-                                                "Canal MIDI 5", "Canal MIDI 6", "Canal MIDI 7", "Canal MIDI 8",
-                                                "Canal MIDI 9", "Canal MIDI 10", "Canal MIDI 11", "Canal MIDI 12",
-                                                "Canal MIDI 13", "Canal MIDI 14", "Canal MIDI 15", "Canal MIDI 16"]
-                                        currentIndex: window.currentPresetChannel
-                                        onActivated: window.currentPresetChannel = currentIndex
-                                    }
-                                    ListView {
-                                        Layout.fillWidth: true
-                                        Layout.fillHeight: true
-                                        clip: true
-                                        model: studio.presetsForSoundFont(window.currentPresetSoundFont.length
-                                                                          ? window.currentPresetSoundFont
-                                                                          : studio.activeSoundFont)
-                                        delegate: Button {
-                                            required property string modelData
-                                            required property int index
-                                            width: ListView.view.width
-                                            text: modelData
-                                            font.pixelSize: 10
-                                            contentItem: Text {
-                                                text: parent.text
-                                                font: parent.font
-                                                color: parent.palette.buttonText
-                                                horizontalAlignment: Text.AlignLeft
-                                                verticalAlignment: Text.AlignVCenter
-                                                elide: Text.ElideRight
-                                            }
-                                            onClicked: {
-                                                studio.selectPreset(window.currentPresetChannel,
-                                                                     window.currentPresetSoundFont.length
-                                                                         ? window.currentPresetSoundFont
-                                                                         : studio.activeSoundFont,
-                                                                     index)
-                                            }
-                                            palette.buttonText: window.textMain
-                                            background: Rectangle {
-                                                color: parent.down ? "#51442D" : window.panelRaised
-                                                radius: 5
-                                                border.color: window.line
-                                            }
-                                        }
-                                    }
-                                    Label {
-                                        text: "Canal de destino: " + (window.currentPresetChannel + 1)
-                                        color: "#D6A34A"
-                                        font.pixelSize: 10
-                                    }
-                                }
-                            }
-                        }
-                    }
+                // 1 — SoundFontsPage
+                SoundFontsPage {
+                    appWindow: window
+                    studio: window.controller
+                    theme: window.theme
                 }
 
-                // 2 — Efeitos
-                Item {
-                    ColumnLayout {
-                        anchors.fill: parent
-                        spacing: 12
-                        Label { text: "PROCESSAMENTO DE ÁUDIO"; color: window.textMain; font.pixelSize: 19; font.bold: true }
-                        Label { text: "Controles de efeitos com o mesmo padrão de potenciômetros do mixer."; color: window.textMuted; font.pixelSize: 12 }
-                        Rectangle { Layout.fillWidth: true; height: 1; color: "#303438" }
-                        GridLayout {
-                            Layout.fillWidth: true
-                            columns: 2
-                            rowSpacing: 12
-                            columnSpacing: 12
-                            Repeater {
-                                model: ["REVERB", "CHORUS", "DELAY", "COMPRESSOR"]
-                                delegate: Frame {
-                                    required property string modelData
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: 245
-                                    background: Rectangle { color: window.panel; radius: 9; border.color: window.line }
-                                    ColumnLayout {
-                                        anchors.fill: parent
-                                        RowLayout {
-                                            Label { text: modelData; color: window.textMain; font.pixelSize: 13; font.bold: true }
-                                            Item { Layout.fillWidth: true }
-                                            Switch {
-                                                checked: modelData === "REVERB" ? studio.reverbEnabled :
-                                                         modelData === "CHORUS" ? studio.chorusEnabled : false
-                                                enabled: modelData === "REVERB" || modelData === "CHORUS"
-                                                onToggled: {
-                                                    if (modelData === "REVERB")
-                                                        studio.setEffects(checked, studio.chorusEnabled)
-                                                    else if (modelData === "CHORUS")
-                                                        studio.setEffects(studio.reverbEnabled, checked)
-                                                }
-                                            }
-                                        }
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            Layout.fillHeight: true
-                                            spacing: 18
-                                            Repeater {
-                                                model: modelData === "REVERB" ? ["Room", "Damping", "Width", "Level"] :
-                                                       modelData === "CHORUS" ? ["Voices", "Level", "Speed", "Depth"] :
-                                                       modelData === "DELAY" ? ["Time", "Feedback", "Mix"] : ["Threshold", "Ratio", "Attack"]
-                                                delegate: StudioKnob {
-                                                    required property string modelData
-                                                    Layout.fillWidth: true
-                                                    Layout.fillHeight: true
-                                                    caption: modelData
-                                                    value: 50
-                                                    enabled: false
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        Label { text: "Os parâmetros serão habilitados após a integração com o FluidSynth."; color: "#D6A34A"; font.pixelSize: 10 }
-                    }
+                // 2 — EffectsPage
+                EffectsPage {
+                    appWindow: window
+                    studio: window.controller
+                    theme: window.theme
                 }
 
-                // 3 — Edição de timbre
-                Item {
-                    ColumnLayout {
-                        anchors.fill: parent
-                        spacing: 12
-                        RowLayout {
-                            Label { text: "EDIÇÃO DE TIMBRE"; color: window.textMain; font.pixelSize: 19; font.bold: true }
-                            Item { Layout.fillWidth: true }
-                            Label { text: "PAINEL DE SÍNTESE"; color: "#D6A34A"; font.pixelSize: 10 }
-                        }
-                        Label { text: "Painel inspirado em sintetizadores analógicos, com controles táteis e leitura clara."; color: window.textMuted; font.pixelSize: 12 }
-                        Rectangle { Layout.fillWidth: true; height: 1; color: "#303438" }
-                        GridLayout {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            columns: 4
-                            rowSpacing: 10
-                            columnSpacing: 10
-                            Repeater {
-                                model: [
-                                    {section:"OSCILLATOR", knobs:["Octave","Tune","Fine","Pulse"]},
-                                    {section:"FILTER", knobs:["Cutoff","Resonance","Key Track","Drive"]},
-                                    {section:"ENVELOPE", knobs:["Attack","Decay","Sustain","Release"]},
-                                    {section:"MODULATION", knobs:["Rate","Depth","Delay","Mix"]}
-                                ]
-                                delegate: Frame {
-                                    required property var modelData
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    background: Rectangle { color: window.panel; radius: 9; border.color: window.line }
-                                    ColumnLayout {
-                                        anchors.fill: parent
-                                        Label { text: modelData.section; color: "#D8C69F"; font.pixelSize: 11; font.bold: true }
-                                        GridLayout {
-                                            Layout.fillWidth: true
-                                            Layout.fillHeight: true
-                                            columns: 2
-                                            Repeater {
-                                                model: modelData.knobs
-                                                delegate: StudioKnob {
-                                                    required property string modelData
-                                                    Layout.fillWidth: true
-                                                    Layout.fillHeight: true
-                                                    caption: modelData
-                                                    value: 50
-                                                    enabled: false
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        Label { text: "A disponibilidade de cada parâmetro dependerá do instrumento e dos recursos reais do motor."; color: "#D6A34A"; font.pixelSize: 10 }
-                    }
+                // 3 — TimbrePage
+                TimbrePage {
+                    appWindow: window
+                    studio: window.controller
+                    theme: window.theme
                 }
 
-                // 4 — Cenas
-                Item {
-                    ColumnLayout {
-                        anchors.fill: parent
-                        spacing: 12
-                        RowLayout {
-                            Label { text: "CENAS"; color: window.textMain; font.pixelSize: 19; font.bold: true }
-                            Item { Layout.fillWidth: true }
-                            Button {
-                                text: "+ Nova cena"
-                                onClicked: sceneDialog.open()
-                                palette.buttonText: "#ffffff"
-                                background: Rectangle { color: "#51442D"; radius: 7; border.color: "#C6A15B" }
-                            }
-                        }
-                        Label { text: "Salve e recupere configurações completas do estúdio, seguindo o conceito de cenas do bs-16i."; color: window.textMuted; font.pixelSize: 12 }
-                        Rectangle { Layout.fillWidth: true; height: 1; color: "#303438" }
-                        GridLayout {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            columns: 3
-                            Repeater {
-                                model: window.sceneNames
-                                delegate: Frame {
-                                    required property string modelData
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: 190
-                                    background: Rectangle {
-                                        color: window.selectedScene === modelData ? "#302C25" : window.panel
-                                        radius: 9
-                                        border.color: window.selectedScene === modelData ? "#D6A34A" : window.line
-                                    }
-                                    ColumnLayout {
-                                        anchors.fill: parent
-                                        Label { text: "▣"; color: "#D6A34A"; font.pixelSize: 24 }
-                                        Label { text: modelData; color: window.textMain; font.pixelSize: 15; font.bold: true }
-                                        Label { text: "Cena salva • " + modelData; color: window.textMuted; font.pixelSize: 10 }
-                                        Item { Layout.fillHeight: true }
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            Button {
-                                                text: window.selectedScene === modelData ? "✓ Ativa" : "Carregar"
-                                                Layout.fillWidth: true
-                                                onClicked: {
-                                                    if (studio.loadScene(modelData))
-                                                        window.selectedScene = modelData
-                                                }
-                                                palette.buttonText: "#ffffff"
-                                                background: Rectangle { color: "#51442D"; radius: 6; border.color: "#C6A15B" }
-                                            }
-                                            Button {
-                                                text: "Excluir"
-                                                onClicked: {
-                                                    window.sceneToDelete = modelData
-                                                    deleteSceneDialog.open()
-                                                }
-                                                palette.buttonText: "#f2c4ce"
-                                                background: Rectangle { color: "#48263d"; radius: 6; border.color: "#8b3d54" }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        Label { text: "Persistência local: camadas, presets, volume, panorama, mute, solo, Reverb e Chorus. SoundFonts precisam estar carregados para restaurar as camadas."; color: "#D6A34A"; font.pixelSize: 10; wrapMode: Text.WordWrap }
-                    }
+                // 4 — ScenesPage
+                ScenesPage {
+                    appWindow: window
+                    studio: window.controller
+                    theme: window.theme
                 }
 
-                // 5 — Áudio e MIDI
-                Item {
-                    ColumnLayout {
-                        anchors.fill: parent
-                        spacing: 12
-                        RowLayout {
-                            Label { text: "ÁUDIO E MIDI"; color: window.textMain; font.pixelSize: 19; font.bold: true }
-                            Item { Layout.fillWidth: true }
-                            Button {
-                                text: "↻ Atualizar dispositivos"
-                                enabled: studio.engineRunning
-                                onClicked: studio.refreshMidiDevices()
-                                palette.buttonText: window.textMain
-                                background: Rectangle { color: window.panelRaised; radius: 7; border.color: window.line }
-                            }
-                        }
-                        Label { text: "Conecte cada controlador e direcione sua execução para um canal lógico do mixer."; color: window.textMuted; font.pixelSize: 12; wrapMode: Text.WordWrap }
-                        Rectangle { Layout.fillWidth: true; height: 1; color: "#303438" }
-                        Frame {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            background: Rectangle { color: window.panel; radius: 9; border.color: window.line }
-                            ColumnLayout {
-                                anchors.fill: parent
-                                spacing: 9
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Label { text: "CONTROLADORES MIDI DISPONÍVEIS"; color: "#D8C69F"; font.pixelSize: 11; font.bold: true }
-                                    Item { Layout.fillWidth: true }
-                                    Label {
-                                        text: studio.midiInputRunning ? "ALSA SEQUENCER ATIVO" : "MOTOR DESLIGADO"
-                                        color: studio.midiInputRunning ? window.success : "#D6A34A"
-                                        font.pixelSize: 9
-                                    }
-                                }
-                                Label {
-                                    Layout.fillWidth: true
-                                    visible: !studio.engineRunning
-                                    text: "Ligue o motor para listar, conectar e configurar os controladores MIDI."
-                                    color: window.textMuted
-                                    wrapMode: Text.WordWrap
-                                }
-                                Label {
-                                    Layout.fillWidth: true
-                                    visible: studio.engineRunning && studio.midiDevices.length === 0
-                                    text: "Nenhuma porta MIDI de entrada foi encontrada. Conecte o controlador e atualize a lista."
-                                    color: window.textMuted
-                                    wrapMode: Text.WordWrap
-                                }
-                                ListView {
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    clip: true
-                                    spacing: 7
-                                    model: studio.midiDevices
-                                    delegate: Frame {
-                                        required property var modelData
-                                        width: ListView.view.width
-                                        height: 76
-                                        padding: 8
-                                        background: Rectangle {
-                                            color: window.panelRaised
-                                            radius: 7
-                                            border.color: modelData.connected ? "#557A65" : window.line
-                                        }
-                                        RowLayout {
-                                            anchors.fill: parent
-                                            spacing: 10
-                                            ColumnLayout {
-                                                Layout.fillWidth: true
-                                                spacing: 3
-                                                Label {
-                                                    text: modelData.name
-                                                    color: window.textMain
-                                                    font.pixelSize: 11
-                                                    font.bold: true
-                                                    elide: Text.ElideRight
-                                                    Layout.fillWidth: true
-                                                }
-                                                Label {
-                                                    text: modelData.connected ? "Conectado" : "Desconectado"
-                                                    color: modelData.connected ? window.success : window.textMuted
-                                                    font.pixelSize: 9
-                                                }
-                                            }
-                                            Label { text: "CANAL"; color: window.textMuted; font.pixelSize: 9 }
-                                            ComboBox {
-                                                Layout.preferredWidth: 118
-                                                model: ["Canal 1","Canal 2","Canal 3","Canal 4","Canal 5","Canal 6","Canal 7","Canal 8",
-                                                        "Canal 9","Canal 10","Canal 11","Canal 12","Canal 13","Canal 14","Canal 15","Canal 16"]
-                                                currentIndex: modelData.channel
-                                                onActivated: studio.setMidiDeviceChannel(modelData.id, currentIndex)
-                                            }
-                                            Button {
-                                                text: modelData.connected ? "Desconectar" : "Conectar"
-                                                Layout.preferredWidth: 104
-                                                onClicked: modelData.connected
-                                                         ? studio.disconnectMidiDevice(modelData.id)
-                                                         : studio.connectMidiDevice(modelData.id)
-                                                palette.buttonText: "#ffffff"
-                                                background: Rectangle {
-                                                    color: modelData.connected ? "#40302F" : "#51442D"
-                                                    radius: 6
-                                                    border.color: modelData.connected ? "#87605A" : "#C6A15B"
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                                Label {
-                                    Layout.fillWidth: true
-                                    text: "Cada controlador conectado atua no canal selecionado. É possível conectar vários controladores e direcioná-los a canais diferentes. As camadas de instrumentos do canal continuam soando juntas."
-                                    color: window.textMuted
-                                    font.pixelSize: 10
-                                    wrapMode: Text.WordWrap
-                                }
-                            }
-                        }
-                    }
+                // 5 — AudioMidiPage
+                AudioMidiPage {
+                    appWindow: window
+                    studio: window.controller
+                    theme: window.theme
                 }
 
-                // 6 — Configurações
-                Item {
-                    ColumnLayout {
-                        anchors.fill: parent
-                        spacing: 12
-                        Label { text: "CONFIGURAÇÕES"; color: window.textMain; font.pixelSize: 19; font.bold: true }
-                        Label { text: "Preferências gerais e comportamento do FluidSynth Studio."; color: window.textMuted; font.pixelSize: 12 }
-                        Rectangle { Layout.fillWidth: true; height: 1; color: "#303438" }
-                        Frame {
-                            Layout.fillWidth: true
-                            background: Rectangle { color: window.panel; radius: 9; border.color: window.line }
-                            ColumnLayout {
-                                anchors.fill: parent
-                                Label { text: "INTERFACE"; color: "#D8C69F"; font.pixelSize: 11; font.bold: true }
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Label { text: "Tema visual"; color: window.textMain; Layout.fillWidth: true }
-                                    Label { text: "Azul escuro • padrão de estúdio"; color: window.textMuted }
-                                }
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Label { text: "Idioma"; color: window.textMain; Layout.fillWidth: true }
-                                    Label { text: "Português (Brasil)"; color: window.textMuted }
-                                }
-                            }
-                        }
-                        Frame {
-                            Layout.fillWidth: true
-                            background: Rectangle { color: window.panel; radius: 9; border.color: window.line }
-                            ColumnLayout {
-                                anchors.fill: parent
-                                Label { text: "MOTOR FLUIDSYNTH"; color: "#D8C69F"; font.pixelSize: 11; font.bold: true }
-                                Label {
-                                    text: "A integração utilizará a biblioteca instalada no sistema. O aplicativo manterá suas configurações isoladas e não substituirá o FluidSynth, Qsynth ou REAPER."
-                                    color: window.textMuted
-                                    wrapMode: Text.WordWrap
-                                    Layout.fillWidth: true
-                                }
-                            }
-                        }
-                        Item { Layout.fillHeight: true }
-                        Label { text: "As preferências serão persistidas localmente quando a camada de configurações estiver implementada."; color: "#D6A34A"; font.pixelSize: 10; wrapMode: Text.WordWrap }
-                    }
+                // 6 — SettingsPage
+                SettingsPage {
+                    appWindow: window
+                    studio: window.controller
+                    theme: window.theme
                 }
             }
         }
     }
+
+
+    function openPresetDialog() { presetDialog.open() }
+    function openNewSceneDialog() { sceneDialog.open() }
+    function openDeleteSceneDialog() { deleteSceneDialog.open() }
 
     Dialog {
         id: deleteSceneDialog
