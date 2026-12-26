@@ -2,7 +2,7 @@
 
 ## Estabilidade e UX — versão 0.3.0
 - [x] Escrita atômica de cenas com QSaveFile.
-- [x] Renomeação e duplicação segura de cenas.
+- [x] Renomeação, duplicação, importação e exportação segura de cenas.
 - [x] Validação de nomes de cena e proteção contra path traversal.
 - [x] Schema de cena versionado; compatibilidade com cenas legadas sem versão.
 - [x] Encerramento gracioso do motor e parada de notas antes de fechar o driver.
