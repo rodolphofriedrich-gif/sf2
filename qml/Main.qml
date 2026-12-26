@@ -100,20 +100,17 @@ ApplicationWindow {
         if (studio.soundFonts.length === 0)
             studio.chooseSoundFont()
 
-        if (studio.soundFonts.length === 0) {
-            studio.status = "Carregue um SoundFont antes de atribuir um instrumento"
-            return
+        if (studio.soundFonts.length > 0) {
+            var selected = window.currentPresetSoundFont
+            if (studio.soundFonts.indexOf(selected) < 0)
+                selected = studio.activeSoundFont
+            if (studio.soundFonts.indexOf(selected) < 0)
+                selected = studio.soundFonts[0]
+            window.currentPresetSoundFont = selected
         }
-
-        var selected = window.currentPresetSoundFont
-        if (studio.soundFonts.indexOf(selected) < 0)
-            selected = studio.activeSoundFont
-        if (studio.soundFonts.indexOf(selected) < 0)
-            selected = studio.soundFonts[0]
-
-        window.currentPresetSoundFont = selected
         // Aguarda a atualização do ComboBox e do modelo da lista antes de
-        // exibir o diálogo; evita abrir a lista com o SoundFont anterior.
+        // exibir o diálogo; se o usuário cancelar o seletor de arquivos,
+        // o diálogo ainda oferece o botão para carregar um SoundFont.
         Qt.callLater(function() { presetDialog.open() })
     }
 
