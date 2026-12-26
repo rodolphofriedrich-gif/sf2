@@ -30,7 +30,7 @@ Frame {
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 4
+        spacing: 3
 
         Rectangle {
             Layout.fillWidth: true
@@ -64,7 +64,7 @@ Frame {
                 id: nameEditor
                 visible: root.editingName
                 Layout.fillWidth: true
-                Layout.preferredHeight: 28
+                Layout.preferredHeight: 26
                 maximumLength: 32
                 font.pixelSize: 12
                 text: root.trackData.name
@@ -92,7 +92,7 @@ Frame {
         ComboBox {
             id: midiInput
             Layout.fillWidth: true
-            Layout.preferredHeight: 28
+            Layout.preferredHeight: 26
             font.pixelSize: 11
             model: ["Todos", "MIDI 1", "MIDI 2", "MIDI 3", "MIDI 4", "MIDI 5", "MIDI 6", "MIDI 7",
                     "MIDI 8", "MIDI 9", "MIDI 10", "MIDI 11", "MIDI 12", "MIDI 13", "MIDI 14",
@@ -103,7 +103,7 @@ Frame {
                 root.studio.setTrackMidiChannel(root.trackIndex, currentIndex - 1)
             }
             background: Rectangle {
-                implicitHeight: 28
+                implicitHeight: 26
                 color: root.theme.surfaceDeep
                 radius: 5
                 border.color: midiInput.visualFocus ? root.theme.accent : root.theme.line
@@ -115,8 +115,8 @@ Frame {
 
         StudioKnob {
             Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: 64
-            Layout.preferredHeight: 72
+            Layout.preferredWidth: 60
+            Layout.preferredHeight: 64
             caption: "PAN"
             suffix: ""
             resetValue: 50
@@ -129,8 +129,8 @@ Frame {
         Frame {
             id: instrumentPanel
             Layout.fillWidth: true
-            Layout.preferredHeight: 52
-            Layout.minimumHeight: 52
+            Layout.preferredHeight: 48
+            Layout.minimumHeight: 48
             padding: 3
             background: Rectangle {
                 color: root.theme.surfaceDeep
@@ -305,7 +305,7 @@ Frame {
                 Slider {
                     id: reverbSlider
                     Layout.fillWidth: true
-                    implicitHeight: 18
+                    implicitHeight: 16
                     from: 0
                     to: 127
                     value: root.trackData.reverbSend
@@ -356,6 +356,8 @@ Frame {
             spacing: 4
             Button {
                 Layout.fillWidth: true
+                Layout.preferredHeight: 27
+                Layout.maximumHeight: 27
                 Layout.minimumHeight: 27
                 text: root.trackData.muted ? "M ●" : "M"
                 font.pixelSize: 11
@@ -391,7 +393,7 @@ Frame {
             Button {
                 Layout.fillWidth: true
                 Layout.minimumHeight: 27
-                text: "PAN"
+                text: "PANIC"
                 font.pixelSize: 9
                 onClicked: { root.selected(); root.studio.panicTrack(root.trackIndex) }
                 palette.buttonText: root.theme.dangerText
@@ -420,8 +422,8 @@ Frame {
             StudioFader {
                 id: trackFader
                 Layout.alignment: Qt.AlignHCenter
-                Layout.preferredHeight: 128
-                Layout.maximumHeight: 128
+                Layout.preferredHeight: 120
+                Layout.maximumHeight: 120
                 compact: true
                 showDbScale: true
                 theme: root.theme
@@ -436,6 +438,8 @@ Frame {
             color: root.theme.textMain
             font.pixelSize: 12
             font.family: root.theme.technicalFont
+            Layout.preferredHeight: 15
+            Layout.maximumHeight: 15
             Layout.alignment: Qt.AlignHCenter
         }
     }
