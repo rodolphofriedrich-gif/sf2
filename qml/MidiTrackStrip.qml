@@ -103,7 +103,7 @@ Frame {
                 root.studio.setTrackMidiChannel(root.trackIndex, currentIndex - 1)
             }
             background: Rectangle {
-                implicitHeight: 32
+                implicitHeight: 28
                 color: root.theme.surfaceDeep
                 radius: 5
                 border.color: midiInput.visualFocus ? root.theme.accent : root.theme.line
@@ -330,7 +330,7 @@ Frame {
                 Slider {
                     id: chorusSlider
                     Layout.fillWidth: true
-                    implicitHeight: 22
+                    implicitHeight: 18
                     from: 0
                     to: 127
                     value: root.trackData.chorusSend
@@ -373,7 +373,7 @@ Frame {
             }
             Button {
                 Layout.fillWidth: true
-                Layout.minimumHeight: 30
+                Layout.minimumHeight: 27
                 text: root.trackData.solo ? "S ●" : "S"
                 font.pixelSize: 11
                 onClicked: { root.selected(); root.studio.setTrackSolo(root.trackIndex, !root.trackData.solo) }
@@ -390,9 +390,9 @@ Frame {
             }
             Button {
                 Layout.fillWidth: true
-                Layout.minimumHeight: 30
-                text: "P"
-                font.pixelSize: 10
+                Layout.minimumHeight: 27
+                text: "PAN"
+                font.pixelSize: 9
                 onClicked: { root.selected(); root.studio.panicTrack(root.trackIndex) }
                 palette.buttonText: root.theme.dangerText
                 background: Rectangle {
