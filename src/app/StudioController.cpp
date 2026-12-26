@@ -357,7 +357,7 @@ void StudioController::pollMidiInput()
                 const int removedPort = event->data.addr.port;
                 const QString exactSource = QString("%1:%2").arg(removedClient).arg(removedPort);
                 const QString clientPrefix = QString("%1:").arg(removedClient);
-                for (const QString &source : std::as_const(m_connectedMidiSources)) {
+                for (const QString &source : m_connectedMidiSources) {
                     if ((event->type == SND_SEQ_EVENT_PORT_EXIT && source == exactSource) ||
                         (event->type == SND_SEQ_EVENT_CLIENT_EXIT && source.startsWith(clientPrefix))) {
                         const int logicalChannel = m_midiChannelMap.value(source, 0);
