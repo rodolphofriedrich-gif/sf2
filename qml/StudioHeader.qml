@@ -61,11 +61,16 @@ ToolBar {
 
         Label {
             id: statusLabel
-            text: "●  " + control.studio.status
-            color: control.studio.engineRunning ? control.theme.success : control.theme.textSoft
-            font.pixelSize: 12
+            text: (control.studio.engineRunning ? "● MOTOR ATIVO" : "● MOTOR PARADO") +
+                  (control.studio.status.length > 0 ? "  ·  " + control.studio.status : "")
+            color: control.studio.engineRunning ? control.theme.success : control.theme.danger
+            font.pixelSize: 11
+            font.bold: true
             elide: Text.ElideRight
-            Layout.maximumWidth: 270
+            Layout.maximumWidth: 280
+            HoverHandler { id: statusHover }
+            ToolTip.visible: statusHover.hovered
+            ToolTip.text: control.studio.status
         }
 
         Button {
