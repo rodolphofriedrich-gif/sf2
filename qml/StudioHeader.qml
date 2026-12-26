@@ -16,16 +16,30 @@ ToolBar {
         anchors.rightMargin: 20
         spacing: 12
 
-        Label { text: "FLUIDSYNTH"; color: control.theme.textMain; font.pixelSize: 17; font.bold: true }
-        Label { text: "STUDIO"; color: control.theme.textSoft; font.pixelSize: 15; font.weight: Font.Light; font.family: control.theme.interfaceFont }
-
+        Label {
+            text: "FLUIDSYNTH"
+            color: control.theme.textMain
+            font.pixelSize: 17
+            font.bold: true
+        }
+        Label {
+            text: "STUDIO"
+            color: control.theme.textSoft
+            font.pixelSize: 15
+            font.weight: Font.Light
+            font.family: control.theme.interfaceFont
+        }
         Label {
             text: "LINUX"
             color: control.theme.accent
-            font.pixelSize: 8
+            font.pixelSize: 9
             font.bold: true
             padding: 5
-            background: Rectangle { color: control.theme.accentSoft; radius: 5; border.color: control.theme.line }
+            background: Rectangle {
+                color: control.theme.accentSoft
+                radius: 5
+                border.color: control.theme.line
+            }
         }
 
         Item { Layout.fillWidth: true }
@@ -36,35 +50,47 @@ ToolBar {
             font.pixelSize: 13
             font.family: control.theme.technicalFont
             padding: 11
-            background: Rectangle { color: control.theme.surface; radius: 8; border.color: control.theme.line }
+            background: Rectangle {
+                color: control.theme.surface
+                radius: 8
+                border.color: control.theme.line
+            }
         }
 
         Item { Layout.fillWidth: true }
 
-        Button {
-            text: "PANIC"
-            enabled: control.studio.engineRunning
-            font.pixelSize: 9
-            onClicked: control.studio.panic()
-            ToolTip.visible: hovered
-            ToolTip.text: "Interromper todas as notas imediatamente"
-            palette.buttonText: control.theme.dangerText
-            background: Rectangle { color: control.theme.dangerBg; radius: 7; border.color: control.theme.dangerBorder }
-        }
-
         Label {
-            text: "●  " + control.studio.status
-            color: control.studio.engineRunning ? control.theme.success : control.theme.textMuted
-            font.pixelSize: 10
+            id: statusLabel
+            text: (control.studio.engineRunning ? "● MOTOR ATIVO" : "● MOTOR PARADO") +
+                  (control.studio.status.length > 0 ? "  ·  " + control.studio.status : "")
+            color: control.studio.engineRunning ? control.theme.success : control.theme.danger
+            font.pixelSize: 11
+            font.bold: true
+            elide: Text.ElideRight
+            Layout.maximumWidth: 280
+            HoverHandler { id: statusHover }
+            ToolTip.visible: statusHover.hovered
+            ToolTip.text: control.studio.status
         }
 
         Button {
-            text: control.studio.engineRunning ? "■" : "▶"
-            font.pixelSize: 19
-            Layout.preferredWidth: 46
-            onClicked: control.studio.engineRunning ? control.studio.stopEngine() : control.studio.startEngine()
+            text: control.studio.engineRunning ? "PARAR MOTOR" : "INICIAR MOTOR"
+            font.pixelSize: 10
+            font.bold: true
+            Layout.preferredWidth: 116
+            Layout.preferredHeight: 38
+            onClicked: control.studio.engineRunning
+                       ? control.studio.stopEngine()
+                       : control.studio.startEngine()
             palette.buttonText: control.theme.textStrong
-            background: Rectangle { color: control.theme.surface; radius: 8; border.color: control.theme.line }
+            background: Rectangle {
+                color: control.studio.engineRunning
+                       ? control.theme.surfaceRaised : control.theme.buttonBg
+                radius: 8
+                border.color: parent.visualFocus ? control.theme.textStrong :
+                              (control.studio.engineRunning ? control.theme.line : control.theme.buttonBorder)
+                border.width: parent.visualFocus ? 2 : 1
+            }
         }
     }
 }

@@ -7,7 +7,7 @@
 `InstrumentLayer` representa um preset SoundFont carregado em um canal interno exclusivo do FluidSynth. O canal interno é alocado entre 16 e 255, permitindo controlar separadamente cada camada.
 
 - A aplicação inicia com oito faixas.
-- O máximo atual é dezesseis faixas, exibidas em páginas de oito.
+- O máximo atual é dezesseis faixas, exibidas em páginas de quatro.
 - O máximo de camadas simultâneas continua limitado pelos 240 canais internos reservados de 16 a 255.
 - IDs das faixas são estáveis durante a sessão e são armazenados nas cenas.
 

@@ -15,9 +15,11 @@ ApplicationWindow {
     property var controller: studio
 
     property int currentPage: 0
-    property int currentBank: 0
+    property int currentTrackPage: 0
     property string selectedScene: ""
     property int currentPresetTrack: 0
+    property int currentPresetLayerIndex: -1
+    property bool currentPresetReplace: false
     property string currentPresetSoundFont: ""
     property string sceneToDelete: ""
     property string sceneToRename: ""
@@ -102,9 +104,7 @@ ApplicationWindow {
 
     function openPresetDialog() {
         // Abre primeiro o seletor interno do aplicativo. O carregamento de
-        // SoundFont fica exclusivamente no botão do próprio diálogo; assim,
-        // o clique em "Atribuir instrumento" nunca é interceptado por um
-        // QFileDialog nativo antes de a lista de presets aparecer.
+        // SoundFont fica exclusivamente no botão do próprio diálogo.
         var selected = window.currentPresetSoundFont
         if (studio.soundFonts.indexOf(selected) < 0)
             selected = studio.activeSoundFont
@@ -112,6 +112,28 @@ ApplicationWindow {
             selected = studio.soundFonts.length > 0 ? studio.soundFonts[0] : ""
         window.currentPresetSoundFont = selected
         Qt.callLater(function() { presetDialog.open() })
+    }
+
+    function openReplacePresetDialog(trackIndex, layerIndex, soundFont) {
+        window.currentPresetTrack = trackIndex
+        window.currentPresetLayerIndex = layerIndex
+        window.currentPresetReplace = true
+        window.currentPresetSoundFont = soundFont
+        openPresetDialog()
+    }
+
+    function applyPresetSelection(presetIndex) {
+        if (window.currentPresetReplace) {
+            studio.replaceLayerPreset(window.currentPresetTrack,
+                                       window.currentPresetLayerIndex,
+                                       window.currentPresetSoundFont,
+                                       presetIndex)
+        } else {
+            studio.selectPreset(window.currentPresetTrack,
+                                window.currentPresetSoundFont,
+                                presetIndex)
+        }
+        presetDialog.close()
     }
 
     function openNewSceneDialog() { sceneDialog.open() }
@@ -184,7 +206,7 @@ ApplicationWindow {
         anchors.centerIn: parent
         contentItem: ColumnLayout {
             spacing: 8
-            Label { text: "FluidSynth Studio Linux 0.3.0"; color: window.textMain; font.pixelSize: 18; font.bold: true }
+            Label { text: "FluidSynth Studio Linux 0.4.0"; color: window.textMain; font.pixelSize: 18; font.bold: true }
             Label {
                 Layout.fillWidth: true
                 text: "Workstation MIDI para instrumentos SoundFont, construída com Qt 6, QML e FluidSynth."
@@ -282,35 +304,94 @@ ApplicationWindow {
     Dialog {
         id: presetDialog
         modal: true
-        title: "Selecionar preset — faixa " + (window.currentPresetTrack + 1)
-        standardButtons: Dialog.Close
+        title: ""
+        standardButtons: Dialog.NoButton
         anchors.centerIn: parent
-        width: Math.min(window.width * 0.72, 620)
-        height: Math.min(window.height * 0.78, 640)
+        width: Math.min(window.width * 0.84, 760)
+        height: Math.min(window.height * 0.82, 680)
+        padding: 14
+        closePolicy: Popup.CloseOnEscape
+        onClosed: {
+            window.currentPresetReplace = false
+            window.currentPresetLayerIndex = -1
+        }
         onOpened: {
             if (studio.soundFonts.indexOf(window.currentPresetSoundFont) < 0)
                 window.currentPresetSoundFont = studio.activeSoundFont.length > 0
                     ? studio.activeSoundFont
                     : (studio.soundFonts.length > 0 ? studio.soundFonts[0] : "")
+            presetFilter.clear()
+            Qt.callLater(function() { presetFilter.forceActiveFocus() })
         }
+
+        background: Rectangle {
+            color: window.theme.surfaceRaised
+            radius: 11
+            border.color: window.theme.lineStrong
+        }
+
         contentItem: ColumnLayout {
-            spacing: 8
-            Label {
-                text: "Faixa de destino: " + (window.currentPresetTrack + 1)
-                color: window.accent
-                Layout.fillWidth: true
-            }
+            spacing: 9
+
             RowLayout {
                 Layout.fillWidth: true
+                Label {
+                    text: "SELECIONAR PRESET"
+                    color: window.theme.sectionHeader
+                    font.pixelSize: 18
+                    font.bold: true
+                }
+                Item { Layout.fillWidth: true }
+                Label {
+                    text: "FAIXA " + (window.currentPresetTrack + 1)
+                    color: window.accent
+                    font.pixelSize: 12
+                    font.family: window.theme.technicalFont
+                }
+                Button {
+                    text: "✕"
+                    Layout.preferredWidth: 34
+                    Layout.preferredHeight: 32
+                    font.pixelSize: 15
+                    onClicked: presetDialog.close()
+                    palette.buttonText: window.textMain
+                    background: Rectangle {
+                        color: window.theme.surface
+                        radius: 6
+                        border.color: parent.visualFocus ? window.accent : window.line
+                        border.width: parent.visualFocus ? 2 : 1
+                    }
+                    ToolTip.visible: hovered
+                    ToolTip.text: "Fechar seletor de presets"
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
                 ComboBox {
                     id: presetSoundFontSelector
                     Layout.fillWidth: true
+                    Layout.preferredHeight: 36
                     model: studio.soundFonts
                     currentIndex: Math.max(0, studio.soundFonts.indexOf(window.currentPresetSoundFont))
-                    onActivated: window.currentPresetSoundFont = currentText
+                    font.pixelSize: 12
+                    onActivated: {
+                        window.currentPresetSoundFont = currentText
+                        presetList.positionViewAtBeginning()
+                    }
+                    palette.buttonText: window.textMain
+                    background: Rectangle {
+                        color: window.theme.surfaceDeep
+                        radius: 6
+                        border.color: presetSoundFontSelector.visualFocus ? window.accent : window.line
+                        border.width: presetSoundFontSelector.visualFocus ? 2 : 1
+                    }
                 }
                 Button {
                     text: "Carregar SF2/SF3"
+                    Layout.preferredHeight: 36
+                    font.pixelSize: 11
                     onClicked: {
                         studio.chooseSoundFont()
                         if (studio.soundFonts.length > 0)
@@ -320,45 +401,157 @@ ApplicationWindow {
                     background: Rectangle {
                         color: window.theme.buttonBg
                         radius: 6
-                        border.color: window.theme.buttonBorder
+                        border.color: parent.visualFocus ? window.textStrong : window.theme.buttonBorder
+                        border.width: parent.visualFocus ? 2 : 1
                     }
                 }
             }
-            Label {
+
+            TextField {
+                id: presetFilter
                 Layout.fillWidth: true
-                visible: studio.soundFonts.length === 0
-                text: "Carregue um SoundFont para exibir os instrumentos disponíveis."
-                color: window.textMuted
-                wrapMode: Text.WordWrap
+                Layout.preferredHeight: 36
+                placeholderText: "Buscar instrumento, banco ou programa..."
+                color: window.textMain
+                placeholderTextColor: window.textMuted
+                font.pixelSize: 12
+                background: Rectangle {
+                    color: window.theme.surfaceDeep
+                    radius: 6
+                    border.color: presetFilter.activeFocus ? window.accent : window.line
+                    border.width: presetFilter.activeFocus ? 2 : 1
+                }
+                Keys.onDownPressed: {
+                    if (presetList.count > 0) {
+                        presetList.currentIndex = 0
+                        presetList.forceActiveFocus()
+                    }
+                }
+                Keys.onEscapePressed: presetDialog.close()
             }
+
             ListView {
+                id: presetList
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
-                model: studio.presetsForSoundFont(window.currentPresetSoundFont)
+                focus: true
+                activeFocusOnTab: true
+                keyNavigationEnabled: true
+                model: studio.presetsForSoundFont(window.currentPresetSoundFont).map(function(preset, originalIndex) {
+                    const match = preset.match(/^(.*) · Banco (\d+) · Programa (\d+)$/)
+                    return {
+                        name: match ? match[1] : preset,
+                        bank: match ? match[2] : "",
+                        program: match ? match[3] : "",
+                        presetIndex: originalIndex
+                    }
+                }).filter(function(item) {
+                    const query = presetFilter.text.trim().toLowerCase()
+                    return query.length === 0 ||
+                           item.name.toLowerCase().indexOf(query) !== -1 ||
+                           String(item.bank).indexOf(query) !== -1 ||
+                           String(item.program).indexOf(query) !== -1
+                })
+                ScrollBar.vertical: ScrollBar {
+                    policy: ScrollBar.AsNeeded
+                    width: 10
+                    contentItem: Rectangle {
+                        radius: 5
+                        color: parent.pressed ? window.accent : window.theme.lineSoft
+                    }
+                }
+                Keys.onReturnPressed: {
+                    if (currentIndex >= 0 && currentIndex < count) {
+                        const item = currentItem ? currentItem.modelData : null
+                        if (!item) return
+                        window.applyPresetSelection(item.presetIndex)
+                    }
+                }
+                Keys.onEnterPressed: {
+                    if (currentIndex >= 0 && currentIndex < count) {
+                        const item = currentItem ? currentItem.modelData : null
+                        if (!item) return
+                        window.applyPresetSelection(item.presetIndex)
+                    }
+                }
+
                 delegate: Button {
-                    required property string modelData
+                    required property var modelData
                     required property int index
                     width: ListView.view.width
-                    text: modelData
-                    font.pixelSize: 11
-                    contentItem: Text {
-                        text: parent.text
-                        font: parent.font
-                        color: parent.palette.buttonText
-                        horizontalAlignment: Text.AlignLeft
-                        verticalAlignment: Text.AlignVCenter
-                        elide: Text.ElideRight
-                    }
-                    onClicked: {
-                        studio.selectPreset(window.currentPresetTrack, window.currentPresetSoundFont, index)
-                        presetDialog.close()
-                    }
+                    height: 38
+                    font.pixelSize: 12
+                    onClicked: window.applyPresetSelection(modelData.presetIndex)
                     palette.buttonText: window.textMain
+                    contentItem: RowLayout {
+                        spacing: 8
+                        Label {
+                            text: modelData.name
+                            color: window.textMain
+                            font.pixelSize: 12
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                        Label {
+                            text: "B:" + modelData.bank + "  P:" + modelData.program
+                            color: window.theme.sectionHeader
+                            font.pixelSize: 10
+                            font.family: window.theme.technicalFont
+                            padding: 5
+                            background: Rectangle {
+                                color: window.theme.surfaceDeep
+                                radius: 4
+                                border.color: window.line
+                            }
+                        }
+                    }
                     background: Rectangle {
                         color: parent.down ? window.theme.accentSoft : window.panelRaised
                         radius: 5
-                        border.color: window.line
+                        border.color: parent.visualFocus ? window.accent : window.line
+                        border.width: parent.visualFocus ? 2 : 1
+                    }
+                }
+            }
+
+            Label {
+                visible: presetList.count === 0
+                Layout.fillWidth: true
+                text: studio.soundFonts.length === 0
+                      ? "Carregue um SoundFont para visualizar os presets."
+                      : "Nenhum preset corresponde ao filtro informado."
+                color: window.textMuted
+                font.pixelSize: 12
+                horizontalAlignment: Text.AlignHCenter
+            }
+
+            Rectangle { Layout.fillWidth: true; height: 1; color: window.line }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Label {
+                    text: "Destino: " + (window.currentPresetTrack + 1) +
+                          " · " + (studio.tracks[window.currentPresetTrack]
+                                   ? studio.tracks[window.currentPresetTrack].name : "Faixa")
+                    color: window.accent
+                    font.pixelSize: 12
+                    font.bold: true
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                }
+                Button {
+                    text: "Fechar"
+                    Layout.minimumWidth: 88
+                    Layout.minimumHeight: 34
+                    font.pixelSize: 11
+                    onClicked: presetDialog.close()
+                    palette.buttonText: window.textMain
+                    background: Rectangle {
+                        color: window.theme.surface
+                        radius: 6
+                        border.color: parent.visualFocus ? window.accent : window.line
+                        border.width: parent.visualFocus ? 2 : 1
                     }
                 }
             }

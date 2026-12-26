@@ -1118,6 +1118,58 @@ void StudioController::selectPreset(int trackIndex, const QString &soundFontName
     setStatus("Preset não encontrado no SoundFont selecionado");
 }
 
+void StudioController::replaceLayerPreset(int trackIndex, int layerIndex,
+                                              const QString &soundFontName, int presetIndex)
+{
+    if (!m_synth || !validLayerIndex(trackIndex, layerIndex) || soundFontName.isEmpty()) {
+        setStatus(QStringLiteral("Selecione uma camada, SoundFont e preset válidos"));
+        return;
+    }
+
+    const int soundFontIndex = m_soundFonts.indexOf(soundFontName);
+    if (soundFontIndex < 0 || soundFontIndex >= m_soundFontIds.size()) {
+        setStatus(QStringLiteral("SoundFont selecionado não está carregado"));
+        return;
+    }
+
+    const int soundFontId = m_soundFontIds.at(soundFontIndex);
+    fluid_sfont_t *soundFont = fluid_synth_get_sfont_by_id(m_synth, soundFontId);
+    if (!soundFont)
+        return;
+
+    fluid_sfont_iteration_start(soundFont);
+    fluid_preset_t *preset = nullptr;
+    int index = 0;
+    while ((preset = fluid_sfont_iteration_next(soundFont)) != nullptr) {
+        if (index++ != presetIndex)
+            continue;
+
+        const int bank = fluid_preset_get_banknum(preset);
+        const int program = fluid_preset_get_num(preset);
+        InstrumentLayer &layer = m_tracks[trackIndex].layers[layerIndex];
+
+        fluid_synth_all_sounds_off(m_synth, layer.synthChannel);
+        if (fluid_synth_program_select(m_synth, layer.synthChannel,
+                                       soundFontId, bank, program) != FLUID_OK) {
+            setStatus(QStringLiteral("O FluidSynth não conseguiu substituir o preset"));
+            return;
+        }
+
+        layer.soundFontId = soundFontId;
+        layer.bank = bank;
+        layer.program = program;
+        layer.soundFontName = soundFontName;
+        layer.soundFontPath = m_soundFontPaths.value(soundFontIndex);
+        layer.presetName = QString::fromUtf8(fluid_preset_get_name(preset));
+
+        applyTrackMix(trackIndex);
+        setStatus(QStringLiteral("Preset substituído: %1").arg(layer.presetName));
+        return;
+    }
+
+    setStatus(QStringLiteral("Preset não encontrado no SoundFont selecionado"));
+}
+
 void StudioController::removeLayer(int trackIndex, int layerIndex)
 {
     if (!validLayerIndex(trackIndex, layerIndex))
