@@ -16,6 +16,12 @@ Item {
             Label { text: "CENAS"; color: appWindow.textMain; font.pixelSize: 19; font.bold: true }
             Item { Layout.fillWidth: true }
             Button {
+                text: "Importar JSON"
+                onClicked: studio.importScene()
+                palette.buttonText: appWindow.textMain
+                background: Rectangle { color: appWindow.theme.surfaceRaised; radius: 7; border.color: appWindow.line }
+            }
+            Button {
                 text: "+ Nova cena"
                 enabled: studio.engineRunning
                 onClicked: appWindow.openNewSceneDialog()
@@ -106,6 +112,13 @@ Item {
                                     appWindow.sceneToDuplicate = modelData
                                     appWindow.openDuplicateSceneDialog()
                                 }
+                                palette.buttonText: appWindow.textMain
+                                background: Rectangle { color: appWindow.theme.surfaceRaised; radius: 6; border.color: appWindow.line }
+                            }
+                            Button {
+                                text: "Exportar"
+                                Layout.fillWidth: true
+                                onClicked: studio.exportScene(modelData)
                                 palette.buttonText: appWindow.textMain
                                 background: Rectangle { color: appWindow.theme.surfaceRaised; radius: 6; border.color: appWindow.line }
                             }
