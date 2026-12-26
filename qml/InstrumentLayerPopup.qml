@@ -75,6 +75,15 @@ Popup {
                 to: 1
                 value: root.layerData.volume === undefined ? 1 : root.layerData.volume
                 onMoved: root.studio.setLayerVolume(root.trackIndex, root.layerIndex, value)
+                handle: Rectangle {
+                    width: 14
+                    height: 14
+                    radius: 4
+                    x: layerVolume.leftPadding + layerVolume.visualPosition * (layerVolume.availableWidth - width)
+                    y: layerVolume.topPadding + (layerVolume.availableHeight - height) / 2
+                    color: root.theme.accent
+                    border.color: root.theme.textStrong
+                }
             }
             Label {
                 text: Math.round(layerVolume.value * 100) + "%"
@@ -96,6 +105,15 @@ Popup {
                 to: 1
                 value: root.layerData.pan === undefined ? 0.5 : root.layerData.pan
                 onMoved: root.studio.setLayerPan(root.trackIndex, root.layerIndex, value)
+                handle: Rectangle {
+                    width: 14
+                    height: 14
+                    radius: 4
+                    x: layerPan.leftPadding + layerPan.visualPosition * (layerPan.availableWidth - width)
+                    y: layerPan.topPadding + (layerPan.availableHeight - height) / 2
+                    color: root.theme.accent
+                    border.color: root.theme.textStrong
+                }
             }
             Label {
                 text: layerPan.value < 0.48 ? "L " + Math.round((0.5-layerPan.value)*200) :
@@ -146,6 +164,15 @@ Popup {
                 to: 127
                 value: root.layerData.reverbSend === undefined ? 64 : root.layerData.reverbSend
                 onMoved: root.studio.setLayerReverbSend(root.trackIndex, root.layerIndex, Math.round(value))
+                handle: Rectangle {
+                    width: 14
+                    height: 14
+                    radius: 4
+                    x: reverbTrim.leftPadding + reverbTrim.visualPosition * (reverbTrim.availableWidth - width)
+                    y: reverbTrim.topPadding + (reverbTrim.availableHeight - height) / 2
+                    color: root.theme.accent
+                    border.color: root.theme.textStrong
+                }
             }
             Label {
                 text: Math.round(reverbTrim.value) + (Math.round(reverbTrim.value) === 64 ? " · neutro" : "")
@@ -165,6 +192,15 @@ Popup {
                 to: 127
                 value: root.layerData.chorusSend === undefined ? 0 : root.layerData.chorusSend
                 onMoved: root.studio.setLayerChorusSend(root.trackIndex, root.layerIndex, Math.round(value))
+                handle: Rectangle {
+                    width: 14
+                    height: 14
+                    radius: 4
+                    x: chorusTrim.leftPadding + chorusTrim.visualPosition * (chorusTrim.availableWidth - width)
+                    y: chorusTrim.topPadding + (chorusTrim.availableHeight - height) / 2
+                    color: root.theme.accent
+                    border.color: root.theme.textStrong
+                }
             }
             Label {
                 text: "+" + Math.round(chorusTrim.value)
