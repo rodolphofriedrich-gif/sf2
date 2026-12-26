@@ -27,6 +27,9 @@ int main(int argc, char *argv[])
                                    QStringLiteral("nome"));
     parser.addOption(soundFontOption);
     parser.addOption(sceneOption);
+    parser.addPositionalArgument(QStringLiteral("arquivos"),
+                                 QStringLiteral("SoundFonts SF2/SF3 para carregar ao iniciar."),
+                                 QStringLiteral("[arquivo.sf2 ...]"));
     parser.process(app);
 
     StudioController studio;
@@ -43,10 +46,13 @@ int main(int argc, char *argv[])
     }
     const QString soundFontPath = parser.value(soundFontOption);
     const QString sceneName = parser.value(sceneOption);
-    if (!soundFontPath.isEmpty() || !sceneName.isEmpty()) {
-        QTimer::singleShot(0, &studio, [&studio, soundFontPath, sceneName]() {
+    const QStringList positionalFiles = parser.positionalArguments();
+    if (!soundFontPath.isEmpty() || !sceneName.isEmpty() || !positionalFiles.isEmpty()) {
+        QTimer::singleShot(0, &studio, [&studio, soundFontPath, sceneName, positionalFiles]() {
             if (!soundFontPath.isEmpty())
                 studio.loadSoundFont(soundFontPath);
+            for (const QString &path : positionalFiles)
+                studio.loadSoundFont(path);
             if (!sceneName.isEmpty())
                 studio.loadScene(sceneName);
         });
