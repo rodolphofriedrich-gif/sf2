@@ -29,6 +29,13 @@ qt_add_qml_module(fluidsynth-studio
         qml/StudioHeader.qml
         qml/StudioNavigation.qml
         qml/MidiChannelStrip.qml
+        qml/screens/MixerPage.qml
+        qml/screens/SoundFontsPage.qml
+        qml/screens/EffectsPage.qml
+        qml/screens/TimbrePage.qml
+        qml/screens/ScenesPage.qml
+        qml/screens/AudioMidiPage.qml
+        qml/screens/SettingsPage.qml
 )
 
 target_link_libraries(fluidsynth-studio PRIVATE
