@@ -3,29 +3,33 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 {
+    id: root
+    required property var appWindow
+    required property var studio
+    required property var theme
                     ColumnLayout {
                         anchors.fill: parent
                         spacing: 10
                         RowLayout {
                             Layout.fillWidth: true
-                            Label { text: "MIXER MIDI"; color: window.textMain; font.pixelSize: 19; font.bold: true }
-                            Label { text: "16 canais"; color: window.textMuted; font.pixelSize: 11 }
+                            Label { text: "MIXER MIDI"; color: appWindow.textMain; font.pixelSize: 19; font.bold: true }
+                            Label { text: "16 canais"; color: appWindow.textMuted; font.pixelSize: 11 }
                             Item { Layout.fillWidth: true }
                             Button {
                                 text: "Canais 1–8"
                                 checkable: true
-                                checked: window.currentBank === 0
-                                onClicked: window.currentBank = 0
-                                palette.buttonText: checked ? "#ffffff" : window.textMuted
-                                background: Rectangle { radius: 7; color: parent.checked ? "#51442D" : window.panel; border.color: window.line }
+                                checked: appWindow.currentBank === 0
+                                onClicked: appWindow.currentBank = 0
+                                palette.buttonText: checked ? "#ffffff" : appWindow.textMuted
+                                background: Rectangle { radius: 7; color: parent.checked ? "#51442D" : appWindow.panel; border.color: appWindow.line }
                             }
                             Button {
                                 text: "Canais 9–16"
                                 checkable: true
-                                checked: window.currentBank === 1
-                                onClicked: window.currentBank = 1
-                                palette.buttonText: checked ? "#ffffff" : window.textMuted
-                                background: Rectangle { radius: 7; color: parent.checked ? "#51442D" : window.panel; border.color: window.line }
+                                checked: appWindow.currentBank === 1
+                                onClicked: appWindow.currentBank = 1
+                                palette.buttonText: checked ? "#ffffff" : appWindow.textMuted
+                                background: Rectangle { radius: 7; color: parent.checked ? "#51442D" : appWindow.panel; border.color: appWindow.line }
                             }
                         }
                         Rectangle { Layout.fillWidth: true; height: 1; color: "#303438" }
@@ -37,14 +41,14 @@ import QtQuick.Layouts
                                 model: 8
                                 delegate: MidiChannelStrip {
                                     required property int index
-                                    channelNumber: index + window.currentBank * 8 + 1
+                                    channelNumber: index + appWindow.currentBank * 8 + 1
                                     channelData: studio.channels[channelNumber - 1]
                                     studio: studio
-                                    theme: window.theme
+                                    theme: appWindow.theme
                                     onAssignInstrument: (channel, soundFont) => {
-                                        window.currentPresetChannel = channel
-                                        window.currentPresetSoundFont = soundFont
-                                        presetDialog.open()
+                                        appWindow.currentPresetChannel = channel
+                                        appWindow.currentPresetSoundFont = soundFont
+                                        appWindow.openPresetDialog()
                                     }
                                 }
                             }
@@ -72,9 +76,9 @@ import QtQuick.Layouts
                         }
                         RowLayout {
                             Layout.fillWidth: true
-                            Label { text: "REVERB     CHORUS     DELAY"; color: window.textMuted; font.pixelSize: 10 }
+                            Label { text: "REVERB     CHORUS     DELAY"; color: appWindow.textMuted; font.pixelSize: 10 }
                             Item { Layout.fillWidth: true }
-                            Label { text: "Mute múltiplo • Solo exclusivo • Camadas por canal"; color: window.textMuted; font.pixelSize: 9 }
+                            Label { text: "Mute múltiplo • Solo exclusivo • Camadas por canal"; color: appWindow.textMuted; font.pixelSize: 9 }
                         }
                     }
                 }
