@@ -32,7 +32,7 @@ O mixer agora trabalha com **faixas**, e não mais com um canal MIDI fixo por st
 - O projeto inicia com 8 faixas e permite criar, duplicar ou excluir faixas até o limite de 16.
 - Cada faixa recebe um canal MIDI de entrada (MIDI 1 a 16) ou **Todos**.
 - Mais de uma faixa pode receber o mesmo canal MIDI.
-- A página mostra até 8 faixas por vez, com paginação 1–8 e 9–16.
+- Cada página mostra até 4 faixas, com controles maiores e quatro páginas possíveis para chegar às 16 faixas.
 - Cada faixa possui nome, volume, pan, mute, solo, Reverb, Chorus e Panic individual.
 - Cada faixa pode conter várias camadas de instrumentos SoundFont.
 - Cada instrumento possui volume, pan, mute, solo, zona de teclado e trim individual de Reverb/Chorus.
