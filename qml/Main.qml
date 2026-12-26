@@ -255,7 +255,7 @@ ApplicationWindow {
         title: "Duplicar cena"
         standardButtons: Dialog.Ok | Dialog.Cancel
         anchors.centerIn: parent
-        onOpened: sceneDuplicateField.text = window.sceneToDuplicate + " cópia"
+        onOpened: sceneDuplicateField.text = window.sceneToDuplicate + "_copia"
         onAccepted: {
             studio.duplicateScene(window.sceneToDuplicate, sceneDuplicateField.text)
             window.sceneToDuplicate = ""
