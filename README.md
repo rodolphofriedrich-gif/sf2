@@ -38,6 +38,7 @@ A integração com o desktop instala o arquivo `.desktop`, o ícone SVG e os met
 - Entrada MIDI por ALSA Sequencer, conexão individual de controladores e seleção de canal de destino.
 - Atualização automática da lista de dispositivos ao conectar/remover portas MIDI (ALSA System Announce).
 - Histórico dos dez eventos MIDI mais recentes para diagnóstico.
+- Logs categorizados para motor FluidSynth, MIDI/ALSA e gerenciamento de cenas.
 - Seleção de faixa de notas por instrumento dentro de um canal MIDI.
 - Controle por canal do envio de Reverb e Chorus via CC91/CC93.
 - Teclado virtual de duas oitavas para testar instrumentos sem controlador físico.
