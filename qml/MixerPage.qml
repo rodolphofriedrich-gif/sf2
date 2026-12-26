@@ -7,6 +7,8 @@ Item {
     required property var appWindow
     required property var studio
     required property var theme
+    property bool showKeyboard: false
+    property int keyboardChannel: 0
 
     ColumnLayout {
         anchors.fill: parent
@@ -93,9 +95,31 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            Label { text: "REVERB     CHORUS     DELAY"; color: appWindow.textMuted; font.pixelSize: 10 }
+            Button {
+                text: root.showKeyboard ? "Ocultar teclado" : "Teclado virtual"
+                onClicked: root.showKeyboard = !root.showKeyboard
+                palette.buttonText: appWindow.textMain
+                background: Rectangle { color: appWindow.panelRaised; radius: 6; border.color: appWindow.line }
+            }
+            Label { text: "CANAL DO TECLADO"; color: appWindow.textMuted; font.pixelSize: 9 }
+            ComboBox {
+                Layout.preferredWidth: 108
+                model: ["Canal 1","Canal 2","Canal 3","Canal 4","Canal 5","Canal 6","Canal 7","Canal 8",
+                        "Canal 9","Canal 10","Canal 11","Canal 12","Canal 13","Canal 14","Canal 15","Canal 16"]
+                currentIndex: root.keyboardChannel
+                onActivated: root.keyboardChannel = currentIndex
+            }
             Item { Layout.fillWidth: true }
             Label { text: "Mute múltiplo • Solo exclusivo • Camadas por canal"; color: appWindow.textMuted; font.pixelSize: 9 }
+        }
+
+        OnScreenKeyboard {
+            Layout.fillWidth: true
+            Layout.preferredHeight: root.showKeyboard ? 92 : 0
+            Layout.minimumHeight: 0
+            visible: root.showKeyboard
+            studio: root.studio
+            midiChannel: root.keyboardChannel
         }
     }
 }

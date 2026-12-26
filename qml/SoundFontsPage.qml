@@ -47,6 +47,7 @@ Item {
                     Label { text: "SoundFonts instalados"; color: appWindow.textMain; font.pixelSize: 14; font.bold: true }
 
                     TextField {
+                        id: fontSearch
                         Layout.fillWidth: true
                         placeholderText: "Buscar SoundFont..."
                         color: appWindow.textMain
@@ -67,7 +68,9 @@ Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         clip: true
-                        model: studio.soundFonts
+                        model: studio.soundFonts.filter(function(font) {
+                            return font.toLowerCase().indexOf(fontSearch.text.toLowerCase()) !== -1
+                        })
 
                         delegate: Rectangle {
                             required property string modelData
@@ -139,19 +142,31 @@ Item {
                         onActivated: appWindow.currentPresetChannel = currentIndex
                     }
 
+                    TextField {
+                        id: presetSearch
+                        Layout.fillWidth: true
+                        placeholderText: "Filtrar presets..."
+                        color: appWindow.textMain
+                        placeholderTextColor: appWindow.textMuted
+                        background: Rectangle { color: appWindow.theme.surfaceDeep; radius: 6; border.color: appWindow.line }
+                    }
+
                     ListView {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         clip: true
                         model: studio.presetsForSoundFont(appWindow.currentPresetSoundFont.length
                                                           ? appWindow.currentPresetSoundFont
-                                                          : studio.activeSoundFont)
+                                                          : studio.activeSoundFont).map(function(preset, originalIndex) {
+                            return { name: preset, presetIndex: originalIndex }
+                        }).filter(function(preset) {
+                            return preset.name.toLowerCase().indexOf(presetSearch.text.toLowerCase()) !== -1
+                        })
 
                         delegate: Button {
-                            required property string modelData
-                            required property int index
+                            required property var modelData
                             width: ListView.view.width
-                            text: modelData
+                            text: modelData.name
                             font.pixelSize: 10
                             contentItem: Text {
                                 text: parent.text
@@ -167,7 +182,7 @@ Item {
                                     appWindow.currentPresetSoundFont.length
                                         ? appWindow.currentPresetSoundFont
                                         : studio.activeSoundFont,
-                                    index
+                                    modelData.presetIndex
                                 )
                             }
                             palette.buttonText: appWindow.textMain

@@ -1,31 +1,47 @@
 # Roteiro de desenvolvimento
 
-## Núcleo
-- [x] Aplicação Qt 6/QML e navegação.
-- [x] Instância FluidSynth isolada e ciclo de vida.
-- [x] Saída de áudio própria usando backend padrão disponível.
-- [x] Carregamento SF2/SF3 e enumeração de presets.
-- [x] Seleção de programa por canal.
-- [x] Reverb e Chorus globais.
-- [x] Persistência básica de cenas.
-- [x] Entrada MIDI ALSA Sequencer e roteamento.
-- [x] Ganho independente por canal, mute/solo efetivos.
-- [x] Restauração de camadas e programas por canal nas cenas.
-- [ ] Recarregamento automático de SoundFonts ausentes (parcial: tenta pelo caminho salvo).
+## Estabilidade e UX — versão 0.3.0
+- [x] Escrita atômica de cenas com QSaveFile.
+- [x] Renomeação, duplicação, importação e exportação segura de cenas.
+- [x] Validação de nomes de cena e proteção contra path traversal.
+- [x] Schema de cena versionado; compatibilidade com cenas legadas sem versão.
+- [x] Encerramento gracioso do motor e parada de notas antes de fechar o driver.
+- [x] Pitch Bend exposto ao QML.
+- [x] Remoção de campos espelhados obsoletos de SoundFont/banco/programa.
+- [x] Busca de SoundFonts e filtragem de presets.
+- [x] Diálogos de erro para falhas importantes.
+- [x] Teclado virtual para teste sem hardware.
+- [x] Atalhos de teclado, arrastar/soltar SoundFonts, tooltips e diálogo Sobre.
+- [x] Comando Panic.
+- [x] Histórico de eventos MIDI recebidos.
+- [x] Key range (split/zone) por camada de instrumento.
+- [x] Sends de Reverb/Chorus por canal via CC91/CC93.
+- [x] Detecção de entrada/remoção de portas MIDI por ALSA System Announce.
+- [x] Testes de validação de nomes, renomeação/duplicação segura de cenas e execução pelo CTest/CI.
+- [x] Instalação desktop Linux, ícone, metadados AppStream e empacotamento DEB inicial.
 
-## Mixer e instrumentos
-- [ ] Mixer 16 canais com medição, pan e controles completos.
-- [ ] Biblioteca SF2 com ativação, remoção, favoritos e busca.
-- [ ] Partes independentes e roteamento de múltiplas partes por canal de entrada.
+## Arquitetura e desempenho
+- [ ] Extrair SceneStore e lógica de persistência sem alterar o comportamento observável.
+- [ ] Extrair MidiInput com testes de conexão, hotplug e roteamento.
+- [ ] Extrair SynthEngine mantendo a instância de motor isolada por aplicação.
+- [ ] Substituir o timer de polling ALSA por QSocketNotifier após validação em hardware variado.
+- [ ] Migrar os canais para QAbstractListModel após medir o custo real de atualização.
+- [ ] Carregamento assíncrono de SoundFonts com política explícita de sincronização com a thread de áudio.
+- [ ] Configuração persistente de preferências e parâmetros de áudio.
 
-## Edição e áudio
-- [ ] Edição de timbre compatível com recursos do FluidSynth.
-- [ ] Painel de edição inspirado no CS-80.
-- [ ] Configuração de driver, dispositivo, sample rate, buffer e latência.
-- [ ] Diagnóstico de áudio/MIDI e testes de estabilidade.
+## Recursos musicais
+- [ ] Medição RMS/peak real, sem estimativas baseadas em atividade MIDI.
+- [ ] Bank select/RPN avançado quando não coberto pelo seletor de presets.
+- [ ] Edição de parâmetros por NRPN quando a implementação FluidSynth/preset suportar o recurso.
+- [ ] Curvas de velocity e aftertouch por canal.
+- [ ] Render offline para WAV e playback de arquivos MIDI.
+- [ ] MIDI Clock/MTC e transição suave entre cenas.
 
-## Cenas e distribuição
-- [x] Cenas completas incluindo camadas, presets, mixer e parâmetros.
-- [ ] Troca rápida de cenas.
-- [ ] Testes automatizados e testes prolongados.
-- [ ] Pacote .deb e integração com desktop Linux.
+## Qualidade e distribuição
+- [x] Teste headless de renderização PCM estéreo com SoundFont de referência.
+- [ ] Testes de integração de cenas com SoundFonts de referência.
+- [ ] Testes físicos prolongados de áudio e MIDI em diferentes dispositivos.
+- [ ] Definir e publicar a licença do projeto antes de distribuição ampla.
+- [ ] Validar o pacote DEB em instalações limpas do Ubuntu e outras distribuições Debian.
+- [ ] Flatpak/AppImage após estabilizar as dependências e o empacotamento DEB.
+- [ ] Internacionalização PT/EN com qsTr/lupdate/lrelease.

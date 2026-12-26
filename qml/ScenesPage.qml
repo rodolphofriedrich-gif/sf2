@@ -16,6 +16,12 @@ Item {
             Label { text: "CENAS"; color: appWindow.textMain; font.pixelSize: 19; font.bold: true }
             Item { Layout.fillWidth: true }
             Button {
+                text: "Importar JSON"
+                onClicked: studio.importScene()
+                palette.buttonText: appWindow.textMain
+                background: Rectangle { color: appWindow.theme.surfaceRaised; radius: 7; border.color: appWindow.line }
+            }
+            Button {
                 text: "+ Nova cena"
                 enabled: studio.engineRunning
                 onClicked: appWindow.openNewSceneDialog()
@@ -51,7 +57,7 @@ Item {
                 delegate: Frame {
                     required property string modelData
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 190
+                    Layout.preferredHeight: 225
                     background: Rectangle {
                         color: appWindow.selectedScene === modelData ? appWindow.theme.surfaceSelected : appWindow.panel
                         radius: 9
@@ -87,13 +93,43 @@ Item {
                                 background: Rectangle { color: appWindow.theme.dangerBg; radius: 6; border.color: appWindow.theme.dangerBorder }
                             }
                         }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Button {
+                                text: "Renomear"
+                                Layout.fillWidth: true
+                                onClicked: {
+                                    appWindow.sceneToRename = modelData
+                                    appWindow.openRenameSceneDialog()
+                                }
+                                palette.buttonText: appWindow.textMain
+                                background: Rectangle { color: appWindow.theme.surfaceRaised; radius: 6; border.color: appWindow.line }
+                            }
+                            Button {
+                                text: "Duplicar"
+                                Layout.fillWidth: true
+                                onClicked: {
+                                    appWindow.sceneToDuplicate = modelData
+                                    appWindow.openDuplicateSceneDialog()
+                                }
+                                palette.buttonText: appWindow.textMain
+                                background: Rectangle { color: appWindow.theme.surfaceRaised; radius: 6; border.color: appWindow.line }
+                            }
+                            Button {
+                                text: "Exportar"
+                                Layout.fillWidth: true
+                                onClicked: studio.exportScene(modelData)
+                                palette.buttonText: appWindow.textMain
+                                background: Rectangle { color: appWindow.theme.surfaceRaised; radius: 6; border.color: appWindow.line }
+                            }
+                        }
                     }
                 }
             }
         }
 
         Label {
-            text: "Persistência local: camadas, presets, volume, panorama, mute, solo, Reverb e Chorus. SoundFonts precisam estar carregados para restaurar as camadas."
+            text: "Persistência local: camadas, zonas de teclas, volume, panorama, mute, solo e sends de Reverb/Chorus. SoundFonts precisam estar carregados para restaurar as camadas."
             color: appWindow.accent
             font.pixelSize: 10
             wrapMode: Text.WordWrap

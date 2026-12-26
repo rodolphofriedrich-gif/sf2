@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=FluidSynth Studio Linux
+GenericName=SoundFont MIDI Workstation
+Comment=Workstation MIDI para instrumentos SoundFont
+Exec=fluidsynth-studio %F
+Icon=fluidsynth-studio
+Terminal=false
+Categories=AudioVideo;Audio;Midi;
+Keywords=SoundFont;MIDI;Audio;Synthesizer;
+StartupNotify=true

@@ -16,6 +16,11 @@ Dial {
     readonly property color _pointer:      control.theme ? control.theme.knobPointer      : "#D6A34A"
     readonly property color _captionColor: control.theme ? control.theme.knobCaption      : "#B7B4AA"
 
+    hoverEnabled: true
+    ToolTip.visible: hovered && pressed
+    ToolTip.delay: 250
+    ToolTip.text: control.caption + ": " + Math.round(control.value) + control.suffix
+
     implicitWidth: 78
     implicitHeight: 92
     from: 0

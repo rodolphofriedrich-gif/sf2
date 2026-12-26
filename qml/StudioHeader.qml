@@ -31,7 +31,7 @@ ToolBar {
         Item { Layout.fillWidth: true }
 
         Label {
-            text: "001 | 1 | 000     4/4     120 BPM"
+            text: "MIDI WORKSTATION  ·  16 CANAIS"
             color: control.theme.textMain
             font.pixelSize: 13
             font.family: control.theme.technicalFont
@@ -40,6 +40,17 @@ ToolBar {
         }
 
         Item { Layout.fillWidth: true }
+
+        Button {
+            text: "PANIC"
+            enabled: control.studio.engineRunning
+            font.pixelSize: 9
+            onClicked: control.studio.panic()
+            ToolTip.visible: hovered
+            ToolTip.text: "Interromper todas as notas imediatamente"
+            palette.buttonText: control.theme.dangerText
+            background: Rectangle { color: control.theme.dangerBg; radius: 7; border.color: control.theme.dangerBorder }
+        }
 
         Label {
             text: "●  " + control.studio.status

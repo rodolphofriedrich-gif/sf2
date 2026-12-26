@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.fluidsynthstudio.FluidSynthStudio</id>
+  <name>FluidSynth Studio Linux</name>
+  <summary>Workstation MIDI para instrumentos SoundFont</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <description>
+    <p>Aplicativo desktop para tocar instrumentos SoundFont usando FluidSynth, com mixer MIDI de 16 canais, camadas de instrumentos, controle de efeitos e gerenciamento de cenas.</p>
+  </description>
+  <launchable type="desktop-id">fluidsynth-studio.desktop</launchable>
+  <url type="homepage">https://github.com/rodolphofriedrich-gif/sf2</url>
+  <provides>
+    <binary>fluidsynth-studio</binary>
+  </provides>
+  <releases>
+    <release version="0.3.0" date="2026-12-25">
+      <description><p>Adiciona controles de estabilidade, diagnóstico MIDI, teclado virtual e suporte inicial a empacotamento Debian.</p></description>
+    </release>
+  </releases>
+</component>

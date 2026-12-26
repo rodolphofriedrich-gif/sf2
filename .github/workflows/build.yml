@@ -10,11 +10,36 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install build dependencies
-        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++ pkg-config qt6-base-dev qt6-declarative-dev qt6-qpa-plugins qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtqml-workerscript qml6-module-qtquick-templates qml6-module-qtquick-window libfluidsynth-dev libasound2-dev
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++ pkg-config qt6-base-dev qt6-declarative-dev qt6-qpa-plugins qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtqml-workerscript qml6-module-qtquick-templates qml6-module-qtquick-window libfluidsynth-dev libasound2-dev timgm6mb-soundfont
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build build --parallel 2
+      - name: Unit tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Build Debian package
+        run: cpack --config build/CPackConfig.cmake -G DEB
+      - name: Validate Debian package metadata and runtime dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          package="$(find . -type f -name 'fluidsynth-studio*.deb' -print -quit)"
+          test -n "$package"
+          dpkg-deb -f "$package" Package Version Depends
+          depends="$(dpkg-deb -f "$package" Depends)"
+          for dependency in qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtqml-workerscript qml6-module-qtquick-templates qml6-module-qtquick-window qt6-qpa-plugins; do
+            if [[ "$depends" != *"$dependency"* ]]; then
+              echo "Missing runtime dependency in DEB: $dependency"
+              exit 1
+            fi
+          done
+          contents="$(dpkg-deb -c "$package")"
+          for payload in usr/bin/fluidsynth-studio usr/share/applications/fluidsynth-studio.desktop usr/share/icons/hicolor/scalable/apps/fluidsynth-studio.svg usr/share/metainfo/org.fluidsynthstudio.FluidSynthStudio.metainfo.xml; do
+            if [[ "$contents" != *"$payload"* ]]; then
+              echo "Missing package payload: $payload"
+              exit 1
+            fi
+          done
       - name: QML startup smoke test
         shell: bash
         run: |
