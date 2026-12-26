@@ -27,7 +27,7 @@ jobs:
             echo "Application failed to remain open during the QML startup test (exit code: $result)."
             exit 1
           fi
-          if grep -E "QML .* (Binding loop detected|TypeError:|ReferenceError:|Unable to assign|Cannot assign)|failed to load component|module .* is not installed" startup.log; then
+          if grep -E "Binding loop detected|TypeError:|ReferenceError:|Unable to assign|Cannot assign|failed to load component|module .* is not installed" startup.log; then
             echo "QML startup reported binding or runtime errors."
             exit 1
           fi
