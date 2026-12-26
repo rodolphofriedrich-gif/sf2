@@ -889,9 +889,11 @@ QStringList StudioController::scenes() const
     QDir directory(scenesDirectory());
     QStringList result;
 
-    for (const QString &file : directory.entryList({"*.json"}, QDir::Files))
-        result << QFileInfo(file).completeBaseName();
-
+    for (const QString &file : directory.entryList({"*.json"}, QDir::Files)) {
+        const QString name = QFileInfo(file).completeBaseName();
+        if (isValidSceneName(name))
+            result << name;
+    }
     return result;
 }
 
@@ -947,29 +949,32 @@ void StudioController::saveScene(const QString &name)
         return;
     }
 
-    const QString trimmedName = name.trimmed();
-    if (trimmedName.isEmpty()) {
-        setStatus("Informe o nome da cena");
+    const QString safeName = name.trimmed();
+    if (!isValidSceneName(safeName)) {
+        reportError(QStringLiteral("Nome de cena inválido"),
+                    QStringLiteral("Use de 1 a 64 caracteres: letras sem acento, números, espaços, hífen ou sublinhado."));
+        return;
+    }
+    if (!QDir().mkpath(scenesDirectory())) {
+        reportError(QStringLiteral("Falha ao salvar cena"),
+                    QStringLiteral("Não foi possível criar a pasta de cenas."));
         return;
     }
 
-    if (trimmedName.contains('/') || trimmedName.contains('\\')) {
-        setStatus("Nome de cena inválido");
-        return;
-    }
-
-    QDir().mkpath(scenesDirectory());
-    QFile file(scenesDirectory() + "/" + trimmedName + ".json");
-
+    QSaveFile file(scenesDirectory() + "/" + safeName + ".json");
     if (!file.open(QIODevice::WriteOnly)) {
-        setStatus("Falha ao salvar cena");
+        reportError(QStringLiteral("Falha ao salvar cena"), file.errorString());
         return;
     }
 
-    file.write(QJsonDocument(captureScene()).toJson(QJsonDocument::Indented));
-    file.close();
+    const QByteArray payload = QJsonDocument(captureScene()).toJson(QJsonDocument::Indented);
+    if (file.write(payload) != payload.size() || !file.commit()) {
+        reportError(QStringLiteral("Falha ao salvar cena"), file.errorString());
+        return;
+    }
+
     emit scenesChanged();
-    setStatus("Cena salva: " + trimmedName);
+    setStatus("Cena salva: " + safeName);
 }
 
 void StudioController::applyScene(const QJsonObject &scene)
@@ -1089,37 +1094,112 @@ void StudioController::applyScene(const QJsonObject &scene)
 
 bool StudioController::loadScene(const QString &name)
 {
-    QFile file(scenesDirectory() + "/" + QFileInfo(name).completeBaseName() + ".json");
+    const QString safeName = name.trimmed();
+    if (!isValidSceneName(safeName)) {
+        reportError(QStringLiteral("Nome de cena inválido"),
+                    QStringLiteral("O nome informado não é válido."));
+        return false;
+    }
+
+    QFile file(scenesDirectory() + "/" + safeName + ".json");
     if (!file.open(QIODevice::ReadOnly)) {
-        setStatus("Cena não encontrada");
+        reportError(QStringLiteral("Cena não encontrada"), file.errorString());
         return false;
     }
 
     QJsonParseError error;
     const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &error);
-
     if (error.error != QJsonParseError::NoError || !document.isObject()) {
-        setStatus("Cena inválida");
+        reportError(QStringLiteral("Cena inválida"), error.errorString());
         return false;
     }
 
-    // Uma cena inclui camadas FluidSynth. Se o motor estiver parado,
-    // inicialize-o antes de aplicar a configuração para não reportar
-    // sucesso sem restaurar os instrumentos.
+    const QJsonObject scene = document.object();
+    const QJsonValue versionValue = scene.value(QStringLiteral("version"));
+    // Cenas anteriores à introdução do campo version são tratadas como schema 0.
+    const int schemaVersion = versionValue.isUndefined() ? 0 : versionValue.toInt(-1);
+    auto arrayIsValid = [&scene](const QString &key) {
+        const QJsonValue value = scene.value(key);
+        return value.isUndefined() || (value.isArray() && value.toArray().size() <= 16);
+    };
+    const bool arraysValid =
+        arrayIsValid(QStringLiteral("volumes")) &&
+        arrayIsValid(QStringLiteral("pans")) &&
+        arrayIsValid(QStringLiteral("mutes")) &&
+        arrayIsValid(QStringLiteral("solos")) &&
+        arrayIsValid(QStringLiteral("programs")) &&
+        arrayIsValid(QStringLiteral("channelLayers"));
+
+    bool layersValid = true;
+    const QJsonArray layerChannels = scene.value(QStringLiteral("channelLayers")).toArray();
+    for (const QJsonValue &channelValue : layerChannels) {
+        if (!channelValue.isArray()) {
+            layersValid = false;
+            break;
+        }
+        for (const QJsonValue &layerValue : channelValue.toArray()) {
+            if (!layerValue.isObject()) {
+                layersValid = false;
+                break;
+            }
+            const QJsonObject layer = layerValue.toObject();
+            const QJsonValue font = layer.value(QStringLiteral("soundFont"));
+            const QJsonValue bank = layer.value(QStringLiteral("bank"));
+            const QJsonValue program = layer.value(QStringLiteral("program"));
+            const QJsonValue path = layer.value(QStringLiteral("soundFontPath"));
+            if ((!font.isUndefined() && !font.isString()) ||
+                (!bank.isUndefined() && !bank.isDouble()) ||
+                (!program.isUndefined() && !program.isDouble()) ||
+                (!path.isUndefined() && !path.isString())) {
+                layersValid = false;
+                break;
+            }
+        }
+        if (!layersValid)
+            break;
+    }
+
+    if (schemaVersion < 0 || schemaVersion > 1 || !arraysValid || !layersValid) {
+        reportError(QStringLiteral("Cena incompatível"),
+                    QStringLiteral("O arquivo contém uma versão ou estrutura de cena não suportada."));
+        return false;
+    }
+
     if (!m_synth) {
         startEngine();
         if (!m_synth) {
-            setStatus("Não foi possível iniciar o motor para carregar a cena");
+            reportError(QStringLiteral("Falha ao carregar cena"),
+                        QStringLiteral("Não foi possível iniciar o motor para restaurar os instrumentos."));
             return false;
         }
     }
 
-    applyScene(document.object());
-    setStatus("Cena carregada: " + name);
+    applyScene(scene);
+    setStatus("Cena carregada: " + safeName);
     return true;
 }
 
 void StudioController::deleteScene(const QString &name)
+{
+    const QString safeName = name.trimmed();
+    if (!isValidSceneName(safeName)) {
+        reportError(QStringLiteral("Nome de cena inválido"),
+                    QStringLiteral("O nome informado não é válido."));
+        return;
+    }
+
+    const QString path = scenesDirectory() + "/" + safeName + ".json";
+    if (!QFile::remove(path)) {
+        reportError(QStringLiteral("Falha ao excluir cena"),
+                    QStringLiteral("Não foi possível excluir a cena selecionada."));
+        return;
+    }
+
+    emit scenesChanged();
+    setStatus("Cena removida: " + safeName);
+}
+
+
 {
     QFile::remove(scenesDirectory() + "/" + QFileInfo(name).completeBaseName() + ".json");
     emit scenesChanged();
