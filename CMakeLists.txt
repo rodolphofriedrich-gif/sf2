@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(FluidSynthStudioLinux VERSION 0.2.0 LANGUAGES CXX)
+project(FluidSynthStudioLinux VERSION 0.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -24,6 +24,7 @@ qt_add_qml_module(fluidsynth-studio
     QML_FILES
         qml/Main.qml
         qml/StudioKnob.qml
+        qml/OnScreenKeyboard.qml
         qml/StudioFader.qml
         qml/StudioTheme.qml
         qml/StudioHeader.qml
@@ -47,4 +48,37 @@ target_link_libraries(fluidsynth-studio PRIVATE
 )
 
 target_compile_options(fluidsynth-studio PRIVATE -Wall -Wextra -Wpedantic)
-install(TARGETS fluidsynth-studio RUNTIME DESTINATION bin)
+include(GNUInstallDirs)
+install(TARGETS fluidsynth-studio RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES packaging/fluidsynth-studio.desktop
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES packaging/fluidsynth-studio.svg
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+install(FILES packaging/org.fluidsynthstudio.FluidSynthStudio.metainfo.xml
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
+
+include(CTest)
+if(BUILD_TESTING)
+    find_package(Qt6 6.4 REQUIRED COMPONENTS Test)
+    qt_add_executable(scene_validation_tests
+        tests/SceneValidationTests.cpp
+        src/app/StudioController.cpp
+        src/app/StudioController.h
+    )
+    target_link_libraries(scene_validation_tests PRIVATE
+        Qt6::Test Qt6::Widgets Qt6::Quick Qt6::QuickControls2
+        PkgConfig::FLUIDSYNTH PkgConfig::ALSA)
+    add_test(NAME scene_validation_tests COMMAND scene_validation_tests)
+    set_tests_properties(scene_validation_tests PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
+
+set(CPACK_PACKAGE_NAME "fluidsynth-studio")
+set(CPACK_PACKAGE_VENDOR "FluidSynth Studio Linux")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Workstation SoundFont MIDI para Linux")
+set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
+set(CPACK_PACKAGE_CONTACT "https://github.com/rodolphofriedrich-gif/sf2")
+set(CPACK_GENERATOR "DEB")
+set(CPACK_DEBIAN_PACKAGE_MAINTAINER "FluidSynth Studio Linux")
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+include(CPack)
