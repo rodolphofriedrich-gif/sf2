@@ -1448,6 +1448,111 @@ bool StudioController::duplicateScene(const QString &sourceName, const QString &
     return true;
 }
 
+bool StudioController::exportScene(const QString &name)
+{
+    const QString safeName = name.trimmed();
+    if (!isValidSceneName(safeName)) {
+        reportError(QStringLiteral("Nome de cena inválido"), safeName);
+        return false;
+    }
+
+    QFile source(scenesDirectory() + "/" + safeName + ".json");
+    if (!source.open(QIODevice::ReadOnly)) {
+        reportError(QStringLiteral("Cena não encontrada"), source.errorString());
+        return false;
+    }
+    const QByteArray contents = source.readAll();
+
+    QString destinationPath = QFileDialog::getSaveFileName(
+        nullptr, QStringLiteral("Exportar cena"),
+        QDir::homePath() + "/" + safeName + ".json",
+        QStringLiteral("Arquivos de cena (*.json)"));
+    if (destinationPath.isEmpty())
+        return false;
+    if (QFileInfo(destinationPath).suffix().isEmpty())
+        destinationPath += QStringLiteral(".json");
+
+    QSaveFile destination(destinationPath);
+    if (!destination.open(QIODevice::WriteOnly) ||
+        destination.write(contents) != contents.size() ||
+        !destination.commit()) {
+        reportError(QStringLiteral("Falha ao exportar cena"), destination.errorString());
+        return false;
+    }
+
+    setStatus(QStringLiteral("Cena exportada: %1").arg(destinationPath));
+    return true;
+}
+
+bool StudioController::importScene()
+{
+    const QString sourcePath = QFileDialog::getOpenFileName(
+        nullptr, QStringLiteral("Importar cena"),
+        QDir::homePath(),
+        QStringLiteral("Arquivos de cena (*.json)"));
+    if (sourcePath.isEmpty())
+        return false;
+
+    const QFileInfo sourceInfo(sourcePath);
+    if (sourceInfo.size() > 8 * 1024 * 1024) {
+        reportError(QStringLiteral("Arquivo de cena muito grande"),
+                    QStringLiteral("O limite para importar uma cena é de 8 MB."));
+        return false;
+    }
+
+    QFile source(sourcePath);
+    if (!source.open(QIODevice::ReadOnly)) {
+        reportError(QStringLiteral("Falha ao abrir arquivo de cena"), source.errorString());
+        return false;
+    }
+    const QByteArray contents = source.readAll();
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(contents, &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+        reportError(QStringLiteral("Arquivo de cena inválido"), parseError.errorString());
+        return false;
+    }
+
+    const QJsonValue versionValue = document.object().value(QStringLiteral("version"));
+    const int version = versionValue.isUndefined() ? 0 : versionValue.toInt(-1);
+    if (version < 0 || version > 2) {
+        reportError(QStringLiteral("Versão de cena não suportada"),
+                    QStringLiteral("Este arquivo foi criado por uma versão incompatível do aplicativo."));
+        return false;
+    }
+
+    const QString importedName = sourceInfo.completeBaseName();
+    if (!isValidSceneName(importedName)) {
+        reportError(QStringLiteral("Nome de arquivo inválido"),
+                    QStringLiteral("Renomeie o arquivo para usar apenas letras sem acento, números, espaços, hífen ou sublinhado (até 64 caracteres)."));
+        return false;
+    }
+
+    if (!QDir().mkpath(scenesDirectory())) {
+        reportError(QStringLiteral("Falha ao importar cena"),
+                    QStringLiteral("Não foi possível criar a pasta de cenas."));
+        return false;
+    }
+    const QString destinationPath = scenesDirectory() + "/" + importedName + ".json";
+    if (QFile::exists(destinationPath)) {
+        reportError(QStringLiteral("Cena já existe"),
+                    QStringLiteral("Já existe uma cena com o nome %1.").arg(importedName));
+        return false;
+    }
+
+    QSaveFile destination(destinationPath);
+    if (!destination.open(QIODevice::WriteOnly) ||
+        destination.write(contents) != contents.size() ||
+        !destination.commit()) {
+        reportError(QStringLiteral("Falha ao importar cena"), destination.errorString());
+        return false;
+    }
+
+    emit scenesChanged();
+    setStatus(QStringLiteral("Cena importada: %1").arg(importedName));
+    return true;
+}
+
 void StudioController::deleteScene(const QString &name)
 {
     const QString safeName = name.trimmed();
