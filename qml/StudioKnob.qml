@@ -50,12 +50,31 @@ Dial {
 
     handle: Item { width: 1; height: 1; visible: false }
 
+    property int pendingTapCount: 0
+
+    // Contagem explícita de dois toques curtos: não depende do gesto
+    // doubleTapped do estilo nativo do Dial, que pode ser consumido pelo
+    // controle interno em algumas combinações de Qt/desktop.
+    Timer {
+        id: tapResetTimer
+        interval: 450
+        repeat: false
+        onTriggered: control.pendingTapCount = 0
+    }
+
     TapHandler {
         acceptedButtons: Qt.LeftButton
         gesturePolicy: TapHandler.ReleaseWithinBounds
-        onDoubleTapped: {
-            control.value = control.resetValue
-            control.resetRequested()
+        onTapped: {
+            if (control.pendingTapCount === 1 && tapResetTimer.running) {
+                tapResetTimer.stop()
+                control.pendingTapCount = 0
+                control.value = control.resetValue
+                control.resetRequested()
+            } else {
+                control.pendingTapCount = 1
+                tapResetTimer.restart()
+            }
         }
     }
 
