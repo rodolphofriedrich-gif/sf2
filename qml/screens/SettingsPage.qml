@@ -3,39 +3,43 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 {
+    id: root
+    required property var appWindow
+    required property var studio
+    required property var theme
                     ColumnLayout {
                         anchors.fill: parent
                         spacing: 12
-                        Label { text: "CONFIGURAÇÕES"; color: window.textMain; font.pixelSize: 19; font.bold: true }
-                        Label { text: "Preferências gerais e comportamento do FluidSynth Studio."; color: window.textMuted; font.pixelSize: 12 }
+                        Label { text: "CONFIGURAÇÕES"; color: appWindow.textMain; font.pixelSize: 19; font.bold: true }
+                        Label { text: "Preferências gerais e comportamento do FluidSynth Studio."; color: appWindow.textMuted; font.pixelSize: 12 }
                         Rectangle { Layout.fillWidth: true; height: 1; color: "#303438" }
                         Frame {
                             Layout.fillWidth: true
-                            background: Rectangle { color: window.panel; radius: 9; border.color: window.line }
+                            background: Rectangle { color: appWindow.panel; radius: 9; border.color: appWindow.line }
                             ColumnLayout {
                                 anchors.fill: parent
                                 Label { text: "INTERFACE"; color: "#D8C69F"; font.pixelSize: 11; font.bold: true }
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    Label { text: "Tema visual"; color: window.textMain; Layout.fillWidth: true }
-                                    Label { text: "Azul escuro • padrão de estúdio"; color: window.textMuted }
+                                    Label { text: "Tema visual"; color: appWindow.textMain; Layout.fillWidth: true }
+                                    Label { text: "Azul escuro • padrão de estúdio"; color: appWindow.textMuted }
                                 }
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    Label { text: "Idioma"; color: window.textMain; Layout.fillWidth: true }
-                                    Label { text: "Português (Brasil)"; color: window.textMuted }
+                                    Label { text: "Idioma"; color: appWindow.textMain; Layout.fillWidth: true }
+                                    Label { text: "Português (Brasil)"; color: appWindow.textMuted }
                                 }
                             }
                         }
                         Frame {
                             Layout.fillWidth: true
-                            background: Rectangle { color: window.panel; radius: 9; border.color: window.line }
+                            background: Rectangle { color: appWindow.panel; radius: 9; border.color: appWindow.line }
                             ColumnLayout {
                                 anchors.fill: parent
                                 Label { text: "MOTOR FLUIDSYNTH"; color: "#D8C69F"; font.pixelSize: 11; font.bold: true }
                                 Label {
                                     text: "A integração utilizará a biblioteca instalada no sistema. O aplicativo manterá suas configurações isoladas e não substituirá o FluidSynth, Qsynth ou REAPER."
-                                    color: window.textMuted
+                                    color: appWindow.textMuted
                                     wrapMode: Text.WordWrap
                                     Layout.fillWidth: true
                                 }
