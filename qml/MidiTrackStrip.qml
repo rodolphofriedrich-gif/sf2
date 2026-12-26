@@ -192,6 +192,9 @@ Frame {
                             font.pixelSize: 11
                             elide: Text.ElideRight
                             Layout.fillWidth: true
+                            HoverHandler { id: presetNameHover }
+                            ToolTip.visible: presetNameHover.hovered
+                            ToolTip.text: layerDelegate.modelData.preset
                         }
                         ToolButton {
                             text: "✎"
