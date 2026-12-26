@@ -202,9 +202,9 @@ Item {
                         delegate: MidiTrackStrip {
                             required property int index
                             trackIndex: appWindow.currentTrackPage * root.tracksPerPage + index
-                            width: Math.max(140,
+                            width: Math.max(140, Math.min(190,
                                 (tracksViewport.width - (root.visibleTrackCount - 1) * tracksRow.spacing) /
-                                Math.max(1, root.visibleTrackCount))
+                                Math.max(1, root.visibleTrackCount)))
                             height: tracksViewport.height
                             trackData: studio.tracks[trackIndex]
                             studio: root.studio
