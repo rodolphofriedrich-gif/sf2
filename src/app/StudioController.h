@@ -80,6 +80,8 @@ public:
     Q_INVOKABLE void setEffects(bool reverb, bool chorus);
     Q_INVOKABLE void saveScene(const QString &name);
     Q_INVOKABLE bool loadScene(const QString &name);
+    Q_INVOKABLE bool renameScene(const QString &oldName, const QString &newName);
+    Q_INVOKABLE bool duplicateScene(const QString &sourceName, const QString &newName);
     Q_INVOKABLE void deleteScene(const QString &name);
 
 signals:
