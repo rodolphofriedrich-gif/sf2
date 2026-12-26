@@ -17,6 +17,7 @@ Item {
             Item { Layout.fillWidth: true }
             Button {
                 text: "+ Nova cena"
+                enabled: studio.engineRunning
                 onClicked: appWindow.openNewSceneDialog()
                 palette.buttonText: appWindow.theme.textStrong
                 background: Rectangle { color: appWindow.theme.buttonBg; radius: 7; border.color: appWindow.theme.buttonBorder }
@@ -27,6 +28,15 @@ Item {
             text: "Salve e recupere configurações completas do estúdio, seguindo o conceito de cenas do bs-16i."
             color: appWindow.textMuted
             font.pixelSize: 12
+        }
+
+        Label {
+            visible: !studio.engineRunning
+            text: "Ligue o motor para salvar uma cena. Ao carregar uma cena, o motor será iniciado automaticamente."
+            color: appWindow.accent
+            font.pixelSize: 10
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
         }
 
         Rectangle { Layout.fillWidth: true; height: 1; color: appWindow.line }
