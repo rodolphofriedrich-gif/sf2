@@ -1,6 +1,6 @@
 # FluidSynth Studio Linux
 
-Aplicativo desktop Qt 6/QML para síntese SoundFont no Linux, usando a biblioteca FluidSynth instalada no sistema.
+Aplicativo desktop Qt 6/QML para tocar instrumentos SoundFont no Linux, usando uma instância própria da biblioteca FluidSynth instalada no sistema.
 
 ## Dependências
 
@@ -8,28 +8,56 @@ Aplicativo desktop Qt 6/QML para síntese SoundFont no Linux, usando a bibliotec
 sudo apt install git cmake ninja-build g++ pkg-config qt6-base-dev qt6-declarative-dev libfluidsynth-dev libasound2-dev
 ```
 
-## Compilar
+## Compilar e testar
 
 ```bash
 git clone https://github.com/rodolphofriedrich-gif/sf2.git
 cd sf2
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
+ctest --test-dir build --output-on-failure
 ./build/fluidsynth-studio
 ```
 
+Para gerar um pacote Debian depois da compilação:
+
+```bash
+cpack --config build/CPackConfig.cmake -G DEB
+```
+
+A integração com o desktop instala o arquivo `.desktop`, o ícone SVG e os metadados AppStream.
+
+## Recursos implementados (0.3.0)
+
+- Instância própria do FluidSynth, isolada das outras aplicações.
+- Carregamento de SoundFonts SF2/SF3 e seleção de presets.
+- Mixer de 16 canais lógicos, com camadas de vários instrumentos no mesmo canal.
+- Volume, PAN, Mute múltiplo e Solo exclusivo.
+- Entrada MIDI por ALSA Sequencer, conexão individual de controladores e seleção de canal de destino.
+- Atualização automática da lista de dispositivos ao conectar/remover portas MIDI (ALSA System Announce).
+- Histórico dos dez eventos MIDI mais recentes para diagnóstico.
+- Teclado virtual de duas oitavas para testar instrumentos sem controlador físico.
+- Comando PANIC para interromper notas presas.
+- Busca de SoundFonts e filtragem de presets.
+- Salvamento atômico de cenas com validação de nomes e schema versionado; cenas antigas sem versão continuam compatíveis.
+- Arrastar e soltar arquivos SF2/SF3 na janela.
+- Atalhos: Ctrl+S (nova cena), Ctrl+O (carregar SoundFont), Ctrl+L (motor), F5 (atualizar MIDI), Delete (excluir cena selecionada).
+- Inicialização opcional por linha de comando: `--soundfont arquivo.sf2`, `--scene nome` e `--version`.
+- Diálogo Sobre, tooltips em controles e avisos modais para falhas importantes.
+
 ## Organização da interface
 
-A interface usa Qt Quick/QML e tema escuro grafite inspirado em estações de trabalho de áudio digital (DAWs). As cores e tokens visuais ficam em `qml/StudioTheme.qml`.
+A interface usa Qt Quick/QML e tema escuro grafite. Os tokens visuais ficam em `qml/StudioTheme.qml`; as telas são componentes independentes e `Main.qml` coordena navegação, diálogos, atalhos e arrastar/soltar.
 
-As telas são componentes independentes: Mixer MIDI, SoundFonts, Efeitos, Edição de timbre, Cenas, Áudio e MIDI e Configurações. A janela principal (`qml/Main.qml`) coordena navegação, estado compartilhado e diálogos. Cabeçalho, navegação, faixas de canal, potenciômetros e faders também são componentes reutilizáveis.
+A arquitetura atual ainda centraliza funções de áudio, MIDI, mixer e cenas em `StudioController`. A separação em serviços menores será feita incrementalmente, sem substituir a instância FluidSynth já funcional nem colocar chamadas concorrentes no motor de áudio sem uma estratégia de sincronização comprovada.
 
-A estrutura detalhada e as convenções para novas telas estão em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+## Limitações conhecidas / próximos passos
 
-## Estado
+- O carregamento de SoundFont ainda é síncrono; torná-lo assíncrono exige sincronização explícita com o ciclo de áudio.
+- O polling MIDI atual foi mantido por estabilidade; a substituição por `QSocketNotifier` requer validar descritores e comportamento em diferentes backends ALSA.
+- Os medidores RMS/peak por canal ainda não foram implementados. A interface não simula níveis de áudio.
+- Delay, Compressor, edição real de timbre/NRPN, sends de efeitos por canal, key-split/zone, render WAV, playback de arquivos MIDI e MIDI clock ainda não estão implementados.
+- Preferências persistentes e tradução completa PT/EN ainda não estão implementadas.
+- Testes automatizados cobrem atualmente a validação de nomes de cena; testes de áudio headless e testes físicos de áudio/MIDI continuam necessários.
 
-A versão 0.2.0 implementa inicialização isolada do FluidSynth, saída de áudio própria, carregamento SF2/SF3, listagem de presets, atribuição de várias camadas de instrumentos ao mesmo canal lógico, controles de mixer, efeitos globais e gerenciamento básico de cenas.
-
-A entrada MIDI utiliza uma porta própria do ALSA Sequencer. Na tela **Áudio e MIDI**, o usuário pode atualizar a lista de portas de entrada, conectar ou desconectar cada controlador e direcionar cada dispositivo a um dos 16 canais lógicos do mixer. Os eventos de notas, controles e pitch bend são encaminhados para todas as camadas atribuídas ao canal de destino.
-
-O aplicativo não modifica a instalação do FluidSynth nem as configurações globais de áudio/MIDI do sistema. A seleção de dispositivos MIDI é feita dentro do aplicativo. A validação física com teclado/controlador ainda é necessária.
+O aplicativo não modifica a instalação do FluidSynth nem as configurações globais de áudio/MIDI do sistema. Testes físicos com áudio e controladores continuam necessários para a validação final.
