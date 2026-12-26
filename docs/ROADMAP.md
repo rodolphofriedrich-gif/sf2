@@ -13,6 +13,8 @@
 - [x] Atalhos de teclado, arrastar/soltar SoundFonts, tooltips e diálogo Sobre.
 - [x] Comando Panic.
 - [x] Histórico de eventos MIDI recebidos.
+- [x] Key range (split/zone) por camada de instrumento.
+- [x] Sends de Reverb/Chorus por canal via CC91/CC93.
 - [x] Detecção de entrada/remoção de portas MIDI por ALSA System Announce.
 - [x] Testes unitários da validação de nomes de cena e execução no CI.
 - [x] Instalação desktop Linux, ícone, metadados AppStream e empacotamento DEB inicial.
@@ -28,8 +30,6 @@
 
 ## Recursos musicais
 - [ ] Medição RMS/peak real, sem estimativas baseadas em atividade MIDI.
-- [ ] Sends de Reverb/Chorus por canal.
-- [ ] Key range e split/zone por camada.
 - [ ] Bank select/RPN avançado quando não coberto pelo seletor de presets.
 - [ ] Edição de parâmetros por NRPN quando a implementação FluidSynth/preset suportar o recurso.
 - [ ] Curvas de velocity e aftertouch por canal.
