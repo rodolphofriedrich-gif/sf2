@@ -1181,10 +1181,15 @@ void StudioController::applyScene(const QJsonObject &scene)
             m_solos[i] = solos[i].toBool();
         if (i < programs.size())
             m_programs[i] = programs[i].toInt();
-        if (i < scene.value(QStringLiteral("reverbSends")).toArray().size())
-            m_reverbSends[i] = std::clamp(scene.value(QStringLiteral("reverbSends")).toArray()[i].toDouble(40.0 / 127.0), 0.0, 1.0);
-        if (i < scene.value(QStringLiteral("chorusSends")).toArray().size())
-            m_chorusSends[i] = std::clamp(scene.value(QStringLiteral("chorusSends")).toArray()[i].toDouble(0.0), 0.0, 1.0);
+        // Scenes without effect-send fields (schemas 0 and 1) use GM defaults.
+        m_reverbSends[i] = 40.0 / 127.0;
+        m_chorusSends[i] = 0.0;
+        const QJsonArray savedReverbSends = scene.value(QStringLiteral("reverbSends")).toArray();
+        const QJsonArray savedChorusSends = scene.value(QStringLiteral("chorusSends")).toArray();
+        if (i < savedReverbSends.size())
+            m_reverbSends[i] = std::clamp(savedReverbSends[i].toDouble(40.0 / 127.0), 0.0, 1.0);
+        if (i < savedChorusSends.size())
+            m_chorusSends[i] = std::clamp(savedChorusSends[i].toDouble(0.0), 0.0, 1.0);
     }
 
     // Garante solo exclusivo (primeiro canal solo vence).
