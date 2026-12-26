@@ -1304,13 +1304,20 @@ bool StudioController::loadScene(const QString &name)
           scene.value(QStringLiteral("channelLayers")).toArray().size() <= 16));
 
     bool layersValid = true;
+    int totalLayerCount = 0;
     const QJsonArray layerChannels = scene.value(QStringLiteral("channelLayers")).toArray();
     for (const QJsonValue &channelValue : layerChannels) {
         if (!channelValue.isArray()) {
             layersValid = false;
             break;
         }
-        for (const QJsonValue &layerValue : channelValue.toArray()) {
+        const QJsonArray channelLayers = channelValue.toArray();
+        totalLayerCount += channelLayers.size();
+        if (channelLayers.size() > 240 || totalLayerCount > 240) {
+            layersValid = false;
+            break;
+        }
+        for (const QJsonValue &layerValue : channelLayers) {
             if (!layerValue.isObject()) {
                 layersValid = false;
                 break;
@@ -1324,9 +1331,14 @@ bool StudioController::loadScene(const QString &name)
             const QJsonValue highKey = layer.value(QStringLiteral("highKey"));
             const int low = lowKey.isUndefined() ? 0 : lowKey.toInt(-1);
             const int high = highKey.isUndefined() ? 127 : highKey.toInt(-1);
+            const bool bankValid = bank.isUndefined() ||
+                (bank.isDouble() && bank.toDouble() >= 0.0 && bank.toDouble() <= 16383.0 &&
+                 std::floor(bank.toDouble()) == bank.toDouble());
+            const bool programValid = program.isUndefined() ||
+                (program.isDouble() && program.toDouble() >= 0.0 && program.toDouble() <= 127.0 &&
+                 std::floor(program.toDouble()) == program.toDouble());
             if ((!font.isUndefined() && !font.isString()) ||
-                (!bank.isUndefined() && !bank.isDouble()) ||
-                (!program.isUndefined() && !program.isDouble()) ||
+                !bankValid || !programValid ||
                 (!path.isUndefined() && !path.isString()) ||
                 low < 0 || low > 127 || high < 0 || high > 127 || low > high) {
                 layersValid = false;
