@@ -93,6 +93,8 @@ public:
     Q_INVOKABLE void noteOff(int midiChannel, int key);
     Q_INVOKABLE void controlChange(int midiChannel, int controller, int value);
     Q_INVOKABLE void pitchBend(int midiChannel, int value);
+    Q_INVOKABLE void channelPressure(int midiChannel, int value);
+    Q_INVOKABLE void keyPressure(int midiChannel, int key, int value);
     Q_INVOKABLE void panic();
     Q_INVOKABLE void reportError(const QString &title, const QString &message);
     static bool isValidSceneName(const QString &name);

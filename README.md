@@ -60,6 +60,7 @@ CC7 e CC10 recebidos do controlador atualizam o volume e o pan das faixas que re
 - Carregamento de SoundFonts SF2/SF3 e seleção de presets.
 - Teclado virtual de duas oitavas para testar instrumentos.
 - Detecção automática de conexão e remoção de portas MIDI pelo ALSA System Announce.
+- Roteamento de channel aftertouch e polyphonic key pressure para faixas/camadas compatíveis com o canal e a zona de teclas.
 - Histórico dos dez eventos MIDI mais recentes e logs categorizados.
 - Botão PANIC global e Panic por faixa.
 - Busca de SoundFonts e presets.

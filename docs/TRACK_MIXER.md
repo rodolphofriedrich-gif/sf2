@@ -17,7 +17,7 @@
 2. O controlador pode preservar o canal MIDI enviado ou forçar um canal 1–16.
 3. O evento é entregue a cada faixa cujo `midiChannel` corresponde ao canal efetivo ou esteja configurado como -1 (Todos).
 4. Cada instrumento da faixa aplica sua zona `lowKey..highKey`.
-5. Notas, note-off, CCs e pitch bend são encaminhados às camadas que correspondem à faixa.
+5. Notas, note-off, CCs, pitch bend, channel aftertouch e polyphonic key pressure são encaminhados às camadas. A pressão por nota respeita a zona de teclas.
 
 Duas ou mais faixas podem ouvir o mesmo canal MIDI. Isso permite que seus faders, panoramas, mutes, solos e sends sejam independentes.
 

@@ -29,6 +29,8 @@ constexpr int MidiNoteOff = 0x80;
 constexpr int MidiNoteOn = 0x90;
 constexpr int MidiControlChange = 0xB0;
 constexpr int MidiPitchBend = 0xE0;
+constexpr int MidiKeyPressure = 0xA0;
+constexpr int MidiChannelPressure = 0xD0;
 constexpr int TracksChangedIntervalMs = 16;
 constexpr int ReverbTrimNeutral = 64;
 }
@@ -43,6 +45,8 @@ StudioController::StudioController(QObject *parent)
                 case MidiNoteOff: noteOff(channel, data1); break;
                 case MidiControlChange: controlChange(channel, data1, data2); break;
                 case MidiPitchBend: pitchBend(channel, data1); break;
+                case MidiChannelPressure: channelPressure(channel, data1); break;
+                case MidiKeyPressure: keyPressure(channel, data1, data2); break;
                 default: break; // Program Change não substitui as camadas escolhidas no mixer.
                 }
             }, Qt::QueuedConnection);
@@ -283,6 +287,8 @@ void StudioController::recordMidiEvent(int type, int channel, int data1, int dat
     case MidiNoteOff: description = QStringLiteral("Nota %1 · Off").arg(data1); break;
     case MidiControlChange: description = QStringLiteral("CC %1 = %2").arg(data1).arg(data2); break;
     case MidiPitchBend: description = QStringLiteral("Pitch Bend = %1").arg(data1 - 8192); break;
+    case MidiChannelPressure: description = QStringLiteral("Aftertouch = %1").arg(data1); break;
+    case MidiKeyPressure: description = QStringLiteral("Aftertouch nota %1 = %2").arg(data1).arg(data2); break;
     default: return;
     }
 
@@ -588,6 +594,22 @@ void StudioController::pollMidiInput()
             recordMidiEvent(MidiPitchBend, channel, event->data.control.value + 8192, 0);
             emit midiEventReceived(MidiPitchBend, channel,
                                    event->data.control.value + 8192, 0);
+            break;
+        }
+        case SND_SEQ_EVENT_CHANPRESS: {
+            const int sourceChannel = event->data.control.channel;
+            const int channel = forcedChannel >= 0 ? forcedChannel : sourceChannel;
+            recordMidiEvent(MidiChannelPressure, channel, event->data.control.value, 0);
+            emit midiEventReceived(MidiChannelPressure, channel, event->data.control.value, 0);
+            break;
+        }
+        case SND_SEQ_EVENT_KEYPRESS: {
+            const int sourceChannel = event->data.note.channel;
+            const int channel = forcedChannel >= 0 ? forcedChannel : sourceChannel;
+            recordMidiEvent(MidiKeyPressure, channel, event->data.note.note,
+                            event->data.note.velocity);
+            emit midiEventReceived(MidiKeyPressure, channel, event->data.note.note,
+                                   event->data.note.velocity);
             break;
         }
         default:
@@ -970,6 +992,35 @@ void StudioController::setTrackChorusSend(int trackIndex, int value)
         return;
     m_tracks[trackIndex].chorusSend = std::clamp(value, 0, 127);
     applyTrackMix(trackIndex);
+}
+
+void StudioController::channelPressure(int midiChannel, int value)
+{
+    if (!m_synth || midiChannel < 0 || midiChannel > 15 || value < 0 || value > 127)
+        return;
+
+    for (const Track &track : m_tracks) {
+        if (!trackReceivesMidi(track, midiChannel))
+            continue;
+        for (const InstrumentLayer &layer : track.layers)
+            fluid_synth_channel_pressure(m_synth, layer.synthChannel, value);
+    }
+}
+
+void StudioController::keyPressure(int midiChannel, int key, int value)
+{
+    if (!m_synth || midiChannel < 0 || midiChannel > 15 ||
+        key < 0 || key > 127 || value < 0 || value > 127)
+        return;
+
+    for (const Track &track : m_tracks) {
+        if (!trackReceivesMidi(track, midiChannel))
+            continue;
+        for (const InstrumentLayer &layer : track.layers) {
+            if (key >= layer.lowKey && key <= layer.highKey)
+                fluid_synth_key_pressure(m_synth, layer.synthChannel, key, value);
+        }
+    }
 }
 
 void StudioController::panicTrack(int trackIndex)

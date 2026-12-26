@@ -28,7 +28,8 @@
 ## Recursos musicais
 - [ ] Medição RMS/peak real por faixa.
 - [ ] MIDI Learn e atribuição configurável de CCs.
-- [ ] Aftertouch e RPN/NRPN.
+- [x] Roteamento de channel aftertouch e polyphonic key pressure para camadas compatíveis.
+- [ ] RPN/NRPN.
 - [ ] Curvas de velocity.
 - [ ] Playback de arquivos MIDI e render offline WAV.
 - [ ] MIDI Clock/MTC e transição suave de cenas.
