@@ -12,10 +12,9 @@ Frame {
     signal selected()
     property bool editingName: false
 
-    Layout.fillWidth: true
     Layout.fillHeight: true
-    Layout.minimumWidth: 98
-    padding: 5
+    Layout.minimumWidth: 150
+    padding: 7
 
     readonly property var trackColors: [
         "#D6A34A", "#63A6A0", "#8C91D2", "#C87979",
@@ -30,7 +29,7 @@ Frame {
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 4
+        spacing: 6
 
         Rectangle {
             Layout.fillWidth: true
@@ -41,12 +40,12 @@ Frame {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 2
+            spacing: 4
             Label {
                 visible: !nameEditor.visible
                 text: root.trackData.name
                 color: root.theme.textMain
-                font.pixelSize: 10
+                font.pixelSize: 13
                 font.bold: true
                 elide: Text.ElideRight
                 Layout.fillWidth: true
@@ -56,6 +55,7 @@ Frame {
                     onDoubleClicked: {
                         root.editingName = true
                         nameEditor.text = root.trackData.name
+                        nameEditor.forceActiveFocus()
                     }
                 }
             }
@@ -63,9 +63,9 @@ Frame {
                 id: nameEditor
                 visible: root.editingName
                 Layout.fillWidth: true
-                Layout.preferredHeight: 26
+                Layout.preferredHeight: 30
                 maximumLength: 32
-                font.pixelSize: 9
+                font.pixelSize: 12
                 text: root.trackData.name
                 onAccepted: {
                     root.studio.setTrackName(root.trackIndex, text)
@@ -80,20 +80,19 @@ Frame {
             }
             ToolButton {
                 text: "⋯"
-                padding: 1
-                font.pixelSize: 12
+                padding: 2
+                font.pixelSize: 16
                 ToolTip.visible: hovered
                 ToolTip.text: "Selecionar esta faixa"
                 onClicked: root.selected()
             }
         }
 
-
         ComboBox {
             id: midiInput
             Layout.fillWidth: true
-            Layout.preferredHeight: 28
-            font.pixelSize: 8
+            Layout.preferredHeight: 32
+            font.pixelSize: 11
             model: ["Todos", "MIDI 1", "MIDI 2", "MIDI 3", "MIDI 4", "MIDI 5", "MIDI 6", "MIDI 7",
                     "MIDI 8", "MIDI 9", "MIDI 10", "MIDI 11", "MIDI 12", "MIDI 13", "MIDI 14",
                     "MIDI 15", "MIDI 16"]
@@ -102,12 +101,14 @@ Frame {
                 root.selected()
                 root.studio.setTrackMidiChannel(root.trackIndex, currentIndex - 1)
             }
+            ToolTip.visible: hovered
+            ToolTip.text: "Canal de entrada MIDI desta faixa"
         }
 
         StudioKnob {
             Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: 58
-            Layout.preferredHeight: 76
+            Layout.preferredWidth: 72
+            Layout.preferredHeight: 88
             caption: "PAN"
             suffix: ""
             resetValue: 50
@@ -119,33 +120,47 @@ Frame {
 
         Button {
             Layout.fillWidth: true
-            Layout.preferredHeight: 30
-            text: "+ Instrumento"
-            font.pixelSize: 9
+            Layout.preferredHeight: 34
+            text: "＋  Adicionar instrumento"
+            font.pixelSize: 11
             onClicked: {
                 root.selected()
                 root.assignInstrument(root.trackIndex, root.studio.activeSoundFont)
             }
             palette.buttonText: root.theme.textStrong
-            background: Rectangle { color: root.theme.buttonBg; radius: 6; border.color: root.theme.buttonBorder }
+            background: Rectangle {
+                color: root.theme.buttonBg
+                radius: 6
+                border.color: parent.visualFocus ? root.theme.textStrong : root.theme.buttonBorder
+                border.width: parent.visualFocus ? 2 : 1
+            }
         }
 
         ListView {
             id: layerList
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(145, contentHeight)
+            Layout.preferredHeight: Math.min(170, contentHeight)
             Layout.minimumHeight: 0
             visible: root.trackData.layers.length > 0
             clip: true
-            spacing: 4
+            spacing: 5
             model: root.trackData.layers
+            activeFocusOnTab: true
+            ScrollBar.vertical: ScrollBar {
+                policy: ScrollBar.AsNeeded
+                width: 9
+                contentItem: Rectangle {
+                    radius: 4
+                    color: parent.pressed ? root.theme.accent : root.theme.lineSoft
+                }
+            }
 
             delegate: Item {
                 id: layerDelegate
                 required property var modelData
                 required property int index
                 width: ListView.view.width
-                height: 34
+                height: 42
 
                 Rectangle {
                     anchors.fill: parent
@@ -157,30 +172,32 @@ Frame {
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 5
-                    anchors.rightMargin: 4
+                    anchors.leftMargin: 7
+                    anchors.rightMargin: 5
                     spacing: 2
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: 3
+                        spacing: 4
                         Rectangle {
-                            width: 6
-                            height: 6
-                            radius: 3
+                            width: 7
+                            height: 7
+                            radius: 4
                             color: layerDelegate.modelData.muted ? root.theme.danger :
                                    (layerDelegate.modelData.solo ? root.theme.accent : root.theme.success)
                         }
                         Label {
                             text: layerDelegate.modelData.preset
                             color: layerDelegate.modelData.muted ? root.theme.textMuted : root.theme.textMain
-                            font.pixelSize: 8
+                            font.pixelSize: 11
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
                         ToolButton {
-                            text: "⋯"
-                            padding: 0
-                            font.pixelSize: 11
+                            text: "✎"
+                            padding: 1
+                            font.pixelSize: 12
+                            ToolTip.visible: hovered
+                            ToolTip.text: "Editar instrumento"
                             onClicked: {
                                 root.selected()
                                 instrumentPopup.layerIndex = layerDelegate.index
@@ -215,118 +232,169 @@ Frame {
             }
         }
 
-        Label {
+        Button {
             visible: root.trackData.layers.length === 0
             Layout.fillWidth: true
-            Layout.preferredHeight: 44
-            text: "Nenhum\ninstrumento"
-            color: root.theme.textMuted
-            font.pixelSize: 8
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
+            Layout.preferredHeight: 56
+            text: "＋\nAdicionar instrumento"
+            font.pixelSize: 12
+            onClicked: {
+                root.selected()
+                root.assignInstrument(root.trackIndex, root.studio.activeSoundFont)
+            }
+            palette.buttonText: root.theme.textSoft
+            background: Rectangle {
+                color: root.theme.surfaceDeep
+                radius: 6
+                border.color: root.theme.lineStrong
+                border.width: 1
+                border.style: Qt.DashLine
+            }
         }
 
         Rectangle { Layout.fillWidth: true; height: 1; color: root.theme.line }
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 1
+            spacing: 3
             RowLayout {
                 Layout.fillWidth: true
-                Label { text: "REV"; color: root.theme.textMuted; font.pixelSize: 7 }
+                Label { text: "REV"; color: root.theme.textMuted; font.pixelSize: 10; font.bold: true }
                 Slider {
+                    id: reverbSlider
                     Layout.fillWidth: true
-                    implicitHeight: 13
+                    implicitHeight: 22
                     from: 0
                     to: 127
                     value: root.trackData.reverbSend
                     onMoved: { root.selected(); root.studio.setTrackReverbSend(root.trackIndex, Math.round(value)) }
+                    handle: Rectangle {
+                        width: 14
+                        height: 14
+                        radius: 4
+                        x: reverbSlider.leftPadding + reverbSlider.visualPosition * (reverbSlider.availableWidth - width)
+                        y: reverbSlider.topPadding + (reverbSlider.availableHeight - height) / 2
+                        color: root.theme.accent
+                        border.color: root.theme.textStrong
+                    }
                     ToolTip.visible: hovered && pressed
                     ToolTip.text: "Reverb da faixa: " + Math.round(value)
                 }
+                Label { text: Math.round(root.trackData.reverbSend); color: root.theme.textMain; font.pixelSize: 10; font.family: root.theme.technicalFont }
             }
             RowLayout {
                 Layout.fillWidth: true
-                Label { text: "CHO"; color: root.theme.textMuted; font.pixelSize: 7 }
+                Label { text: "CHO"; color: root.theme.textMuted; font.pixelSize: 10; font.bold: true }
                 Slider {
+                    id: chorusSlider
                     Layout.fillWidth: true
-                    implicitHeight: 13
+                    implicitHeight: 22
                     from: 0
                     to: 127
                     value: root.trackData.chorusSend
                     onMoved: { root.selected(); root.studio.setTrackChorusSend(root.trackIndex, Math.round(value)) }
+                    handle: Rectangle {
+                        width: 14
+                        height: 14
+                        radius: 4
+                        x: chorusSlider.leftPadding + chorusSlider.visualPosition * (chorusSlider.availableWidth - width)
+                        y: chorusSlider.topPadding + (chorusSlider.availableHeight - height) / 2
+                        color: root.theme.accent
+                        border.color: root.theme.textStrong
+                    }
                     ToolTip.visible: hovered && pressed
                     ToolTip.text: "Chorus da faixa: " + Math.round(value)
                 }
+                Label { text: Math.round(root.trackData.chorusSend); color: root.theme.textMain; font.pixelSize: 10; font.family: root.theme.technicalFont }
             }
         }
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 2
+            spacing: 4
             Button {
                 Layout.fillWidth: true
-                text: root.trackData.muted ? "M●" : "M"
-                font.pixelSize: 9
+                Layout.minimumHeight: 30
+                text: root.trackData.muted ? "M ●" : "M"
+                font.pixelSize: 11
                 onClicked: { root.selected(); root.studio.setTrackMute(root.trackIndex, !root.trackData.muted) }
                 palette.buttonText: root.trackData.muted ? root.theme.textStrong : root.theme.textMuted
                 background: Rectangle {
                     radius: 5
                     color: root.trackData.muted ? root.theme.dangerBg : root.theme.surfaceRaised
-                    border.color: root.trackData.muted ? root.theme.danger : root.theme.line
+                    border.color: parent.visualFocus ? root.theme.textStrong :
+                                  (root.trackData.muted ? root.theme.danger : root.theme.line)
+                    border.width: parent.visualFocus ? 2 : 1
                 }
                 ToolTip.visible: hovered
                 ToolTip.text: "Mute da faixa"
             }
             Button {
                 Layout.fillWidth: true
-                text: root.trackData.solo ? "S●" : "S"
-                font.pixelSize: 9
+                Layout.minimumHeight: 30
+                text: root.trackData.solo ? "S ●" : "S"
+                font.pixelSize: 11
                 onClicked: { root.selected(); root.studio.setTrackSolo(root.trackIndex, !root.trackData.solo) }
                 palette.buttonText: root.trackData.solo ? root.theme.textStrong : root.theme.textMuted
                 background: Rectangle {
                     radius: 5
                     color: root.trackData.solo ? root.theme.soloBg : root.theme.surfaceRaised
-                    border.color: root.trackData.solo ? root.theme.accent : root.theme.line
+                    border.color: parent.visualFocus ? root.theme.textStrong :
+                                  (root.trackData.solo ? root.theme.accent : root.theme.line)
+                    border.width: parent.visualFocus ? 2 : 1
                 }
                 ToolTip.visible: hovered
                 ToolTip.text: "Solo exclusivo da faixa"
             }
             Button {
                 Layout.fillWidth: true
-                text: "!"
-                font.pixelSize: 9
+                Layout.minimumHeight: 30
+                text: "P"
+                font.pixelSize: 11
                 onClicked: { root.selected(); root.studio.panicTrack(root.trackIndex) }
                 palette.buttonText: root.theme.dangerText
-                background: Rectangle { color: root.theme.dangerBg; radius: 5; border.color: root.theme.dangerBorder }
+                background: Rectangle {
+                    color: root.theme.dangerBg
+                    radius: 5
+                    border.color: parent.visualFocus ? root.theme.textStrong : root.theme.dangerBorder
+                    border.width: parent.visualFocus ? 2 : 1
+                }
                 ToolTip.visible: hovered
-                ToolTip.text: "Pânico apenas nesta faixa"
+                ToolTip.text: "Pânico: interromper notas desta faixa"
             }
         }
 
-        Label { text: "VOLUME"; color: root.theme.textMuted; font.pixelSize: 8; Layout.alignment: Qt.AlignHCenter }
-        StudioFader {
-            id: trackFader
-            Layout.fillHeight: true
+        Label {
+            text: "VOLUME"
+            color: root.theme.textMuted
+            font.pixelSize: 11
+            font.bold: true
             Layout.alignment: Qt.AlignHCenter
-            compact: true
-            theme: root.theme
-            value: root.trackData.volume * 127
-            onMoved: { root.selected(); root.studio.setTrackVolume(root.trackIndex, value / 127.0) }
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignHCenter
+            spacing: 2
+            StudioFader {
+                id: trackFader
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredHeight: 184
+                Layout.maximumHeight: 184
+                compact: true
+                showDbScale: true
+                theme: root.theme
+                caption: root.trackData.name
+                value: root.trackData.volume * 127
+                onMoved: { root.selected(); root.studio.setTrackVolume(root.trackIndex, value / 127.0) }
+                onExactValueEdited: value => root.studio.setTrackVolume(root.trackIndex, value / 127.0)
+            }
         }
         Label {
             text: Math.round(root.trackData.volume * 127)
             color: root.theme.textMain
-            font.pixelSize: 10
+            font.pixelSize: 13
+            font.family: root.theme.technicalFont
             Layout.alignment: Qt.AlignHCenter
-        }
-        Label {
-            text: root.trackData.name
-            color: root.trackColors[root.trackIndex % root.trackColors.length]
-            font.pixelSize: 8
-            Layout.alignment: Qt.AlignHCenter
-            elide: Text.ElideRight
-            Layout.fillWidth: true
         }
     }
 
