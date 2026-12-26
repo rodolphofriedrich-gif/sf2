@@ -9,6 +9,7 @@ Frame {
     required property var studio
     required property var theme
     signal assignInstrument(int channel, string soundFont)
+
     Layout.fillWidth: true
     Layout.fillHeight: true
     Layout.minimumWidth: 72
@@ -18,6 +19,7 @@ Frame {
     ColumnLayout {
         anchors.fill: parent
         spacing: 5
+
         Label {
             text: "CH " + control.channelNumber
             color: control.theme.textMain
@@ -25,16 +27,19 @@ Frame {
             font.bold: true
             Layout.alignment: Qt.AlignHCenter
         }
+
         StudioKnob {
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: 60
             Layout.preferredHeight: 82
             caption: "PAN"
             resetValue: 50
+            theme: control.theme
             value: control.channelData.pan * 100
             onMoved: control.studio.setChannelPan(control.channelNumber - 1, value / 100.0)
             onResetRequested: control.studio.setChannelPan(control.channelNumber - 1, resetValue / 100.0)
         }
+
         Button {
             Layout.fillWidth: true
             Layout.preferredHeight: 38
@@ -46,6 +51,7 @@ Frame {
             palette.buttonText: control.theme.textMain
             background: Rectangle { color: control.theme.surfaceRaised; radius: 6; border.color: control.theme.line }
         }
+
         Label {
             text: control.channelData.soundFont
             color: control.theme.textMuted
@@ -54,6 +60,7 @@ Frame {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
         }
+
         Repeater {
             model: control.channelData.layers
             delegate: RowLayout {
@@ -75,45 +82,64 @@ Frame {
                 }
             }
         }
+
         RowLayout {
             Layout.fillWidth: true
             spacing: 3
+
             Button {
+                id: muteButton
                 Layout.fillWidth: true
                 text: "M"
                 checkable: true
-                checked: control.channelData.muted
                 font.pixelSize: 10
                 onClicked: control.studio.setChannelMute(control.channelNumber - 1, checked)
-                palette.buttonText: checked ? "#ffffff" : control.theme.textMuted
-                background: Rectangle { radius: 5; color: parent.checked ? "#482E2A" : control.theme.surfaceRaised; border.color: parent.checked ? control.theme.danger : control.theme.line }
+                palette.buttonText: muteButton.checked ? control.theme.textStrong : control.theme.textMuted
+                background: Rectangle {
+                    radius: 5
+                    color: muteButton.checked ? control.theme.dangerBg : control.theme.surfaceRaised
+                    border.color: muteButton.checked ? control.theme.danger : control.theme.line
+                }
+                // Binding reasserido a cada mudança do modelo; não quebra com o clique.
+                Binding {
+                    target: muteButton
+                    property: "checked"
+                    value: control.channelData.muted
+                }
             }
+
             Button {
                 id: soloButton
                 Layout.fillWidth: true
                 text: "S"
                 checkable: true
                 font.pixelSize: 10
-                onClicked: control.studio.setChannelSolo(control.channelNumber - 1, !control.channelData.solo)
-                palette.buttonText: checked ? "#ffffff" : control.theme.textMuted
-                background: Rectangle { radius: 5; color: soloButton.checked ? "#594523" : control.theme.surfaceRaised; border.color: soloButton.checked ? control.theme.accent : control.theme.line }
-                // O estado visual sempre acompanha o estado exclusivo mantido pelo motor.
+                onClicked: control.studio.setChannelSolo(control.channelNumber - 1, checked)
+                palette.buttonText: soloButton.checked ? control.theme.textStrong : control.theme.textMuted
+                background: Rectangle {
+                    radius: 5
+                    color: soloButton.checked ? control.theme.soloBg : control.theme.surfaceRaised
+                    border.color: soloButton.checked ? control.theme.accent : control.theme.line
+                }
                 Binding {
                     target: soloButton
                     property: "checked"
                     value: control.channelData.solo
-                    restoreMode: Binding.RestoreBindingOrValue
                 }
             }
         }
+
         Label { text: "VOLUME"; color: control.theme.textMuted; font.pixelSize: 8; Layout.alignment: Qt.AlignHCenter }
+
         StudioFader {
             Layout.fillHeight: true
             Layout.alignment: Qt.AlignHCenter
             compact: true
+            theme: control.theme
             value: control.channelData.volume * 127
             onMoved: control.studio.setChannelVolume(control.channelNumber - 1, value / 127.0)
         }
+
         Label { text: Math.round(control.channelData.volume * 127); color: control.theme.textMain; font.pixelSize: 10; Layout.alignment: Qt.AlignHCenter }
         Label { text: String(control.channelNumber); color: control.theme.textMuted; font.pixelSize: 10; Layout.alignment: Qt.AlignHCenter }
     }
