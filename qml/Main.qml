@@ -95,18 +95,26 @@ ApplicationWindow {
     }
 
     function openPresetDialog() {
-        // A propriedade soundFont do canal pode conter vários nomes unidos
-        // quando há camadas. O seletor precisa receber um nome real da biblioteca.
-        if (studio.soundFonts.length === 0) {
+        // O seletor trabalha sempre com um SoundFont individual, nunca com
+        // o texto agregado que identifica todas as camadas do canal.
+        if (studio.soundFonts.length === 0)
             studio.chooseSoundFont()
+
+        if (studio.soundFonts.length === 0) {
+            studio.status = "Carregue um SoundFont antes de atribuir um instrumento"
+            return
         }
 
-        if (studio.soundFonts.length > 0 &&
-                studio.soundFonts.indexOf(window.currentPresetSoundFont) < 0) {
-            window.currentPresetSoundFont = studio.activeSoundFont.length > 0
-                    ? studio.activeSoundFont : studio.soundFonts[0]
-        }
-        presetDialog.open()
+        var selected = window.currentPresetSoundFont
+        if (studio.soundFonts.indexOf(selected) < 0)
+            selected = studio.activeSoundFont
+        if (studio.soundFonts.indexOf(selected) < 0)
+            selected = studio.soundFonts[0]
+
+        window.currentPresetSoundFont = selected
+        // Aguarda a atualização do ComboBox e do modelo da lista antes de
+        // exibir o diálogo; evita abrir a lista com o SoundFont anterior.
+        Qt.callLater(function() { presetDialog.open() })
     }
 
     function openNewSceneDialog() { sceneDialog.open() }
