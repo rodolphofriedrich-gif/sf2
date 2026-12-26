@@ -7,6 +7,7 @@ Item {
     required property var appWindow
     required property var studio
     required property var theme
+    property bool showKeyboard: false
 
     ColumnLayout {
         anchors.fill: parent
@@ -93,9 +94,24 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            Label { text: "REVERB     CHORUS     DELAY"; color: appWindow.textMuted; font.pixelSize: 10 }
+            Button {
+                text: root.showKeyboard ? "Ocultar teclado" : "Teclado virtual"
+                onClicked: root.showKeyboard = !root.showKeyboard
+                palette.buttonText: appWindow.textMain
+                background: Rectangle { color: appWindow.panelRaised; radius: 6; border.color: appWindow.line }
+            }
+            Label { text: "REVERB     CHORUS"; color: appWindow.textMuted; font.pixelSize: 10 }
             Item { Layout.fillWidth: true }
             Label { text: "Mute múltiplo • Solo exclusivo • Camadas por canal"; color: appWindow.textMuted; font.pixelSize: 9 }
+        }
+
+        OnScreenKeyboard {
+            Layout.fillWidth: true
+            Layout.preferredHeight: root.showKeyboard ? 92 : 0
+            Layout.minimumHeight: 0
+            visible: root.showKeyboard
+            studio: root.studio
+            midiChannel: 0
         }
     }
 }
