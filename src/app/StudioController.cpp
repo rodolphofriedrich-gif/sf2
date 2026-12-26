@@ -240,7 +240,7 @@ void StudioController::refreshMidiDevices()
     const int ownClient = snd_seq_client_id(m_alsaSeq);
     while (snd_seq_query_next_client(m_alsaSeq, clientInfo) >= 0) {
         const int client = snd_seq_client_info_get_client(clientInfo);
-        if (client == ownClient)
+        if (client == ownClient || client == SND_SEQ_CLIENT_SYSTEM)
             continue;
 
         const QString clientName = QString::fromLocal8Bit(
@@ -355,7 +355,9 @@ void StudioController::pollMidiInput()
                                      event->type == SND_SEQ_EVENT_CLIENT_CHANGE ||
                                      event->type == SND_SEQ_EVENT_PORT_START ||
                                      event->type == SND_SEQ_EVENT_PORT_EXIT ||
-                                     event->type == SND_SEQ_EVENT_PORT_CHANGE;
+                                     event->type == SND_SEQ_EVENT_PORT_CHANGE ||
+                                     event->type == SND_SEQ_EVENT_PORT_SUBSCRIBED ||
+                                     event->type == SND_SEQ_EVENT_PORT_UNSUBSCRIBED;
         if (topologyChanged) {
             if (event->type == SND_SEQ_EVENT_PORT_EXIT ||
                 event->type == SND_SEQ_EVENT_CLIENT_EXIT) {
