@@ -92,6 +92,10 @@ Frame {
                 Layout.fillWidth: true
                 text: "M"
                 checkable: true
+                hoverEnabled: true
+                ToolTip.visible: hovered
+                ToolTip.delay: 400
+                ToolTip.text: "Mute — silenciar este canal"
                 font.pixelSize: 10
                 onClicked: control.studio.setChannelMute(control.channelNumber - 1, checked)
                 palette.buttonText: muteButton.checked ? control.theme.textStrong : control.theme.textMuted
@@ -113,6 +117,10 @@ Frame {
                 Layout.fillWidth: true
                 text: "S"
                 checkable: true
+                hoverEnabled: true
+                ToolTip.visible: hovered
+                ToolTip.delay: 400
+                ToolTip.text: "Solo — ouvir somente este canal"
                 font.pixelSize: 10
                 onClicked: control.studio.setChannelSolo(control.channelNumber - 1, checked)
                 palette.buttonText: soloButton.checked ? control.theme.textStrong : control.theme.textMuted
