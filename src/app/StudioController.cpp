@@ -5,6 +5,10 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QDateTime>
+#include <QRegularExpression>
+#include <QSaveFile>
+#include <QThread>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -50,9 +54,6 @@ StudioController::StudioController(QObject *parent)
         m_mutes[i] = false;
         m_solos[i] = false;
         m_programs[i] = 0;
-        m_channelSoundFontIds[i] = -1;
-        m_channelBanks[i] = 0;
-        m_channelPresetNumbers[i] = 0;
         m_channelSoundFontNames[i].clear();
         m_channelPresetNames[i].clear();
     }
@@ -119,6 +120,38 @@ void StudioController::setStatus(const QString &message)
     emit statusChanged();
 }
 
+bool StudioController::isValidSceneName(const QString &name)
+{
+    static const QRegularExpression safeName(QStringLiteral("^[A-Za-z0-9 _-]{1,64}$"));
+    return name == name.trimmed() && safeName.match(name).hasMatch();
+}
+
+void StudioController::reportError(const QString &title, const QString &message)
+{
+    emit errorOccurred(title.isEmpty() ? QStringLiteral("FluidSynth Studio") : title, message);
+    setStatus(message);
+}
+
+void StudioController::recordMidiEvent(int type, int channel, int data1, int data2)
+{
+    QString description;
+    switch (type) {
+    case MidiNoteOn: description = QStringLiteral("Nota %1 · Vel. %2").arg(data1).arg(data2); break;
+    case MidiNoteOff: description = QStringLiteral("Nota %1 · Off").arg(data1); break;
+    case MidiControlChange: description = QStringLiteral("CC %1 = %2").arg(data1).arg(data2); break;
+    case MidiPitchBend: description = QStringLiteral("Pitch Bend = %1").arg(data1 - 8192); break;
+    default: return;
+    }
+    QVariantMap item;
+    item.insert(QStringLiteral("time"), QDateTime::currentDateTime().toString(QStringLiteral("HH:mm:ss.zzz")));
+    item.insert(QStringLiteral("channel"), channel + 1);
+    item.insert(QStringLiteral("text"), description);
+    m_recentMidiEvents.prepend(item);
+    while (m_recentMidiEvents.size() > 10)
+        m_recentMidiEvents.removeLast();
+    emit recentMidiEventsChanged();
+}
+
 bool StudioController::openMidiInput()
 {
     if (m_alsaSeq)
@@ -147,6 +180,9 @@ bool StudioController::openMidiInput()
     }
 
     snd_seq_nonblock(m_alsaSeq, 1);
+    // Recebe anúncios de criação, remoção e alteração de portas do ALSA Sequencer.
+    snd_seq_connect_from(m_alsaSeq, m_alsaPort,
+                         SND_SEQ_CLIENT_SYSTEM, SND_SEQ_PORT_SYSTEM_ANNOUNCE);
     if (!m_midiPollTimer) {
         m_midiPollTimer = new QTimer(this);
         m_midiPollTimer->setInterval(4);
@@ -194,6 +230,7 @@ void StudioController::refreshMidiDevices()
     snd_seq_port_info_alloca(&portInfo);
     snd_seq_client_info_set_client(clientInfo, -1);
 
+    QSet<QString> availableSources;
     const int ownClient = snd_seq_client_id(m_alsaSeq);
     while (snd_seq_query_next_client(m_alsaSeq, clientInfo) >= 0) {
         const int client = snd_seq_client_info_get_client(clientInfo);
@@ -212,6 +249,7 @@ void StudioController::refreshMidiDevices()
 
             const int port = snd_seq_port_info_get_port(portInfo);
             const QString id = QString("%1:%2").arg(client).arg(port);
+            availableSources.insert(id);
             const QString portName = QString::fromLocal8Bit(
                 snd_seq_port_info_get_name(portInfo));
             if (!m_midiChannelMap.contains(id))
@@ -227,6 +265,14 @@ void StudioController::refreshMidiDevices()
     }
 
     m_midiDevices = devices;
+    for (auto it = m_connectedMidiSources.begin(); it != m_connectedMidiSources.end();) {
+        if (!availableSources.contains(*it)) it = m_connectedMidiSources.erase(it);
+        else ++it;
+    }
+    for (auto it = m_midiChannelMap.begin(); it != m_midiChannelMap.end();) {
+        if (!availableSources.contains(it.key())) it = m_midiChannelMap.erase(it);
+        else ++it;
+    }
     emit midiDevicesChanged();
 }
 
@@ -298,6 +344,17 @@ void StudioController::pollMidiInput()
         if (!event)
             continue;
 
+        const bool topologyChanged = event->type == SND_SEQ_EVENT_CLIENT_START ||
+                                     event->type == SND_SEQ_EVENT_CLIENT_EXIT ||
+                                     event->type == SND_SEQ_EVENT_PORT_START ||
+                                     event->type == SND_SEQ_EVENT_PORT_EXIT ||
+                                     event->type == SND_SEQ_EVENT_PORT_CHANGE;
+        if (topologyChanged) {
+            QTimer::singleShot(100, this, [this]() { refreshMidiDevices(); });
+            snd_seq_free_event(event);
+            continue;
+        }
+
         const QString sourceId = QString("%1:%2")
                                      .arg(event->source.client)
                                      .arg(event->source.port);
@@ -308,21 +365,24 @@ void StudioController::pollMidiInput()
 
         const int channel = m_midiChannelMap.value(sourceId, 0);
         switch (event->type) {
-        case SND_SEQ_EVENT_NOTEON:
-            emit midiEventReceived(MidiNoteOn, channel,
-                                   event->data.note.note,
-                                   event->data.note.velocity);
+        case SND_SEQ_EVENT_NOTEON: {
+            const int type = event->data.note.velocity == 0 ? MidiNoteOff : MidiNoteOn;
+            recordMidiEvent(type, channel, event->data.note.note, event->data.note.velocity);
+            emit midiEventReceived(type, channel, event->data.note.note, event->data.note.velocity);
             break;
+        }
         case SND_SEQ_EVENT_NOTEOFF:
-            emit midiEventReceived(MidiNoteOff, channel,
-                                   event->data.note.note, 0);
+            recordMidiEvent(MidiNoteOff, channel, event->data.note.note, 0);
+            emit midiEventReceived(MidiNoteOff, channel, event->data.note.note, 0);
             break;
         case SND_SEQ_EVENT_CONTROLLER:
+            recordMidiEvent(MidiControlChange, channel, event->data.control.param,
+                            event->data.control.value);
             emit midiEventReceived(MidiControlChange, channel,
-                                   event->data.control.param,
-                                   event->data.control.value);
+                                   event->data.control.param, event->data.control.value);
             break;
         case SND_SEQ_EVENT_PITCHBEND:
+            recordMidiEvent(MidiPitchBend, channel, event->data.control.value + 8192, 0);
             emit midiEventReceived(MidiPitchBend, channel,
                                    event->data.control.value + 8192, 0);
             break;
@@ -391,6 +451,13 @@ void StudioController::startEngine()
 void StudioController::stopEngine()
 {
     closeMidiInput();
+    if (m_synth) {
+        // Stoppe vozes nos 256 canais FluidSynth antes de destruir o driver de áudio.
+        for (int channel = 0; channel < 256; ++channel)
+            fluid_synth_all_sounds_off(m_synth, channel);
+        if (m_audio)
+            QThread::msleep(80);
+    }
     if (m_midiInputRunning) {
         m_midiInputRunning = false;
         emit midiInputRunningChanged();
@@ -417,12 +484,11 @@ void StudioController::stopEngine()
     m_soundFontIds.clear();
     m_presets.clear();
     m_activeSoundFont.clear();
+    m_recentMidiEvents.clear();
+    emit recentMidiEventsChanged();
     for (int channel = 0; channel < 16; ++channel) {
         m_channelLayers[channel].clear();
         m_programs[channel] = 0;
-        m_channelSoundFontIds[channel] = -1;
-        m_channelBanks[channel] = 0;
-        m_channelPresetNumbers[channel] = 0;
         m_channelSoundFontNames[channel].clear();
         m_channelPresetNames[channel].clear();
     }
@@ -598,9 +664,6 @@ void StudioController::selectPreset(int channel, const QString &soundFontName, i
         layer.presetName = QString::fromUtf8(fluid_preset_get_name(preset));
         m_channelLayers[channel].append(layer);
         m_programs[channel] = program;
-        m_channelSoundFontIds[channel] = soundFontId;
-        m_channelBanks[channel] = bank;
-        m_channelPresetNumbers[channel] = program;
         QStringList names;
         QStringList fonts;
         for (const auto &item : m_channelLayers[channel]) {
@@ -789,6 +852,20 @@ void StudioController::pitchBend(int channel, int value)
         fluid_synth_pitch_bend(m_synth, layer.synthChannel, value);
 }
 
+void StudioController::panic()
+{
+    if (!m_synth) {
+        setStatus(QStringLiteral("O motor está desligado"));
+        return;
+    }
+    for (int channel = 0; channel < 256; ++channel) {
+        fluid_synth_all_sounds_off(m_synth, channel);
+        fluid_synth_cc(m_synth, channel, 120, 0);
+        fluid_synth_cc(m_synth, channel, 123, 0);
+    }
+    setStatus(QStringLiteral("Pânico MIDI: todas as notas interrompidas"));
+}
+
 void StudioController::setEffects(bool reverb, bool chorus)
 {
     m_reverb = reverb;
@@ -821,6 +898,7 @@ QStringList StudioController::scenes() const
 QJsonObject StudioController::captureScene() const
 {
     QJsonObject scene;
+    scene["version"] = 1;
     scene["soundFont"] = m_activeSoundFont;
     scene["reverb"] = m_reverb;
     scene["chorus"] = m_chorus;
