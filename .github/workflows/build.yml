@@ -19,9 +19,15 @@ jobs:
         shell: bash
         run: |
           set +e
-          QT_QPA_PLATFORM=offscreen timeout 5s ./build/fluidsynth-studio
+          QT_QPA_PLATFORM=offscreen timeout 5s ./build/fluidsynth-studio >startup.log 2>&1
           result=$?
+          set -e
+          cat startup.log
           if [ "$result" -ne 124 ]; then
             echo "Application failed to remain open during the QML startup test (exit code: $result)."
+            exit 1
+          fi
+          if grep -E "QML .* (Binding loop detected|TypeError:|ReferenceError:|Unable to assign|Cannot assign)|failed to load component|module .* is not installed" startup.log; then
+            echo "QML startup reported binding or runtime errors."
             exit 1
           fi
