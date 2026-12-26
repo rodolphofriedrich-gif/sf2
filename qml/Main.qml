@@ -10,7 +10,7 @@ ApplicationWindow {
     minimumHeight: 700
     visible: true
     title: "FluidSynth Studio Linux"
-    color: "#101112"
+    color: window.theme.background
     property QtObject theme: StudioTheme {}
     property var controller: studio
 
@@ -49,7 +49,11 @@ ApplicationWindow {
             Layout.fillWidth: true
             Layout.fillHeight: true
             padding: 13
-            background: Rectangle { color: "#151719"; radius: 12; border.color: "#373A3D" }
+            background: Rectangle {
+                color: window.theme.canvasBg
+                radius: 12
+                border.color: window.theme.canvasBorder
+            }
 
             StackLayout {
                 anchors.fill: parent
@@ -150,7 +154,7 @@ ApplicationWindow {
             spacing: 8
             Label {
                 text: "Canal de destino: " + (window.currentPresetChannel + 1)
-                color: "#D6A34A"
+                color: window.accent
                 Layout.fillWidth: true
             }
             RowLayout {
@@ -168,6 +172,12 @@ ApplicationWindow {
                         studio.chooseSoundFont()
                         if (studio.soundFonts.length > 0)
                             window.currentPresetSoundFont = studio.activeSoundFont
+                    }
+                    palette.buttonText: window.theme.textStrong
+                    background: Rectangle {
+                        color: window.theme.buttonBg
+                        radius: 6
+                        border.color: window.theme.buttonBorder
                     }
                 }
             }
@@ -203,7 +213,7 @@ ApplicationWindow {
                     }
                     palette.buttonText: window.textMain
                     background: Rectangle {
-                        color: parent.down ? "#51442D" : window.panelRaised
+                        color: parent.down ? window.theme.accentSoft : window.panelRaised
                         radius: 5
                         border.color: window.line
                     }
