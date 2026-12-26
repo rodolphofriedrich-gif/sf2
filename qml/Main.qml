@@ -406,7 +406,7 @@ ApplicationWindow {
                 activeFocusOnTab: true
                 keyNavigationEnabled: true
                 model: studio.presetsForSoundFont(window.currentPresetSoundFont).map(function(preset, originalIndex) {
-                    const match = preset.match(/^(.*) · Banco (\\d+) · Programa (\\d+)$/)
+                    const match = preset.match(/^(.*) · Banco (\d+) · Programa (\d+)$/)
                     return {
                         name: match ? match[1] : preset,
                         bank: match ? match[2] : "",
