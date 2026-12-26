@@ -46,7 +46,7 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 10
+            spacing: 18
 
             Frame {
                 Layout.fillWidth: true
@@ -82,11 +82,12 @@ Item {
 
                     Label {
                         text: studio.soundFonts.length === 0
-                              ? "Nenhum SoundFont carregado. Use Adicionar SF2/SF3 para carregar um arquivo."
+                              ? "Arraste arquivos .sf2 ou .sf3 para esta área, ou use Adicionar SF2/SF3."
                               : "Carregados nesta sessão"
-                        color: appWindow.textMuted
+                        color: studio.soundFonts.length === 0 ? appWindow.accent : appWindow.textMuted
                         font.pixelSize: 12
                         Layout.fillWidth: true
+                        Layout.preferredHeight: studio.soundFonts.length === 0 ? 52 : 20
                         wrapMode: Text.WordWrap
                     }
 
@@ -127,7 +128,7 @@ Item {
                         delegate: Button {
                             required property string modelData
                             required property int index
-                            width: ListView.view.width
+                            width: Math.max(0, ListView.view.width - 14)
                             height: 48
                             onClicked: {
                                 studio.activateSoundFont(modelData)
@@ -137,7 +138,7 @@ Item {
                             contentItem: RowLayout {
                                 anchors.fill: parent
                                 anchors.leftMargin: 10
-                                anchors.rightMargin: 10
+                                anchors.rightMargin: 16
                                 Label {
                                     text: modelData
                                     color: appWindow.textMain
@@ -147,9 +148,18 @@ Item {
                                 }
                                 Label {
                                     text: studio.activeSoundFont === modelData ? "ATIVO" : "ATIVAR"
-                                    color: appWindow.accent
+                                    color: studio.activeSoundFont === modelData
+                                           ? appWindow.theme.background : appWindow.accent
                                     font.pixelSize: 10
                                     font.bold: true
+                                    padding: 5
+                                    background: Rectangle {
+                                        radius: 4
+                                        color: studio.activeSoundFont === modelData
+                                               ? appWindow.accent : "transparent"
+                                        border.color: appWindow.accent
+                                        border.width: 1
+                                    }
                                 }
                             }
                             background: Rectangle {
@@ -292,7 +302,7 @@ Item {
                         delegate: Button {
                             required property var modelData
                             required property int index
-                            width: ListView.view.width
+                            width: Math.max(0, ListView.view.width - 14)
                             height: 38
                             font.pixelSize: 12
                             onClicked: studio.selectPreset(
@@ -304,6 +314,9 @@ Item {
                             )
                             palette.buttonText: appWindow.textMain
                             contentItem: RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 8
+                                anchors.rightMargin: 18
                                 spacing: 6
                                 Label {
                                     text: modelData.name
