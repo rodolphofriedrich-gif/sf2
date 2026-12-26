@@ -354,6 +354,13 @@ ApplicationWindow {
                         window.currentPresetSoundFont = currentText
                         presetList.positionViewAtBeginning()
                     }
+                    palette.buttonText: window.textMain
+                    background: Rectangle {
+                        color: window.theme.surfaceDeep
+                        radius: 6
+                        border.color: presetSoundFontSelector.visualFocus ? window.accent : window.line
+                        border.width: presetSoundFontSelector.visualFocus ? 2 : 1
+                    }
                 }
                 Button {
                     text: "Carregar SF2/SF3"
