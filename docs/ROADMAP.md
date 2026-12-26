@@ -4,7 +4,7 @@
 - [x] Separar faixa do mixer e canal MIDI de entrada.
 - [x] Roteamento de uma faixa para MIDI 1–16 ou Todos.
 - [x] Permitir múltiplas faixas recebendo o mesmo canal MIDI.
-- [x] Faixas dinâmicas com paginação 1–8 / 9–16.
+- [x] Faixas dinâmicas com paginação dinâmica de 4 faixas por página.
 - [x] Adicionar, duplicar, renomear e excluir faixas.
 - [x] Volume, pan, mute, solo, sends e Panic por faixa.
 - [x] Volume, pan, mute, solo, zona de teclas e trims de efeitos por instrumento.
