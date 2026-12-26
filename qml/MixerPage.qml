@@ -86,7 +86,7 @@ Item {
                          studio.tracks.length < 16
                 onClicked: {
                     studio.duplicateTrack(root.selectedTrackIndex)
-                    if (studio.tracks.length > 8)
+                    if (studio.tracks.length > 4)
                         appWindow.currentTrackPage = Math.floor((studio.tracks.length - 1) / root.tracksPerPage)
                     root.selectedTrackIndex = studio.tracks.length - 1
                 }
