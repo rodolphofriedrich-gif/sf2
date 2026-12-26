@@ -3,26 +3,30 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 {
+    id: root
+    required property var appWindow
+    required property var studio
+    required property var theme
                     ColumnLayout {
                         anchors.fill: parent
                         spacing: 12
                         RowLayout {
-                            Label { text: "ÁUDIO E MIDI"; color: window.textMain; font.pixelSize: 19; font.bold: true }
+                            Label { text: "ÁUDIO E MIDI"; color: appWindow.textMain; font.pixelSize: 19; font.bold: true }
                             Item { Layout.fillWidth: true }
                             Button {
                                 text: "↻ Atualizar dispositivos"
                                 enabled: studio.engineRunning
                                 onClicked: studio.refreshMidiDevices()
-                                palette.buttonText: window.textMain
-                                background: Rectangle { color: window.panelRaised; radius: 7; border.color: window.line }
+                                palette.buttonText: appWindow.textMain
+                                background: Rectangle { color: appWindow.panelRaised; radius: 7; border.color: appWindow.line }
                             }
                         }
-                        Label { text: "Conecte cada controlador e direcione sua execução para um canal lógico do mixer."; color: window.textMuted; font.pixelSize: 12; wrapMode: Text.WordWrap }
+                        Label { text: "Conecte cada controlador e direcione sua execução para um canal lógico do mixer."; color: appWindow.textMuted; font.pixelSize: 12; wrapMode: Text.WordWrap }
                         Rectangle { Layout.fillWidth: true; height: 1; color: "#303438" }
                         Frame {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            background: Rectangle { color: window.panel; radius: 9; border.color: window.line }
+                            background: Rectangle { color: appWindow.panel; radius: 9; border.color: appWindow.line }
                             ColumnLayout {
                                 anchors.fill: parent
                                 spacing: 9
@@ -32,7 +36,7 @@ import QtQuick.Layouts
                                     Item { Layout.fillWidth: true }
                                     Label {
                                         text: studio.midiInputRunning ? "ALSA SEQUENCER ATIVO" : "MOTOR DESLIGADO"
-                                        color: studio.midiInputRunning ? window.success : "#D6A34A"
+                                        color: studio.midiInputRunning ? appWindow.success : "#D6A34A"
                                         font.pixelSize: 9
                                     }
                                 }
@@ -40,14 +44,14 @@ import QtQuick.Layouts
                                     Layout.fillWidth: true
                                     visible: !studio.engineRunning
                                     text: "Ligue o motor para listar, conectar e configurar os controladores MIDI."
-                                    color: window.textMuted
+                                    color: appWindow.textMuted
                                     wrapMode: Text.WordWrap
                                 }
                                 Label {
                                     Layout.fillWidth: true
                                     visible: studio.engineRunning && studio.midiDevices.length === 0
                                     text: "Nenhuma porta MIDI de entrada foi encontrada. Conecte o controlador e atualize a lista."
-                                    color: window.textMuted
+                                    color: appWindow.textMuted
                                     wrapMode: Text.WordWrap
                                 }
                                 ListView {
@@ -62,9 +66,9 @@ import QtQuick.Layouts
                                         height: 76
                                         padding: 8
                                         background: Rectangle {
-                                            color: window.panelRaised
+                                            color: appWindow.panelRaised
                                             radius: 7
-                                            border.color: modelData.connected ? "#557A65" : window.line
+                                            border.color: modelData.connected ? "#557A65" : appWindow.line
                                         }
                                         RowLayout {
                                             anchors.fill: parent
@@ -74,7 +78,7 @@ import QtQuick.Layouts
                                                 spacing: 3
                                                 Label {
                                                     text: modelData.name
-                                                    color: window.textMain
+                                                    color: appWindow.textMain
                                                     font.pixelSize: 11
                                                     font.bold: true
                                                     elide: Text.ElideRight
@@ -82,11 +86,11 @@ import QtQuick.Layouts
                                                 }
                                                 Label {
                                                     text: modelData.connected ? "Conectado" : "Desconectado"
-                                                    color: modelData.connected ? window.success : window.textMuted
+                                                    color: modelData.connected ? appWindow.success : appWindow.textMuted
                                                     font.pixelSize: 9
                                                 }
                                             }
-                                            Label { text: "CANAL"; color: window.textMuted; font.pixelSize: 9 }
+                                            Label { text: "CANAL"; color: appWindow.textMuted; font.pixelSize: 9 }
                                             ComboBox {
                                                 Layout.preferredWidth: 118
                                                 model: ["Canal 1","Canal 2","Canal 3","Canal 4","Canal 5","Canal 6","Canal 7","Canal 8",
@@ -113,7 +117,7 @@ import QtQuick.Layouts
                                 Label {
                                     Layout.fillWidth: true
                                     text: "Cada controlador conectado atua no canal selecionado. É possível conectar vários controladores e direcioná-los a canais diferentes. As camadas de instrumentos do canal continuam soando juntas."
-                                    color: window.textMuted
+                                    color: appWindow.textMuted
                                     font.pixelSize: 10
                                     wrapMode: Text.WordWrap
                                 }
