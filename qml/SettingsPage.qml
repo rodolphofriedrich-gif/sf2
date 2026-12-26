@@ -53,7 +53,7 @@ Item {
                 anchors.fill: parent
                 Label { text: "MOTOR FLUIDSYNTH"; color: appWindow.theme.sectionHeader; font.pixelSize: 11; font.bold: true }
                 Label {
-                    text: "A integração utilizará a biblioteca instalada no sistema. O aplicativo manterá suas configurações isoladas e não substituirá o FluidSynth, Qsynth ou REAPER."
+                    text: "O aplicativo utiliza uma instância própria da biblioteca FluidSynth instalada no sistema. Suas configurações ficam isoladas e não substituem nem alteram o FluidSynth, Qsynth ou REAPER."
                     color: appWindow.textMuted
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
