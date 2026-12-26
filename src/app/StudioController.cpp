@@ -365,6 +365,7 @@ void StudioController::pollMidiInput()
                 const int removedPort = event->data.addr.port;
                 const QString exactSource = QString("%1:%2").arg(removedClient).arg(removedPort);
                 const QString clientPrefix = QString("%1:").arg(removedClient);
+                QStringList removedSources;
                 for (const QString &source : m_connectedMidiSources) {
                     if ((event->type == SND_SEQ_EVENT_PORT_EXIT && source == exactSource) ||
                         (event->type == SND_SEQ_EVENT_CLIENT_EXIT && source.startsWith(clientPrefix))) {
@@ -375,7 +376,12 @@ void StudioController::pollMidiInput()
                             for (const auto &layer : m_channelLayers[logicalChannel])
                                 fluid_synth_all_sounds_off(m_synth, layer.synthChannel);
                         }
+                        removedSources.append(source);
                     }
+                }
+                for (const QString &source : removedSources) {
+                    m_connectedMidiSources.remove(source);
+                    m_midiChannelMap.remove(source);
                 }
             }
             QTimer::singleShot(100, this, [this]() { refreshMidiDevices(); });
