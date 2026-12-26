@@ -9,7 +9,6 @@ Dial {
     property var theme: null
     signal resetRequested()
 
-    // Resolução das cores: usa o tema quando disponível, senão o fallback (mesmos valores).
     readonly property color _outerBg:      control.theme ? control.theme.knobOuterBg      : "#151719"
     readonly property color _outerBorder:  control.theme ? control.theme.knobOuterBorder  : "#777873"
     readonly property color _innerBg:      control.theme ? control.theme.knobInnerBg      : "#2B2D2F"
