@@ -49,7 +49,7 @@ Item {
                     Label {
                         text: studio.midiInputRunning ? "ALSA SEQUENCER ATIVO" : "MOTOR DESLIGADO"
                         color: studio.midiInputRunning ? appWindow.success : appWindow.accent
-                        font.pixelSize: 9
+                        font.pixelSize: 11
                     }
                 }
 
@@ -76,12 +76,21 @@ Item {
                     clip: true
                     spacing: 7
                     model: studio.midiDevices
+                    activeFocusOnTab: true
+                    ScrollBar.vertical: ScrollBar {
+                        policy: ScrollBar.AsNeeded
+                        width: 10
+                        contentItem: Rectangle {
+                            radius: 5
+                            color: parent.pressed ? appWindow.accent : appWindow.theme.lineSoft
+                        }
+                    }
 
                     delegate: Frame {
                         required property var modelData
                         width: ListView.view.width
-                        height: 76
-                        padding: 8
+                        height: 82
+                        padding: 9
                         background: Rectangle {
                             color: appWindow.panelRaised
                             radius: 7
@@ -98,7 +107,7 @@ Item {
                                 Label {
                                     text: modelData.name
                                     color: appWindow.textMain
-                                    font.pixelSize: 11
+                                    font.pixelSize: 13
                                     font.bold: true
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
@@ -106,14 +115,17 @@ Item {
                                 Label {
                                     text: modelData.connected ? "Conectado" : "Desconectado"
                                     color: modelData.connected ? appWindow.success : appWindow.textMuted
-                                    font.pixelSize: 9
+                                    font.pixelSize: 11
                                 }
                             }
 
-                            Label { text: "ROTEAMENTO"; color: appWindow.textMuted; font.pixelSize: 8 }
+                            Label { text: "ROTEAMENTO"; color: appWindow.textMuted; font.pixelSize: 10 }
 
                             ComboBox {
-                                Layout.preferredWidth: 118
+                                Layout.preferredWidth: 205
+                                Layout.minimumWidth: 190
+                                Layout.preferredHeight: 36
+                                font.pixelSize: 11
                                 model: ["Seguir canal MIDI", "Forçar MIDI 1","Forçar MIDI 2","Forçar MIDI 3","Forçar MIDI 4",
                                         "Forçar MIDI 5","Forçar MIDI 6","Forçar MIDI 7","Forçar MIDI 8",
                                         "Forçar MIDI 9","Forçar MIDI 10","Forçar MIDI 11","Forçar MIDI 12",
@@ -124,7 +136,9 @@ Item {
 
                             Button {
                                 text: modelData.connected ? "Desconectar" : "Conectar"
-                                Layout.preferredWidth: 104
+                                Layout.preferredWidth: 112
+                                Layout.preferredHeight: 36
+                                font.pixelSize: 11
                                 onClicked: modelData.connected
                                          ? studio.disconnectMidiDevice(modelData.id)
                                          : studio.connectMidiDevice(modelData.id)
@@ -141,7 +155,7 @@ Item {
 
                 Frame {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 125
+                    Layout.preferredHeight: 150
                     padding: 7
                     background: Rectangle { color: appWindow.theme.surfaceDeep; radius: 7; border.color: appWindow.line }
                     ColumnLayout {
@@ -149,22 +163,31 @@ Item {
                         spacing: 4
                         RowLayout {
                             Layout.fillWidth: true
-                            Label { text: "ATIVIDADE MIDI RECENTE"; color: appWindow.theme.sectionHeader; font.pixelSize: 10; font.bold: true }
+                            Label { text: "ATIVIDADE MIDI RECENTE"; color: appWindow.theme.sectionHeader; font.pixelSize: 12; font.bold: true }
                             Item { Layout.fillWidth: true }
-                            Label { text: "ÚLTIMOS 10 EVENTOS"; color: appWindow.textMuted; font.pixelSize: 8 }
+                            Label { text: "ÚLTIMOS 10 EVENTOS"; color: appWindow.textMuted; font.pixelSize: 10 }
                         }
                         ListView {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             clip: true
                             model: studio.recentMidiEvents
+                            activeFocusOnTab: true
+                            ScrollBar.vertical: ScrollBar {
+                                policy: ScrollBar.AsNeeded
+                                width: 8
+                                contentItem: Rectangle {
+                                    radius: 4
+                                    color: parent.pressed ? appWindow.accent : appWindow.theme.lineSoft
+                                }
+                            }
                             delegate: RowLayout {
                                 required property var modelData
                                 width: ListView.view.width
                                 spacing: 8
-                                Label { text: modelData.time; color: appWindow.textMuted; font.pixelSize: 9; font.family: appWindow.theme.technicalFont }
-                                Label { text: "CH " + modelData.channel; color: appWindow.accent; font.pixelSize: 9 }
-                                Label { text: modelData.text; color: appWindow.textMain; font.pixelSize: 9; Layout.fillWidth: true }
+                                Label { text: modelData.time; color: appWindow.textMuted; font.pixelSize: 11; font.family: appWindow.theme.technicalFont }
+                                Label { text: "CH " + modelData.channel; color: appWindow.accent; font.pixelSize: 11 }
+                                Label { text: modelData.text; color: appWindow.textMain; font.pixelSize: 12; Layout.fillWidth: true }
                             }
                         }
                         Label {
@@ -180,7 +203,7 @@ Item {
                     Layout.fillWidth: true
                     text: "Cada faixa pode ouvir MIDI 1–16 ou Todos. Dispositivos podem preservar o canal transmitido ou forçar um único canal. Mais de uma faixa pode ouvir o mesmo canal, com mixagem independente."
                     color: appWindow.textMuted
-                    font.pixelSize: 10
+                    font.pixelSize: 12
                     wrapMode: Text.WordWrap
                 }
             }
