@@ -69,7 +69,8 @@ Dial {
             if (control.pendingTapCount === 1 && tapResetTimer.running) {
                 tapResetTimer.stop()
                 control.pendingTapCount = 0
-                control.value = control.resetValue
+                // Não atribuir diretamente a value: isso removeria o binding
+                // com o estado real do controlador/backend.
                 control.resetRequested()
             } else {
                 control.pendingTapCount = 1
