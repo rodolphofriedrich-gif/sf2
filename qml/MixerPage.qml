@@ -45,7 +45,7 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 9
+        spacing: 7
 
         RowLayout {
             Layout.fillWidth: true
@@ -184,15 +184,16 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
-                contentWidth: tracksRow.implicitWidth
+                contentWidth: width
                 contentHeight: height
                 boundsBehavior: Flickable.StopAtBounds
-                flickableDirection: Flickable.HorizontalFlick
+                interactive: false
 
                 Row {
                     id: tracksRow
+                    width: tracksViewport.width
                     height: tracksViewport.height
-                    spacing: 8
+                    spacing: 6
 
                     Repeater {
                         // Modelo numérico estável: atualizações de volume não recriam
@@ -201,9 +202,9 @@ Item {
                         delegate: MidiTrackStrip {
                             required property int index
                             trackIndex: appWindow.currentTrackPage * root.tracksPerPage + index
-                            width: Math.max(150, Math.min(190,
+                            width: Math.max(140,
                                 (tracksViewport.width - (root.visibleTrackCount - 1) * tracksRow.spacing) /
-                                Math.max(1, root.visibleTrackCount)))
+                                Math.max(1, root.visibleTrackCount))
                             height: tracksViewport.height
                             trackData: studio.tracks[trackIndex]
                             studio: root.studio
@@ -219,14 +220,6 @@ Item {
                     }
                 }
 
-                ScrollBar.horizontal: ScrollBar {
-                    policy: ScrollBar.AsNeeded
-                    height: 9
-                    contentItem: Rectangle {
-                        radius: 4
-                        color: parent.pressed ? appWindow.accent : appWindow.theme.lineSoft
-                    }
-                }
             }
 
             Frame {
@@ -255,7 +248,7 @@ Item {
                     StudioFader {
                         id: masterFader
                         Layout.alignment: Qt.AlignHCenter
-                        Layout.preferredHeight: 184
+                        Layout.preferredHeight: 128
                         compact: true
                         showDbScale: true
                         theme: appWindow.theme
@@ -337,7 +330,8 @@ Item {
             Label {
                 text: "Mute por instrumento · Solo por faixa ou instrumento · Sends em dois níveis"
                 color: appWindow.textMuted
-                font.pixelSize: 11
+                font.pixelSize: 12
+                Layout.alignment: Qt.AlignVCenter
             }
         }
 
