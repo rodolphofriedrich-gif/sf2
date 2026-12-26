@@ -69,16 +69,63 @@ Frame {
                 Layout.fillWidth: true
                 spacing: 2
                 Label {
-                    text: modelData.preset
+                    text: modelData.preset + "  [" + modelData.lowKey + "–" + modelData.highKey + "]"
                     color: control.theme.textMain
                     font.pixelSize: 8
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
                 ToolButton {
+                    text: "Z"
+                    padding: 1
+                    font.pixelSize: 8
+                    ToolTip.visible: hovered
+                    ToolTip.text: "Definir zona de teclas desta camada"
+                    onClicked: {
+                        zonePopup.layerIndex = index
+                        zonePopup.lowKey = modelData.lowKey
+                        zonePopup.highKey = modelData.highKey
+                        zonePopup.open()
+                    }
+                }
+                ToolButton {
                     text: "×"
                     padding: 1
                     onClicked: control.studio.removeChannelLayer(control.channelNumber - 1, index)
+                }
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 0
+
+            RowLayout {
+                Layout.fillWidth: true
+                Label { text: "REV"; color: control.theme.textMuted; font.pixelSize: 7 }
+                Slider {
+                    Layout.fillWidth: true
+                    implicitHeight: 14
+                    from: 0
+                    to: 127
+                    value: control.channelData.reverbSend * 127
+                    ToolTip.visible: hovered && pressed
+                    ToolTip.text: "Reverb Send: " + Math.round(value)
+                    onMoved: control.studio.setChannelReverbSend(control.channelNumber - 1, value / 127.0)
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Label { text: "CHO"; color: control.theme.textMuted; font.pixelSize: 7 }
+                Slider {
+                    Layout.fillWidth: true
+                    implicitHeight: 14
+                    from: 0
+                    to: 127
+                    value: control.channelData.chorusSend * 127
+                    ToolTip.visible: hovered && pressed
+                    ToolTip.text: "Chorus Send: " + Math.round(value)
+                    onMoved: control.studio.setChannelChorusSend(control.channelNumber - 1, value / 127.0)
                 }
             }
         }
@@ -151,4 +198,73 @@ Frame {
         Label { text: Math.round(control.channelData.volume * 127); color: control.theme.textMain; font.pixelSize: 10; Layout.alignment: Qt.AlignHCenter }
         Label { text: String(control.channelNumber); color: control.theme.textMuted; font.pixelSize: 10; Layout.alignment: Qt.AlignHCenter }
     }
+    Popup {
+        id: zonePopup
+        modal: true
+        width: 270
+        padding: 14
+        anchors.centerIn: Overlay.overlay
+        property int layerIndex: -1
+        property int lowKey: 0
+        property int highKey: 127
+
+        background: Rectangle {
+            color: control.theme.surfaceRaised
+            radius: 9
+            border.color: control.theme.lineStrong
+        }
+
+        ColumnLayout {
+            width: parent.width
+            spacing: 9
+            Label {
+                text: "ZONA DE TECLADO · CANAL " + control.channelNumber
+                color: control.theme.textMain
+                font.bold: true
+                font.pixelSize: 11
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Label { text: "Nota inicial"; color: control.theme.textMuted; Layout.fillWidth: true }
+                SpinBox {
+                    from: 0
+                    to: 127
+                    value: zonePopup.lowKey
+                    onValueModified: zonePopup.lowKey = value
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Label { text: "Nota final"; color: control.theme.textMuted; Layout.fillWidth: true }
+                SpinBox {
+                    from: 0
+                    to: 127
+                    value: zonePopup.highKey
+                    onValueModified: zonePopup.highKey = value
+                }
+            }
+            Label {
+                text: "Faixa MIDI: " + zonePopup.lowKey + " a " + zonePopup.highKey
+                color: zonePopup.lowKey <= zonePopup.highKey ? control.theme.accent : control.theme.danger
+                font.pixelSize: 9
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Item { Layout.fillWidth: true }
+                Button { text: "Cancelar"; onClicked: zonePopup.close() }
+                Button {
+                    text: "Aplicar"
+                    enabled: zonePopup.lowKey <= zonePopup.highKey
+                    onClicked: {
+                        control.studio.setLayerKeyRange(control.channelNumber - 1,
+                                                         zonePopup.layerIndex,
+                                                         zonePopup.lowKey,
+                                                         zonePopup.highKey)
+                        zonePopup.close()
+                    }
+                }
+            }
+        }
+    }
+
 }
