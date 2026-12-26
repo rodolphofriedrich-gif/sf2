@@ -132,14 +132,11 @@ Item {
                     }
 
                     ComboBox {
-                        id: presetTargetChannel
+                        id: presetTargetTrack
                         Layout.fillWidth: true
-                        model: ["Canal MIDI 1", "Canal MIDI 2", "Canal MIDI 3", "Canal MIDI 4",
-                                "Canal MIDI 5", "Canal MIDI 6", "Canal MIDI 7", "Canal MIDI 8",
-                                "Canal MIDI 9", "Canal MIDI 10", "Canal MIDI 11", "Canal MIDI 12",
-                                "Canal MIDI 13", "Canal MIDI 14", "Canal MIDI 15", "Canal MIDI 16"]
-                        currentIndex: appWindow.currentPresetChannel
-                        onActivated: appWindow.currentPresetChannel = currentIndex
+                        model: studio.tracks.map(function(track) { return track.name })
+                        currentIndex: Math.max(0, Math.min(appWindow.currentPresetTrack, studio.tracks.length - 1))
+                        onActivated: appWindow.currentPresetTrack = currentIndex
                     }
 
                     TextField {
@@ -178,7 +175,7 @@ Item {
                             }
                             onClicked: {
                                 studio.selectPreset(
-                                    appWindow.currentPresetChannel,
+                                    appWindow.currentPresetTrack,
                                     appWindow.currentPresetSoundFont.length
                                         ? appWindow.currentPresetSoundFont
                                         : studio.activeSoundFont,
@@ -195,7 +192,7 @@ Item {
                     }
 
                     Label {
-                        text: "Canal de destino: " + (appWindow.currentPresetChannel + 1)
+                        text: "Faixa de destino: " + (appWindow.currentPresetTrack + 1)
                         color: appWindow.accent
                         font.pixelSize: 10
                     }

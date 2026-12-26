@@ -129,7 +129,7 @@ Item {
         }
 
         Label {
-            text: "Persistência local: camadas, zonas de teclas, volume, panorama, mute, solo e sends de Reverb/Chorus. SoundFonts precisam estar carregados para restaurar as camadas."
+            text: "As cenas armazenam faixas, canais MIDI de entrada, camadas independentes, zonas de teclas, mixagem, mute/solo e sends. SoundFonts precisam estar disponíveis para restaurar os instrumentos."
             color: appWindow.accent
             font.pixelSize: 10
             wrapMode: Text.WordWrap

@@ -35,7 +35,7 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     Label { text: "Versão"; color: appWindow.textMain; Layout.fillWidth: true }
-                    Label { text: "0.3.0"; color: appWindow.textMuted; font.family: appWindow.theme.technicalFont }
+                    Label { text: "0.4.0"; color: appWindow.textMuted; font.family: appWindow.theme.technicalFont }
                 }
                 Button {
                     text: "Sobre o FluidSynth Studio Linux"

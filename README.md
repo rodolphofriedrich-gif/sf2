@@ -19,51 +19,75 @@ ctest --test-dir build --output-on-failure
 ./build/fluidsynth-studio
 ```
 
-Para gerar um pacote Debian depois da compilação:
+Para gerar o pacote Debian:
 
 ```bash
 cpack --config build/CPackConfig.cmake -G DEB
 ```
 
-A integração com o desktop instala o arquivo `.desktop`, o ícone SVG e os metadados AppStream.
+## Modelo do mixer — versão 0.4.0
 
-## Recursos implementados (0.3.0)
+O mixer agora trabalha com **faixas**, e não mais com um canal MIDI fixo por strip.
+
+- O projeto inicia com 8 faixas e permite criar, duplicar ou excluir faixas até o limite de 16.
+- Cada faixa recebe um canal MIDI de entrada (MIDI 1 a 16) ou **Todos**.
+- Mais de uma faixa pode receber o mesmo canal MIDI.
+- A página mostra até 8 faixas por vez, com paginação 1–8 e 9–16.
+- Cada faixa possui nome, volume, pan, mute, solo, Reverb, Chorus e Panic individual.
+- Cada faixa pode conter várias camadas de instrumentos SoundFont.
+- Cada instrumento possui volume, pan, mute, solo, zona de teclado e trim individual de Reverb/Chorus.
+- Fader de faixa e volume do instrumento são multiplicados. O pan efetivo combina o pan da faixa com o deslocamento do instrumento.
+- O solo de faixa é exclusivo; o solo de instrumento atua somente dentro da faixa correspondente.
+
+### Fórmulas de mixagem
+
+- Volume efetivo = volume da faixa × volume do instrumento, respeitando mute e solo.
+- Pan efetivo = clamp(pan da faixa + pan do instrumento − 0,5).
+- Reverb efetivo = clamp(Reverb da faixa + trim do instrumento − 64).
+- Chorus efetivo = clamp(Chorus da faixa + offset do instrumento).
+
+O trim de Reverb em 64 e o offset de Chorus em 0 são neutros. Assim, é possível ajustar os efeitos no instrumento sem perder o controle geral da faixa.
+
+### Roteamento MIDI
+
+Cada porta ALSA pode seguir os canais enviados pelo controlador ou aplicar um canal de roteamento forçado. Depois dessa etapa, todas as faixas configuradas para receber o canal correspondente recebem o mesmo evento.
+
+CC7 e CC10 recebidos do controlador atualizam o volume e o pan das faixas que recebem aquele canal. Os demais controles compatíveis são encaminhados às camadas correspondentes.
+
+## Outros recursos
 
 - Instância própria do FluidSynth, isolada das outras aplicações.
 - Carregamento de SoundFonts SF2/SF3 e seleção de presets.
-- Mixer de 16 canais lógicos, com camadas de vários instrumentos no mesmo canal.
-- Volume, PAN, Mute múltiplo e Solo exclusivo.
-- Sends independentes de Reverb (CC91) e Chorus (CC93) por canal.
-- Zonas de teclado por camada (key range), permitindo splits e sobreposições.
-- Entrada MIDI por ALSA Sequencer, conexão individual de controladores e seleção de canal de destino.
-- Atualização automática da lista de dispositivos ao conectar/remover portas MIDI (ALSA System Announce).
-- Histórico dos dez eventos MIDI mais recentes para diagnóstico.
-- Logs categorizados para motor FluidSynth, MIDI/ALSA e gerenciamento de cenas.
-- Seleção de faixa de notas por instrumento dentro de um canal MIDI.
-- Controle por canal do envio de Reverb e Chorus via CC91/CC93.
-- Teclado virtual de duas oitavas para testar instrumentos sem controlador físico.
-- Comando PANIC para interromper notas presas.
-- Busca de SoundFonts e filtragem de presets.
-- Salvamento atômico de cenas com validação de nomes e schema versionado (versões 0 a 2); cenas antigas continuam compatíveis.
-- Renomear e duplicar cenas, além de importar/exportar JSON, com validação e gravação atômica.
-- Arrastar e soltar arquivos SF2/SF3 na janela.
-- Atalhos: Ctrl+S (nova cena), Ctrl+O (carregar SoundFont), Ctrl+L (motor), F5 (atualizar MIDI), Delete (excluir cena selecionada).
-- Inicialização opcional por linha de comando: `--soundfont arquivo.sf2`, `--scene nome` e `--version`.
-- Diálogo Sobre, tooltips em controles e avisos modais para falhas importantes.
+- Teclado virtual de duas oitavas para testar instrumentos.
+- Detecção automática de conexão e remoção de portas MIDI pelo ALSA System Announce.
+- Roteamento de channel aftertouch e polyphonic key pressure para faixas/camadas compatíveis com o canal e a zona de teclas.
+- Histórico dos dez eventos MIDI mais recentes e logs categorizados.
+- Botão PANIC global e Panic por faixa.
+- Busca de SoundFonts e presets.
+- Arrastar e soltar SF2/SF3 na janela e abertura por linha de comando.
+- Cenas com salvamento atômico, renomeação, duplicação, importação e exportação.
+- Integração com o desktop Linux, ícone SVG, metadados AppStream e pacote DEB.
+
+## Cenas e compatibilidade
+
+O schema atual é a versão 3 e salva faixas, canais de entrada, camadas e todos os parâmetros independentes.
+
+Cenas anteriores (sem versão e schemas 1 e 2) são migradas automaticamente para 16 faixas: cada canal antigo vira uma faixa, mantendo volume, pan, mute, solo, sends e instrumentos. Os novos controles por instrumento recebem valores neutros para preservar a mixagem anterior.
+
+O formato e as regras estão em [docs/TRACK_MIXER.md](docs/TRACK_MIXER.md).
 
 ## Organização da interface
 
-A interface usa Qt Quick/QML e tema escuro grafite. Os tokens visuais ficam em `qml/StudioTheme.qml`; as telas são componentes independentes e `Main.qml` coordena navegação, diálogos, atalhos e arrastar/soltar.
+A interface usa Qt Quick/QML e tema escuro grafite. Os tokens visuais ficam em `qml/StudioTheme.qml`; `Main.qml` coordena navegação e estado compartilhado. O mixer está dividido entre `MixerPage.qml`, `MidiTrackStrip.qml` e `InstrumentLayerPopup.qml`.
 
-A arquitetura atual ainda centraliza funções de áudio, MIDI, mixer e cenas em `StudioController`. A separação em serviços menores será feita incrementalmente, sem substituir a instância FluidSynth já funcional nem colocar chamadas concorrentes no motor de áudio sem uma estratégia de sincronização comprovada.
+O `StudioController` ainda concentra o estado do motor, MIDI, mixagem e cenas. A extração em serviços menores permanece planejada, mas não é feita junto desta mudança para reduzir o risco de regressões no áudio em tempo real.
 
-## Limitações conhecidas / próximos passos
+## Limitações conhecidas
 
-- O carregamento de SoundFont ainda é síncrono; torná-lo assíncrono exige sincronização explícita com o ciclo de áudio.
-- O polling MIDI atual foi mantido por estabilidade; a substituição por `QSocketNotifier` requer validar descritores e comportamento em diferentes backends ALSA.
-- Os medidores RMS/peak por canal ainda não foram implementados. A interface não simula níveis de áudio.
-- Delay, Compressor, edição real de timbre/NRPN, sends de efeitos por canal, key-split/zone, render WAV, playback de arquivos MIDI e MIDI clock ainda não estão implementados.
+- O carregamento de SoundFont continua síncrono.
+- O polling MIDI ALSA foi mantido por estabilidade.
+- Não há medidores RMS/Peak reais por faixa.
+- Delay, Compressor, edição de timbre por NRPN, MIDI Learn, playback de arquivos MIDI, MIDI Clock/MTC e render WAV no aplicativo ainda não estão implementados.
 - Preferências persistentes e tradução completa PT/EN ainda não estão implementadas.
-- Testes automatizados cobrem validação de nomes, renomeação/duplicação de cenas e renderização PCM estéreo headless de 1 segundo com SoundFont de referência; testes físicos de áudio/MIDI continuam necessários.
 
-O aplicativo não modifica a instalação do FluidSynth nem as configurações globais de áudio/MIDI do sistema. Testes físicos com áudio e controladores continuam necessários para a validação final.
+O aplicativo não altera a instalação global do FluidSynth nem as configurações de áudio/MIDI do sistema, Qsynth ou REAPER.

@@ -17,7 +17,7 @@ ApplicationWindow {
     property int currentPage: 0
     property int currentBank: 0
     property string selectedScene: ""
-    property int currentPresetChannel: 0
+    property int currentPresetTrack: 0
     property string currentPresetSoundFont: ""
     property string sceneToDelete: ""
     property string sceneToRename: ""
@@ -139,6 +139,11 @@ ApplicationWindow {
             errorDialog.title = title
             errorMessageLabel.text = message
             errorDialog.open()
+        }
+        function onTracksChanged() {
+            if (studio.tracks.length > 0)
+                window.currentPresetTrack = Math.max(0, Math.min(window.currentPresetTrack,
+                                                                 studio.tracks.length - 1))
         }
     }
 
@@ -277,7 +282,7 @@ ApplicationWindow {
     Dialog {
         id: presetDialog
         modal: true
-        title: "Selecionar preset — canal " + (window.currentPresetChannel + 1)
+        title: "Selecionar preset — faixa " + (window.currentPresetTrack + 1)
         standardButtons: Dialog.Close
         anchors.centerIn: parent
         width: Math.min(window.width * 0.72, 620)
@@ -291,7 +296,7 @@ ApplicationWindow {
         contentItem: ColumnLayout {
             spacing: 8
             Label {
-                text: "Canal de destino: " + (window.currentPresetChannel + 1)
+                text: "Faixa de destino: " + (window.currentPresetTrack + 1)
                 color: window.accent
                 Layout.fillWidth: true
             }
@@ -346,7 +351,7 @@ ApplicationWindow {
                         elide: Text.ElideRight
                     }
                     onClicked: {
-                        studio.selectPreset(window.currentPresetChannel, window.currentPresetSoundFont, index)
+                        studio.selectPreset(window.currentPresetTrack, window.currentPresetSoundFont, index)
                         presetDialog.close()
                     }
                     palette.buttonText: window.textMain

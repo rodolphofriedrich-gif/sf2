@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(FluidSynthStudioLinux VERSION 0.3.0 LANGUAGES CXX)
+project(FluidSynthStudioLinux VERSION 0.4.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -29,7 +29,8 @@ qt_add_qml_module(fluidsynth-studio
         qml/StudioTheme.qml
         qml/StudioHeader.qml
         qml/StudioNavigation.qml
-        qml/MidiChannelStrip.qml
+        qml/InstrumentLayerPopup.qml
+        qml/MidiTrackStrip.qml
         qml/MixerPage.qml
         qml/SoundFontsPage.qml
         qml/EffectsPage.qml

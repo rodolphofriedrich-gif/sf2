@@ -25,7 +25,7 @@ Frame {
 
         Repeater {
             model: [
-                { name: "Mixer MIDI",       glyph: "▥" },
+                { name: "Mixer de faixas",       glyph: "▥" },
                 { name: "SoundFonts",       glyph: "♫" },
                 { name: "Efeitos",          glyph: "◉" },
                 { name: "Edição de timbre", glyph: "◌" },
@@ -68,7 +68,7 @@ Frame {
         Rectangle { Layout.fillWidth: true; height: 1; color: control.theme.line }
 
         Label {
-            text: "TEMA GRAFITE • WORKSTATION\nVersão 0.3 · Em desenvolvimento"
+            text: "TEMA GRAFITE • WORKSTATION\nVersão 0.4 · Em desenvolvimento"
             color: control.theme.textMuted
             font.pixelSize: 9
             lineHeight: 1.3
