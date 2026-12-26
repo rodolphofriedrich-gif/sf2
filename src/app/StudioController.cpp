@@ -1357,6 +1357,85 @@ bool StudioController::loadScene(const QString &name)
     return true;
 }
 
+bool StudioController::renameScene(const QString &oldName, const QString &newName)
+{
+    const QString safeOldName = oldName.trimmed();
+    const QString safeNewName = newName.trimmed();
+    if (!isValidSceneName(safeOldName) || !isValidSceneName(safeNewName)) {
+        reportError(QStringLiteral("Nome de cena inválido"),
+                    QStringLiteral("Use letras sem acento, números, espaços, hífen ou sublinhado (até 64 caracteres)."));
+        return false;
+    }
+    if (safeOldName == safeNewName)
+        return true;
+
+    const QString oldPath = scenesDirectory() + "/" + safeOldName + ".json";
+    const QString newPath = scenesDirectory() + "/" + safeNewName + ".json";
+    if (!QFile::exists(oldPath)) {
+        reportError(QStringLiteral("Cena não encontrada"), safeOldName);
+        return false;
+    }
+    if (QFile::exists(newPath)) {
+        reportError(QStringLiteral("Cena já existe"),
+                    QStringLiteral("Já existe uma cena com o nome %1.").arg(safeNewName));
+        return false;
+    }
+    if (!QFile::rename(oldPath, newPath)) {
+        reportError(QStringLiteral("Falha ao renomear cena"),
+                    QStringLiteral("Não foi possível renomear a cena selecionada."));
+        return false;
+    }
+
+    emit scenesChanged();
+    setStatus(QStringLiteral("Cena renomeada: %1").arg(safeNewName));
+    return true;
+}
+
+bool StudioController::duplicateScene(const QString &sourceName, const QString &newName)
+{
+    const QString safeSourceName = sourceName.trimmed();
+    const QString safeNewName = newName.trimmed();
+    if (!isValidSceneName(safeSourceName) || !isValidSceneName(safeNewName)) {
+        reportError(QStringLiteral("Nome de cena inválido"),
+                    QStringLiteral("Use letras sem acento, números, espaços, hífen ou sublinhado (até 64 caracteres)."));
+        return false;
+    }
+
+    QFile source(scenesDirectory() + "/" + safeSourceName + ".json");
+    if (!source.open(QIODevice::ReadOnly)) {
+        reportError(QStringLiteral("Cena não encontrada"), source.errorString());
+        return false;
+    }
+    const QByteArray contents = source.readAll();
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(contents, &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+        reportError(QStringLiteral("Cena inválida"), parseError.errorString());
+        return false;
+    }
+
+    const QString destinationPath = scenesDirectory() + "/" + safeNewName + ".json";
+    if (QFile::exists(destinationPath)) {
+        reportError(QStringLiteral("Cena já existe"),
+                    QStringLiteral("Já existe uma cena com o nome %1.").arg(safeNewName));
+        return false;
+    }
+
+    QSaveFile destination(destinationPath);
+    if (!destination.open(QIODevice::WriteOnly)) {
+        reportError(QStringLiteral("Falha ao duplicar cena"), destination.errorString());
+        return false;
+    }
+    if (destination.write(contents) != contents.size() || !destination.commit()) {
+        reportError(QStringLiteral("Falha ao duplicar cena"), destination.errorString());
+        return false;
+    }
+
+    emit scenesChanged();
+    setStatus(QStringLiteral("Cena duplicada: %1").arg(safeNewName));
+    return true;
+}
+
 void StudioController::deleteScene(const QString &name)
 {
     const QString safeName = name.trimmed();
