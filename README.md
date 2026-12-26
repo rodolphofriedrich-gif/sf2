@@ -1,72 +1,35 @@
 # FluidSynth Studio Linux
 
-Aplicativo desktop de síntese SoundFont para Linux, em português brasileiro, baseado na biblioteca **FluidSynth**.
+Aplicativo desktop Qt 6/QML para síntese SoundFont no Linux, usando a biblioteca FluidSynth instalada no sistema.
 
-O projeto é independente do aplicativo Android `fluidsynth-android`. A proposta é oferecer uma interface desktop própria para tocar instrumentos SoundFont (SF2) em tempo real com teclado MIDI externo, mixer multicanal e controles avançados.
+## Dependências
 
-## Objetivos
-
-- Interface em português brasileiro (pt-BR).
-- Reutilizar a biblioteca FluidSynth instalada no sistema, sem manter um segundo motor de síntese.
-- Entrada MIDI por ALSA Sequencer, com arquitetura preparada para outras opções de roteamento.
-- Saída de áudio configurável, inicialmente pela infraestrutura suportada pelo FluidSynth no sistema.
-- Biblioteca de SoundFonts e seleção de bancos/presets.
-- Mixer com 16 canais MIDI, volume, mute, solo e seleção de instrumento.
-- Efeitos e parâmetros de síntese com limites validados.
-- Persistência local de configurações e organização modular do código.
-- Pacote instalável para distribuições Debian/Ubuntu (.deb).
-
-## Tecnologias planejadas
-
-- C++20
-- Qt 6 / Qt Quick (QML)
-- FluidSynth (biblioteca do sistema)
-- CMake
-
-As dependências e versões mínimas serão confirmadas durante a inspeção do ambiente Linux de desenvolvimento.
-
-## Princípios de arquitetura
-
-1. **Motor isolado:** a camada de integração FluidSynth será independente da interface.
-2. **Sem duplicação do motor:** a aplicação usará a biblioteca FluidSynth do sistema sempre que compatível.
-3. **Áudio em tempo real:** callbacks e processamento de áudio não devem executar operações bloqueantes, alocação desnecessária ou acesso à interface.
-4. **MIDI separado da UI:** descoberta, conexão e roteamento MIDI ficarão em módulos próprios.
-5. **Recursos por canal:** estado de mixer e atribuições serão explícitos, evitando alterações acidentais entre canais.
-6. **Configuração segura:** dispositivos, buffers e parâmetros serão validados antes de aplicar alterações.
-7. **Testes antes de integração:** módulos de domínio e configuração terão testes automatizados.
-
-## Estrutura planejada
-
-```text
-.
-├── CMakeLists.txt
-├── README.md
-├── docs/
-│   ├── ARCHITECTURE.md
-│   └── ROADMAP.md
-├── src/
-│   ├── app/
-│   ├── audio/
-│   ├── fluidsynth/
-│   ├── midi/
-│   ├── soundfonts/
-│   ├── mixer/
-│   └── settings/
-├── qml/
-│   ├── components/
-│   └── screens/
-└── tests/
+```bash
+sudo apt install git cmake ninja-build g++ pkg-config qt6-base-dev qt6-declarative-dev libfluidsynth-dev libasound2-dev
 ```
 
-A estrutura será criada gradualmente, conforme as dependências e a arquitetura forem verificadas no notebook de desenvolvimento.
+## Compilar
 
-## Estado atual
+```bash
+git clone https://github.com/rodolphofriedrich-gif/sf2.git
+cd sf2
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+./build/fluidsynth-studio
+```
 
-**Fase inicial — definição e verificação do ambiente.**
+## Organização da interface
 
-Nenhum dispositivo de áudio ou MIDI é alterado pelo projeto nesta fase. A integração com o FluidSynth será implementada somente após confirmar as bibliotecas e os dispositivos disponíveis no sistema.
+A interface usa Qt Quick/QML e tema escuro grafite inspirado em estações de trabalho de áudio digital (DAWs). As cores e tokens visuais ficam em `qml/StudioTheme.qml`.
 
-## Nome
+As telas são componentes independentes: Mixer MIDI, SoundFonts, Efeitos, Edição de timbre, Cenas, Áudio e MIDI e Configurações. A janela principal (`qml/Main.qml`) coordena navegação, estado compartilhado e diálogos. Cabeçalho, navegação, faixas de canal, potenciômetros e faders também são componentes reutilizáveis.
 
-Nome do aplicativo: **FluidSynth Studio Linux**  
-Nome atual do repositório: `sf2`
+A estrutura detalhada e as convenções para novas telas estão em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Estado
+
+A versão 0.2.0 implementa inicialização isolada do FluidSynth, saída de áudio própria, carregamento SF2/SF3, listagem de presets, atribuição de várias camadas de instrumentos ao mesmo canal lógico, controles de mixer, efeitos globais e gerenciamento básico de cenas.
+
+A entrada MIDI utiliza uma porta própria do ALSA Sequencer. Na tela **Áudio e MIDI**, o usuário pode atualizar a lista de portas de entrada, conectar ou desconectar cada controlador e direcionar cada dispositivo a um dos 16 canais lógicos do mixer. Os eventos de notas, controles e pitch bend são encaminhados para todas as camadas atribuídas ao canal de destino.
+
+O aplicativo não modifica a instalação do FluidSynth nem as configurações globais de áudio/MIDI do sistema. A seleção de dispositivos MIDI é feita dentro do aplicativo. A validação física com teclado/controlador ainda é necessária.

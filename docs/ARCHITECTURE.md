@@ -1,9 +1,21 @@
-# Arquitetura inicial
+# Arquitetura do FluidSynth Studio Linux
 
 ## Camadas
 
 ### Interface (Qt Quick / QML)
-Responsável por apresentação, navegação, acessibilidade e interação. Não chama a API FluidSynth diretamente.
+Responsável por apresentação, navegação, acessibilidade e interação. A interface não chama a API FluidSynth diretamente.
+
+A interface é organizada em componentes reutilizáveis:
+
+- `Main.qml`: janela principal, navegação entre telas e diálogos globais.
+- `StudioTheme.qml`: paleta, tipografia e tokens visuais compartilhados.
+- `StudioHeader.qml`: cabeçalho e estado do motor.
+- `StudioNavigation.qml`: navegação lateral.
+- `MixerPage.qml`, `SoundFontsPage.qml`, `EffectsPage.qml`, `TimbrePage.qml`, `ScenesPage.qml`, `AudioMidiPage.qml` e `SettingsPage.qml`: telas independentes.
+- `MidiChannelStrip.qml`: faixa reutilizável de canal MIDI.
+- `StudioKnob.qml` e `StudioFader.qml`: controles visuais reutilizáveis.
+
+As telas recebem explicitamente `appWindow`, `studio` e `theme`. A janela principal mantém o estado compartilhado e expõe funções para abrir diálogos, evitando referências diretas a IDs de componentes que estão fora do escopo da tela.
 
 ### Aplicação e casos de uso
 Coordena ações como carregar SoundFont, selecionar preset, conectar MIDI e alterar parâmetros. Expõe modelos e propriedades para QML.
@@ -30,12 +42,20 @@ Persistência de preferências, logs, diagnóstico e integração com o sistema 
 
 ## MIDI e canais
 
-A entrada MIDI e a estrutura interna de partes/canais serão modeladas separadamente. Isso permite avaliar, sem prometer comportamento incorreto, múltiplas partes independentes que recebam eventos do mesmo canal MIDI.
+A entrada MIDI e a estrutura interna de partes/canais são modeladas separadamente. Múltiplas camadas podem receber os eventos direcionados ao mesmo canal lógico. O mapeamento por dispositivo é configurado na tela Áudio e MIDI.
 
 ## Áudio
 
-A primeira implementação deve usar o backend suportado pela instalação detectada. A seleção entre ALSA, JACK e PipeWire será baseada em disponibilidade real, não em opções fictícias na interface.
+A seleção entre ALSA, JACK e PipeWire deve ser baseada em disponibilidade real, não em opções fictícias na interface.
 
 ## Concorrência
 
 A thread de interface não deve bloquear esperando o motor. Operações demoradas terão estado assíncrono e retorno de erro explícito. A thread de áudio não deve acessar QML, arquivos, rede ou locks de longa duração.
+
+## Convenções para novas telas
+
+1. Criar um componente QML independente em `qml/`.
+2. Receber dependências por propriedades explícitas, evitando acessar IDs internos de outros componentes.
+3. Manter estado de navegação e diálogos globais em `Main.qml`; estado estritamente local deve ficar na tela.
+4. Registrar o novo arquivo em `QML_FILES` no `CMakeLists.txt`.
+5. Não implementar parâmetros visuais como se fossem funcionais sem conexão com o controlador real.

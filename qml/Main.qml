@@ -4,131 +4,242 @@ import QtQuick.Layouts
 
 ApplicationWindow {
     id: window
-    width: 1180
-    height: 760
-    minimumWidth: 900
-    minimumHeight: 620
+    width: 1360
+    height: 860
+    minimumWidth: 1050
+    minimumHeight: 700
     visible: true
     title: "FluidSynth Studio Linux"
-    color: "#111318"
+    color: window.theme.background
+    property QtObject theme: StudioTheme {}
+    property var controller: studio
 
-    header: ToolBar {
-        background: Rectangle { color: "#191d25" }
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: 18
-            anchors.rightMargin: 18
-            Label {
-                text: "FLUIDSYNTH STUDIO"
-                color: "#e7eaf0"
-                font.pixelSize: 17
-                font.bold: true
-            }
-            Label {
-                text: "LINUX"
-                color: "#8d9bb2"
-                font.pixelSize: 11
-                font.bold: true
-            }
-            Item { Layout.fillWidth: true }
-            Label {
-                text: "Motor não iniciado"
-                color: "#c6a66b"
-                font.pixelSize: 12
-            }
-        }
-    }
+    property int currentPage: 0
+    property int currentBank: 0
+    property string selectedScene: "Inicial"
+    property int currentPresetChannel: 0
+    property string currentPresetSoundFont: ""
+    property string sceneToDelete: ""
+    property var sceneNames: studio.scenes
+    readonly property color panel: theme.surface
+    readonly property color panelRaised: theme.surfaceRaised
+    readonly property color line: theme.line
+    readonly property color textMain: theme.textMain
+    readonly property color textMuted: theme.textMuted
+    readonly property color amber: theme.accent
+    readonly property color accent: theme.accent
+    readonly property color success: theme.success
+
+    header: StudioHeader { studio: window.controller; theme: window.theme }
 
     RowLayout {
         anchors.fill: parent
-        anchors.margins: 18
-        spacing: 16
+        anchors.margins: 15
+        spacing: 13
 
-        Frame {
-            Layout.preferredWidth: 205
+        StudioNavigation {
+            Layout.preferredWidth: 190
             Layout.fillHeight: true
-            background: Rectangle {
-                color: "#191d25"
-                radius: 10
-                border.color: "#2a303b"
-            }
-            ColumnLayout {
-                anchors.fill: parent
-                Label { text: "ESTÚDIO"; color: "#8290a6"; font.pixelSize: 11; font.bold: true }
-                Repeater {
-                    model: ["Mixer MIDI", "SoundFonts", "Efeitos", "Edição de timbre", "Áudio e MIDI", "Configurações"]
-                    delegate: Button {
-                        Layout.fillWidth: true
-                        text: modelData
-                        display: AbstractButton.TextOnly
-                        contentItem: Label {
-                            text: parent.text
-                            color: "#e1e6ef"
-                            verticalAlignment: Text.AlignVCenter
-                            leftPadding: 8
-                        }
-                        background: Rectangle {
-                            color: "transparent"
-                            radius: 6
-                        }
-                    }
-                }
-                Item { Layout.fillHeight: true }
-                Label {
-                    text: "Versão 0.1.0 · Em desenvolvimento"
-                    color: "#748096"
-                    font.pixelSize: 10
-                    wrapMode: Text.WordWrap
-                    Layout.fillWidth: true
-                }
-            }
+            currentPage: window.currentPage
+            theme: window.theme
+            onPageSelected: page => window.currentPage = page
         }
 
         Frame {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            padding: 13
             background: Rectangle {
-                color: "#191d25"
-                radius: 10
-                border.color: "#2a303b"
+                color: window.theme.canvasBg
+                radius: 12
+                border.color: window.theme.canvasBorder
             }
-            ColumnLayout {
+
+            StackLayout {
                 anchors.fill: parent
-                spacing: 12
-                Label {
-                    text: "Bem-vindo ao FluidSynth Studio"
-                    color: "#edf0f6"
-                    font.pixelSize: 25
-                    font.bold: true
+                currentIndex: window.currentPage
+
+                MixerPage {
+                    appWindow: window
+                    studio: window.controller
+                    theme: window.theme
                 }
-                Label {
-                    text: "Seu ambiente de síntese SoundFont para Linux."
-                    color: "#a8b2c2"
-                    font.pixelSize: 14
+                SoundFontsPage {
+                    appWindow: window
+                    studio: window.controller
+                    theme: window.theme
                 }
-                Rectangle {
+                EffectsPage {
+                    appWindow: window
+                    studio: window.controller
+                    theme: window.theme
+                }
+                TimbrePage {
+                    appWindow: window
+                    studio: window.controller
+                    theme: window.theme
+                }
+                ScenesPage {
+                    appWindow: window
+                    studio: window.controller
+                    theme: window.theme
+                }
+                AudioMidiPage {
+                    appWindow: window
+                    studio: window.controller
+                    theme: window.theme
+                }
+                SettingsPage {
+                    appWindow: window
+                    studio: window.controller
+                    theme: window.theme
+                }
+            }
+        }
+    }
+
+    function openPresetDialog() {
+        // Abre primeiro o seletor interno do aplicativo. O carregamento de
+        // SoundFont fica exclusivamente no botão do próprio diálogo; assim,
+        // o clique em "Atribuir instrumento" nunca é interceptado por um
+        // QFileDialog nativo antes de a lista de presets aparecer.
+        var selected = window.currentPresetSoundFont
+        if (studio.soundFonts.indexOf(selected) < 0)
+            selected = studio.activeSoundFont
+        if (studio.soundFonts.indexOf(selected) < 0)
+            selected = studio.soundFonts.length > 0 ? studio.soundFonts[0] : ""
+        window.currentPresetSoundFont = selected
+        Qt.callLater(function() { presetDialog.open() })
+    }
+
+    function openNewSceneDialog() { sceneDialog.open() }
+    function openDeleteSceneDialog() { deleteSceneDialog.open() }
+
+    Dialog {
+        id: deleteSceneDialog
+        modal: true
+        width: 360
+        height: 150
+        title: "Excluir cena"
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        anchors.centerIn: parent
+        onAccepted: {
+            studio.deleteScene(window.sceneToDelete)
+            if (window.selectedScene === window.sceneToDelete)
+                window.selectedScene = ""
+            window.sceneToDelete = ""
+        }
+        contentItem: Label {
+            text: "Deseja excluir a cena '" + window.sceneToDelete + "'?"
+            color: window.textMain
+            wrapMode: Text.WordWrap
+        }
+    }
+
+    Dialog {
+        id: presetDialog
+        modal: true
+        title: "Selecionar preset — canal " + (window.currentPresetChannel + 1)
+        standardButtons: Dialog.Close
+        anchors.centerIn: parent
+        width: Math.min(window.width * 0.72, 620)
+        height: Math.min(window.height * 0.78, 640)
+        onOpened: {
+            if (studio.soundFonts.indexOf(window.currentPresetSoundFont) < 0)
+                window.currentPresetSoundFont = studio.activeSoundFont.length > 0
+                    ? studio.activeSoundFont
+                    : (studio.soundFonts.length > 0 ? studio.soundFonts[0] : "")
+        }
+        contentItem: ColumnLayout {
+            spacing: 8
+            Label {
+                text: "Canal de destino: " + (window.currentPresetChannel + 1)
+                color: window.accent
+                Layout.fillWidth: true
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                ComboBox {
+                    id: presetSoundFontSelector
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 1
-                    color: "#303744"
+                    model: studio.soundFonts
+                    currentIndex: Math.max(0, studio.soundFonts.indexOf(window.currentPresetSoundFont))
+                    onActivated: window.currentPresetSoundFont = currentText
                 }
-                Label {
-                    text: "Preparação do ambiente"
-                    color: "#e1e6ef"
-                    font.pixelSize: 16
-                    font.bold: true
+                Button {
+                    text: "Carregar SF2/SF3"
+                    onClicked: {
+                        studio.chooseSoundFont()
+                        if (studio.soundFonts.length > 0)
+                            window.currentPresetSoundFont = studio.activeSoundFont
+                    }
+                    palette.buttonText: window.theme.textStrong
+                    background: Rectangle {
+                        color: window.theme.buttonBg
+                        radius: 6
+                        border.color: window.theme.buttonBorder
+                    }
                 }
-                Label {
-                    Layout.fillWidth: true
-                    text: "A interface inicial está criada. A próxima etapa é verificar as versões e os dispositivos disponíveis no sistema antes de conectar o motor de áudio."
-                    color: "#a8b2c2"
-                    wrapMode: Text.WordWrap
+            }
+            Label {
+                Layout.fillWidth: true
+                visible: studio.soundFonts.length === 0
+                text: "Carregue um SoundFont para exibir os instrumentos disponíveis."
+                color: window.textMuted
+                wrapMode: Text.WordWrap
+            }
+            ListView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                model: studio.presetsForSoundFont(window.currentPresetSoundFont)
+                delegate: Button {
+                    required property string modelData
+                    required property int index
+                    width: ListView.view.width
+                    text: modelData
+                    font.pixelSize: 11
+                    contentItem: Text {
+                        text: parent.text
+                        font: parent.font
+                        color: parent.palette.buttonText
+                        horizontalAlignment: Text.AlignLeft
+                        verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
+                    }
+                    onClicked: {
+                        studio.selectPreset(window.currentPresetChannel, window.currentPresetSoundFont, index)
+                        presetDialog.close()
+                    }
+                    palette.buttonText: window.textMain
+                    background: Rectangle {
+                        color: parent.down ? window.theme.accentSoft : window.panelRaised
+                        radius: 5
+                        border.color: window.line
+                    }
                 }
-                Item { Layout.fillHeight: true }
-                Label {
-                    text: "Nenhuma configuração de áudio ou MIDI foi alterada."
-                    color: "#c6a66b"
-                    font.pixelSize: 12
-                }
+            }
+        }
+    }
+
+    Dialog {
+        id: sceneDialog
+        modal: true
+        title: "Salvar nova cena"
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        anchors.centerIn: parent
+        onAccepted: {
+            studio.saveScene(sceneNameField.text)
+            sceneNameField.clear()
+        }
+        contentItem: ColumnLayout {
+            implicitWidth: 320
+            Label { text: "Nome da cena"; color: window.textMain }
+            TextField {
+                id: sceneNameField
+                Layout.fillWidth: true
+                placeholderText: "Ex.: Piano e cordas"
+                onAccepted: sceneDialog.accept()
             }
         }
     }
