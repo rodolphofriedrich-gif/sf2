@@ -7,4 +7,5 @@ Exec=fluidsynth-studio %F
 Icon=fluidsynth-studio
 Terminal=false
 Categories=AudioVideo;Audio;Midi;
+Keywords=SoundFont;MIDI;Audio;Synthesizer;
 StartupNotify=true
