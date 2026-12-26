@@ -293,6 +293,7 @@ Item {
                         Keys.onEnterPressed: {
                             if (currentIndex >= 0 && currentIndex < count) {
                                 const item = currentItem ? currentItem.modelData : null
+                                if (!item) return
                                 studio.selectPreset(appWindow.currentPresetTrack,
                                     appWindow.currentPresetSoundFont.length ? appWindow.currentPresetSoundFont : studio.activeSoundFont,
                                     item.presetIndex)
