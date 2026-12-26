@@ -132,6 +132,13 @@ Item {
                                         "Forçar MIDI 13","Forçar MIDI 14","Forçar MIDI 15","Forçar MIDI 16"]
                                 currentIndex: modelData.channel + 1
                                 onActivated: studio.setMidiDeviceChannel(modelData.id, currentIndex - 1)
+                                palette.buttonText: appWindow.textMain
+                                background: Rectangle {
+                                    color: appWindow.theme.surfaceDeep
+                                    radius: 5
+                                    border.color: parent.visualFocus ? appWindow.accent : appWindow.line
+                                    border.width: parent.visualFocus ? 2 : 1
+                                }
                             }
 
                             Button {
