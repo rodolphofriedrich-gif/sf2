@@ -56,7 +56,7 @@ Slider {
                     width: 14
                     text: modelData.label
                     color: control.theme ? control.theme.textMuted : "#A7A69F"
-                    font.pixelSize: 8
+                    font.pixelSize: 9
                     horizontalAlignment: Text.AlignRight
                     verticalAlignment: Text.AlignVCenter
                 }
@@ -95,8 +95,8 @@ Slider {
         height: compact ? 19 : 21
         radius: 4
         color: control._handleBg
-        border.color: control._handleBorder
-        border.width: 1
+        border.color: control.visualFocus ? control._accent : control._handleBorder
+        border.width: control.visualFocus ? 2 : 1
         Rectangle { anchors.centerIn: parent; width: parent.width * 0.62; height: 2; color: control._handleCenter }
         Rectangle { anchors.centerIn: parent; width: parent.width * 0.62; height: 1; y: 4; color: control._handleLine }
     }
