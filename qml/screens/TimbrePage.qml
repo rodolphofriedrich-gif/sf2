@@ -3,15 +3,19 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 {
+    id: root
+    required property var appWindow
+    required property var studio
+    required property var theme
                     ColumnLayout {
                         anchors.fill: parent
                         spacing: 12
                         RowLayout {
-                            Label { text: "EDIÇÃO DE TIMBRE"; color: window.textMain; font.pixelSize: 19; font.bold: true }
+                            Label { text: "EDIÇÃO DE TIMBRE"; color: appWindow.textMain; font.pixelSize: 19; font.bold: true }
                             Item { Layout.fillWidth: true }
                             Label { text: "PAINEL DE SÍNTESE"; color: "#D6A34A"; font.pixelSize: 10 }
                         }
-                        Label { text: "Painel inspirado em sintetizadores analógicos, com controles táteis e leitura clara."; color: window.textMuted; font.pixelSize: 12 }
+                        Label { text: "Painel inspirado em sintetizadores analógicos, com controles táteis e leitura clara."; color: appWindow.textMuted; font.pixelSize: 12 }
                         Rectangle { Layout.fillWidth: true; height: 1; color: "#303438" }
                         GridLayout {
                             Layout.fillWidth: true
@@ -30,7 +34,7 @@ import QtQuick.Layouts
                                     required property var modelData
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
-                                    background: Rectangle { color: window.panel; radius: 9; border.color: window.line }
+                                    background: Rectangle { color: appWindow.panel; radius: 9; border.color: appWindow.line }
                                     ColumnLayout {
                                         anchors.fill: parent
                                         Label { text: modelData.section; color: "#D8C69F"; font.pixelSize: 11; font.bold: true }
