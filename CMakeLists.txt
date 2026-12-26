@@ -73,6 +73,13 @@ if(BUILD_TESTING)
     add_test(NAME scene_validation_tests COMMAND scene_validation_tests)
     set_tests_properties(scene_validation_tests PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    add_executable(fluidsynth_headless_test tests/FluidSynthHeadlessRender.cpp)
+    target_link_libraries(fluidsynth_headless_test PRIVATE PkgConfig::FLUIDSYNTH)
+    add_test(NAME fluidsynth_headless_render
+        COMMAND fluidsynth_headless_test
+            /usr/share/sounds/sf2/TimGM6mb.sf2
+            ${CMAKE_CURRENT_BINARY_DIR}/fluidsynth-headless-render.wav)
 endif()
 
 set(CPACK_PACKAGE_NAME "fluidsynth-studio")
