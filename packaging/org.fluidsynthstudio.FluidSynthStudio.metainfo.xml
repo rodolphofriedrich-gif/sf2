@@ -4,6 +4,7 @@
   <name>FluidSynth Studio Linux</name>
   <summary>Workstation MIDI para instrumentos SoundFont</summary>
   <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
   <description>
     <p>Aplicativo desktop para tocar instrumentos SoundFont usando FluidSynth, com mixer MIDI de 16 canais, camadas de instrumentos, controle de efeitos e gerenciamento de cenas.</p>
   </description>
