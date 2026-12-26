@@ -101,6 +101,13 @@ Frame {
                 root.selected()
                 root.studio.setTrackMidiChannel(root.trackIndex, currentIndex - 1)
             }
+            background: Rectangle {
+                implicitHeight: 32
+                color: root.theme.surfaceDeep
+                radius: 5
+                border.color: midiInput.visualFocus ? root.theme.accent : root.theme.line
+                border.width: midiInput.visualFocus ? 2 : 1
+            }
             ToolTip.visible: hovered
             ToolTip.text: "Canal de entrada MIDI desta faixa"
         }
