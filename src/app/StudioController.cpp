@@ -346,10 +346,30 @@ void StudioController::pollMidiInput()
 
         const bool topologyChanged = event->type == SND_SEQ_EVENT_CLIENT_START ||
                                      event->type == SND_SEQ_EVENT_CLIENT_EXIT ||
+                                     event->type == SND_SEQ_EVENT_CLIENT_CHANGE ||
                                      event->type == SND_SEQ_EVENT_PORT_START ||
                                      event->type == SND_SEQ_EVENT_PORT_EXIT ||
                                      event->type == SND_SEQ_EVENT_PORT_CHANGE;
         if (topologyChanged) {
+            if (event->type == SND_SEQ_EVENT_PORT_EXIT ||
+                event->type == SND_SEQ_EVENT_CLIENT_EXIT) {
+                const int removedClient = event->data.addr.client;
+                const int removedPort = event->data.addr.port;
+                const QString exactSource = QString("%1:%2").arg(removedClient).arg(removedPort);
+                const QString clientPrefix = QString("%1:").arg(removedClient);
+                for (const QString &source : std::as_const(m_connectedMidiSources)) {
+                    if ((event->type == SND_SEQ_EVENT_PORT_EXIT && source == exactSource) ||
+                        (event->type == SND_SEQ_EVENT_CLIENT_EXIT && source.startsWith(clientPrefix))) {
+                        const int logicalChannel = m_midiChannelMap.value(source, 0);
+                        if (m_channelLayers[logicalChannel].isEmpty()) {
+                            fluid_synth_all_sounds_off(m_synth, logicalChannel);
+                        } else {
+                            for (const auto &layer : m_channelLayers[logicalChannel])
+                                fluid_synth_all_sounds_off(m_synth, layer.synthChannel);
+                        }
+                    }
+                }
+            }
             QTimer::singleShot(100, this, [this]() { refreshMidiDevices(); });
             snd_seq_free_event(event);
             continue;
