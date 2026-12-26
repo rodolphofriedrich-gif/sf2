@@ -16,7 +16,7 @@ ApplicationWindow {
 
     property int currentPage: 0
     property int currentBank: 0
-    property string selectedScene: "Inicial"
+    property string selectedScene: ""
     property int currentPresetChannel: 0
     property string currentPresetSoundFont: ""
     property string sceneToDelete: ""
@@ -122,7 +122,7 @@ ApplicationWindow {
     Shortcut { sequence: "F5"; onActivated: studio.refreshMidiDevices() }
     Shortcut {
         sequence: "Delete"
-        enabled: window.currentPage === 4 && window.selectedScene.length > 0
+        enabled: window.currentPage === 4 && window.selectedScene.length > 0 && !sceneDialog.visible && !deleteSceneDialog.visible
         onActivated: {
             window.sceneToDelete = window.selectedScene
             window.openDeleteSceneDialog()
