@@ -44,7 +44,7 @@ A integração com o desktop instala o arquivo `.desktop`, o ícone SVG e os met
 - Comando PANIC para interromper notas presas.
 - Busca de SoundFonts e filtragem de presets.
 - Salvamento atômico de cenas com validação de nomes e schema versionado (versões 0 a 2); cenas antigas continuam compatíveis.
-- Renomear e duplicar cenas com validação e gravação atômica.
+- Renomear e duplicar cenas, além de importar/exportar JSON, com validação e gravação atômica.
 - Arrastar e soltar arquivos SF2/SF3 na janela.
 - Atalhos: Ctrl+S (nova cena), Ctrl+O (carregar SoundFont), Ctrl+L (motor), F5 (atualizar MIDI), Delete (excluir cena selecionada).
 - Inicialização opcional por linha de comando: `--soundfont arquivo.sf2`, `--scene nome` e `--version`.
