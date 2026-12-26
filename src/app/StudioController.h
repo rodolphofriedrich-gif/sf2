@@ -63,6 +63,7 @@ public:
     Q_INVOKABLE QStringList presetsForSoundFont(const QString &name) const;
     Q_INVOKABLE void selectPreset(int trackIndex, int presetIndex);
     Q_INVOKABLE void selectPreset(int trackIndex, const QString &soundFontName, int presetIndex);
+    Q_INVOKABLE void replaceLayerPreset(int trackIndex, int layerIndex, const QString &soundFontName, int presetIndex);
 
     Q_INVOKABLE int addTrack();
     Q_INVOKABLE void removeTrack(int trackIndex);
