@@ -1264,12 +1264,13 @@ bool StudioController::loadScene(const QString &name)
             const QJsonValue path = layer.value(QStringLiteral("soundFontPath"));
             const QJsonValue lowKey = layer.value(QStringLiteral("lowKey"));
             const QJsonValue highKey = layer.value(QStringLiteral("highKey"));
+            const int low = lowKey.isUndefined() ? 0 : lowKey.toInt(-1);
+            const int high = highKey.isUndefined() ? 127 : highKey.toInt(-1);
             if ((!font.isUndefined() && !font.isString()) ||
                 (!bank.isUndefined() && !bank.isDouble()) ||
                 (!program.isUndefined() && !program.isDouble()) ||
                 (!path.isUndefined() && !path.isString()) ||
-                (!lowKey.isUndefined() && (!lowKey.isDouble() || lowKey.toInt(-1) < 0 || lowKey.toInt(-1) > 127)) ||
-                (!highKey.isUndefined() && (!highKey.isDouble() || highKey.toInt(-1) < 0 || highKey.toInt(-1) > 127))) {
+                low < 0 || low > 127 || high < 0 || high > 127 || low > high) {
                 layersValid = false;
                 break;
             }
