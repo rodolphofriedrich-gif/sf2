@@ -131,13 +131,15 @@ Item {
             spacing: 6
 
             Repeater {
-                model: studio.tracks.slice(appWindow.currentBank * 8,
-                                           appWindow.currentBank * 8 + 8)
+                // Modelo numérico mantém os delegates vivos durante alterações de
+                // volume/pan. O array retornado por tracks.slice() era recriado a
+                // cada tracksChanged e interrompia o arraste dos controles.
+                model: Math.max(0, Math.min(8,
+                    studio.tracks.length - appWindow.currentBank * 8))
                 delegate: MidiTrackStrip {
-                    required property var modelData
                     required property int index
                     trackIndex: appWindow.currentBank * 8 + index
-                    trackData: modelData
+                    trackData: studio.tracks[trackIndex]
                     studio: root.studio
                     theme: root.theme
                     onSelected: root.selectTrack(trackIndex)
