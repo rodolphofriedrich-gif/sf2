@@ -106,6 +106,7 @@ Frame {
                 Slider {
                     Layout.fillWidth: true
                     implicitHeight: 14
+                    hoverEnabled: true
                     from: 0
                     to: 127
                     value: control.channelData.reverbSend * 127
@@ -120,6 +121,7 @@ Frame {
                 Slider {
                     Layout.fillWidth: true
                     implicitHeight: 14
+                    hoverEnabled: true
                     from: 0
                     to: 127
                     value: control.channelData.chorusSend * 127
