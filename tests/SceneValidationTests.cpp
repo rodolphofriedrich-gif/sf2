@@ -61,14 +61,26 @@ private slots:
         QCOMPARE(first.value(QStringLiteral("name")).toString(), QStringLiteral("Faixa 1"));
         QCOMPARE(first.value(QStringLiteral("midiChannel")).toInt(), 0);
 
-        controller.setTrackMidiChannel(0, -1);
+        // Duas faixas podem receber o mesmo canal MIDI sem compartilhar os faders.
+        controller.setTrackMidiChannel(0, 4);
+        controller.setTrackMidiChannel(1, 4);
         controller.setTrackVolume(0, 0.55);
+        controller.setTrackVolume(1, 0.90);
         controller.setTrackPan(0, 0.25);
         auto tracks = controller.tracks();
         first = tracks.at(0).toMap();
-        QCOMPARE(first.value(QStringLiteral("midiChannel")).toInt(), -1);
+        QVariantMap second = tracks.at(1).toMap();
+        QCOMPARE(first.value(QStringLiteral("midiChannel")).toInt(), 4);
+        QCOMPARE(second.value(QStringLiteral("midiChannel")).toInt(), 4);
         QVERIFY(qAbs(first.value(QStringLiteral("volume")).toDouble() - 0.55) < 0.001);
+        QVERIFY(qAbs(second.value(QStringLiteral("volume")).toDouble() - 0.90) < 0.001);
         QVERIFY(qAbs(first.value(QStringLiteral("pan")).toDouble() - 0.25) < 0.001);
+
+        controller.setTrackMidiChannel(0, -1);
+        tracks = controller.tracks();
+        first = tracks.at(0).toMap();
+        QCOMPARE(first.value(QStringLiteral("midiChannel")).toInt(), -1);
+        QCOMPARE(tracks.at(1).toMap().value(QStringLiteral("midiChannel")).toInt(), 4);
 
         controller.setTrackSolo(0, true);
         controller.setTrackSolo(1, true);
@@ -94,6 +106,18 @@ private slots:
         QCOMPARE(controller.tracks().size(), 9);
         QCOMPARE(controller.tracks().at(added).toMap().value(QStringLiteral("name")).toString(),
                  QStringLiteral("Strings (cópia)"));
+
+        while (controller.tracks().size() < 16)
+            QVERIFY(controller.addTrack() >= 0);
+        QCOMPARE(controller.tracks().size(), 16);
+        QCOMPARE(controller.addTrack(), -1);
+
+        QSet<QString> names;
+        for (const QVariant &value : controller.tracks()) {
+            const QString name = value.toMap().value(QStringLiteral("name")).toString().toCaseFolded();
+            QVERIFY(!names.contains(name));
+            names.insert(name);
+        }
     }
 
     void acceptsLegacyAndTrackSceneSchemas()
