@@ -76,6 +76,6 @@ Dial {
         anchors.horizontalCenter: parent.horizontalCenter
         text: control.caption + (control.suffix.length ? "  " + control.suffix : "")
         color: control._captionColor
-        font.pixelSize: 10
+        font.pixelSize: 11
     }
 }
