@@ -320,6 +320,7 @@ Frame {
                         root.selected()
                         root.studio.setTrackPan(root.trackIndex, value / 100.0)
                     }
+                    onWheelEdited: editedValue => root.studio.setTrackPan(root.trackIndex, editedValue / 100.0)
                     onResetRequested: root.studio.setTrackPan(root.trackIndex, 0.5)
                 }
                 Label {
