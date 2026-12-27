@@ -142,6 +142,7 @@ ToolBar {
                     to: 127
                     value: control.studio.masterVolume * 127
                     onMoved: control.studio.setMasterVolume(value / 127.0)
+                    onWheelEdited: editedValue => control.studio.setMasterVolume(editedValue / 127.0)
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
