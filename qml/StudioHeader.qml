@@ -90,6 +90,7 @@ ToolBar {
             MenuItem { text: "Filtro · Low-Pass / Modulação"; onTriggered: control.inspectorModuleSelected(text) }
             MenuItem { text: "LFO · Vibrato"; onTriggered: control.inspectorModuleSelected(text) }
             MenuItem { text: "Efeitos & Envios · FX Rack"; onTriggered: control.inspectorModuleSelected(text) }
+            MenuItem { text: "Master DSP · Processamento"; onTriggered: control.inspectorModuleSelected(text) }
             MenuItem { text: "Cenas / Snapshots"; onTriggered: control.inspectorModuleSelected(text) }
             MenuItem { text: "SoundFonts & Presets"; onTriggered: control.inspectorModuleSelected(text) }
             MenuItem { text: "Áudio, MIDI & Roteamento"; onTriggered: control.inspectorModuleSelected(text) }
