@@ -15,6 +15,7 @@ ApplicationWindow {
     property var controller: studio
 
     property string selectedScene: ""
+    property string activeInspectorModule: "Instrumento & Timbre"
     property int currentPresetTrack: 0
     property int currentPresetLayerIndex: -1
     property bool currentPresetReplace: false
@@ -32,7 +33,17 @@ ApplicationWindow {
     readonly property color accent: theme.accent
     readonly property color success: theme.success
 
-    header: StudioHeader { studio: window.controller; theme: window.theme }
+    header: StudioHeader {
+        studio: window.controller
+        theme: window.theme
+        selectedTrackIndex: mixerPage.selectedTrackIndex
+        activeInspectorModule: window.activeInspectorModule
+        onInspectorModuleSelected: moduleId => window.activeInspectorModule = moduleId
+        onResetMixRequested: studio.resetMixer()
+        onDuplicateTrackRequested: mixerPage.duplicateSelectedTrack()
+        onRemoveTrackRequested: mixerPage.removeSelectedTrack()
+        onAddTrackRequested: mixerPage.addTrack()
+    }
 
     RowLayout {
         anchors.fill: parent
@@ -78,6 +89,8 @@ ApplicationWindow {
                 theme: window.theme
                 selectedTrackIndex: mixerPage.selectedTrackIndex
                 selectedLayerIndex: mixerPage.selectedLayerIndex
+                activeModule: window.activeInspectorModule
+                onModuleChangeRequested: moduleId => window.activeInspectorModule = moduleId
                 onSelectLayerRequested: index => mixerPage.selectedLayerIndex = index
             }
         }
