@@ -75,7 +75,7 @@ Slider {
         }
 
         Rectangle {
-            x: control.showDbScale ? control.width - 18 : (control.width - width) / 2
+            x: control.showDbScale ? control.width - 21 : (control.width - width) / 2
             y: 3
             width: 6
             height: control.availableHeight - 6
