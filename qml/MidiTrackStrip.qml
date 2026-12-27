@@ -404,8 +404,10 @@ Frame {
                     Label {
                         text: Math.round(root.trackData.reverbSend)
                         color: root.theme.textMain
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                         font.family: root.theme.technicalFont
+                        Layout.preferredWidth: 26
+                        horizontalAlignment: Text.AlignRight
                     }
                 }
                 RowLayout {
@@ -465,8 +467,10 @@ Frame {
                     Label {
                         text: Math.round(root.trackData.chorusSend)
                         color: root.theme.textMain
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                         font.family: root.theme.technicalFont
+                        Layout.preferredWidth: 26
+                        horizontalAlignment: Text.AlignRight
                     }
                 }
             }
