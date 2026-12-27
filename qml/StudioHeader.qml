@@ -6,6 +6,13 @@ ToolBar {
     id: control
     required property var studio
     required property var theme
+    required property int selectedTrackIndex
+    required property string activeInspectorModule
+    signal inspectorModuleSelected(string moduleId)
+    signal resetMixRequested()
+    signal duplicateTrackRequested()
+    signal removeTrackRequested()
+    signal addTrackRequested()
     implicitHeight: 76
 
     background: Rectangle { color: control.theme.background }
@@ -59,6 +66,58 @@ ToolBar {
             }
         }
 
+        Button {
+            text: "INSPECTOR & TIMBRE  ▾"
+            Layout.preferredHeight: 36
+            Layout.preferredWidth: 176
+            font.pixelSize: 10
+            onClicked: inspectorMenu.open()
+            palette.buttonText: control.theme.textMain
+            background: Rectangle {
+                color: control.theme.surfaceRaised
+                radius: 6
+                border.color: control.theme.accentBorder
+            }
+            ToolTip.visible: hovered
+            ToolTip.text: "Módulo ativo: " + control.activeInspectorModule
+        }
+
+        Menu {
+            id: inspectorMenu
+            y: parent.height
+            MenuItem { text: "Instrumento & Timbre"; onTriggered: control.inspectorModuleSelected(text) }
+            MenuItem { text: "Envelope · Amp ADSR"; onTriggered: control.inspectorModuleSelected(text) }
+            MenuItem { text: "Filtro · Low-Pass / Modulação"; onTriggered: control.inspectorModuleSelected(text) }
+            MenuItem { text: "LFO · Vibrato"; onTriggered: control.inspectorModuleSelected(text) }
+            MenuItem { text: "Efeitos & Envios · FX Rack"; onTriggered: control.inspectorModuleSelected(text) }
+            MenuItem { text: "Cenas / Snapshots"; onTriggered: control.inspectorModuleSelected(text) }
+            MenuItem { text: "SoundFonts & Presets"; onTriggered: control.inspectorModuleSelected(text) }
+            MenuItem { text: "Áudio, MIDI & Roteamento"; onTriggered: control.inspectorModuleSelected(text) }
+            MenuItem { text: "Configurações do Estúdio"; onTriggered: control.inspectorModuleSelected(text) }
+        }
+
+        Button {
+            text: "AÇÕES  ▾"
+            Layout.preferredHeight: 36
+            Layout.preferredWidth: 92
+            font.pixelSize: 10
+            onClicked: trackActionsMenu.open()
+            palette.buttonText: control.theme.textMain
+            background: Rectangle {
+                color: control.theme.surfaceRaised
+                radius: 6
+                border.color: control.theme.line
+            }
+        }
+        Menu {
+            id: trackActionsMenu
+            y: parent.height
+            MenuItem { text: "Reset mix"; onTriggered: control.resetMixRequested() }
+            MenuItem { text: "Duplicar faixa"; enabled: control.selectedTrackIndex >= 0; onTriggered: control.duplicateTrackRequested() }
+            MenuItem { text: "Excluir faixa"; enabled: control.selectedTrackIndex >= 0; onTriggered: control.removeTrackRequested() }
+            MenuItem { text: "+ Nova faixa"; onTriggered: control.addTrackRequested() }
+        }
+
         Item { Layout.fillWidth: true }
 
         Frame {
@@ -95,7 +154,7 @@ ToolBar {
                         font.family: control.theme.technicalFont
                     }
                     Label {
-                        text: "VU L/R não exposto"
+                        text: "Nível de saída"
                         color: control.theme.textMuted
                         font.pixelSize: 10
                         wrapMode: Text.WordWrap
