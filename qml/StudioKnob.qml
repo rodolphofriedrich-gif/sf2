@@ -54,15 +54,14 @@ Dial {
             border.width: 1
         }
         Rectangle {
-            width: 2.5
-            height: 14
-            radius: 2
+            width: 6
+            height: 6
+            radius: 3
             color: control._pointer
-            x: parent.width / 2 - width / 2
-            y: parent.height / 2 - height - 5
-            rotation: -135 + ((control.value - control.from) /
-                              Math.max(1, control.to - control.from)) * 270
-            transformOrigin: Item.Bottom
+            x: 22 + Math.sin(((-135 + ((control.value - control.from) /
+                Math.max(1, control.to - control.from)) * 270) * Math.PI) / 180) * 16 - 3
+            y: 17 - Math.cos(((-135 + ((control.value - control.from) /
+                Math.max(1, control.to - control.from)) * 270) * Math.PI) / 180) * 16
         }
     }
 
