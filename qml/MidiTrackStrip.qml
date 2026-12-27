@@ -274,7 +274,7 @@ Frame {
                     visible: root.trackData.layers.length > 0
                     text: root.activeLayer.soundFont
                     color: root.theme.textMuted
-                    font.pixelSize: 9
+                    font.pixelSize: 10
                     elide: Text.ElideMiddle
                     Layout.fillWidth: true
                     ToolTip.visible: fontHover.hovered
@@ -285,7 +285,7 @@ Frame {
                     visible: root.trackData.layers.length === 0
                     text: "SEM INSTRUMENTO"
                     color: root.theme.textMuted
-                    font.pixelSize: 9
+                    font.pixelSize: 10
                     Layout.fillWidth: true
                 }
             }
@@ -303,22 +303,37 @@ Frame {
             Layout.fillHeight: true
             spacing: 6
 
-            StudioKnob {
-                Layout.preferredWidth: 60
-                Layout.minimumWidth: 60
-                Layout.preferredHeight: 71
-                caption: "PAN"
-                suffix: ""
-                resetValue: 50
-                theme: root.theme
-                from: 0
-                to: 100
-                value: root.trackData.pan * 100
-                onMoved: {
-                    root.selected()
-                    root.studio.setTrackPan(root.trackIndex, value / 100.0)
+            ColumnLayout {
+                Layout.preferredWidth: 62
+                Layout.minimumWidth: 62
+                spacing: 0
+                StudioKnob {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredWidth: 60
+                    Layout.preferredHeight: 69
+                    caption: "PAN"
+                    suffix: ""
+                    resetValue: 50
+                    theme: root.theme
+                    from: 0
+                    to: 100
+                    value: root.trackData.pan * 100
+                    onMoved: {
+                        root.selected()
+                        root.studio.setTrackPan(root.trackIndex, value / 100.0)
+                    }
+                    onResetRequested: root.studio.setTrackPan(root.trackIndex, 0.5)
                 }
-                onResetRequested: root.studio.setTrackPan(root.trackIndex, 0.5)
+                Label {
+                    text: root.trackData.pan < 0.48
+                          ? "L" + Math.round((0.5 - root.trackData.pan) * 200)
+                          : (root.trackData.pan > 0.52
+                             ? "R" + Math.round((root.trackData.pan - 0.5) * 200) : "C (0)")
+                    color: root.theme.textMain
+                    font.pixelSize: 11
+                    font.family: root.theme.technicalFont
+                    Layout.alignment: Qt.AlignHCenter
+                }
             }
 
             ColumnLayout {
@@ -328,14 +343,14 @@ Frame {
                 Label {
                     text: "ENVIOS"
                     color: root.theme.textMuted
-                    font.pixelSize: 9
+                    font.pixelSize: 10
                     font.bold: true
                     font.letterSpacing: 1
                 }
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 3
-                    Label { text: "REV"; color: root.theme.textMuted; font.pixelSize: 9; Layout.preferredWidth: 25 }
+                    Label { text: "REV"; color: root.theme.textMuted; font.pixelSize: 10; Layout.preferredWidth: 25 }
                     Slider {
                         id: reverbSlider
                         Layout.fillWidth: true
@@ -360,7 +375,7 @@ Frame {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 3
-                    Label { text: "CHO"; color: root.theme.textMuted; font.pixelSize: 9; Layout.preferredWidth: 25 }
+                    Label { text: "CHO"; color: root.theme.textMuted; font.pixelSize: 10; Layout.preferredWidth: 25 }
                     Slider {
                         id: chorusSlider
                         Layout.fillWidth: true
@@ -439,7 +454,7 @@ Frame {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 29
                     padding: 0
-                    font.pixelSize: 9
+                    font.pixelSize: 10
                     font.bold: true
                     onClicked: {
                         root.selected()
@@ -463,7 +478,7 @@ Frame {
                 Label {
                     text: "VOLUME"
                     color: root.theme.textMuted
-                    font.pixelSize: 9
+                    font.pixelSize: 10
                     font.bold: true
                     Layout.alignment: Qt.AlignHCenter
                 }

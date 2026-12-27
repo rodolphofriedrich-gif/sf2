@@ -10,7 +10,6 @@ Item {
     required property int selectedTrackIndex
     required property int selectedLayerIndex
 
-    property int expandedSection: 0
     property string soundFontChoice: ""
     property string presetFilter: ""
 
@@ -29,6 +28,23 @@ Item {
         appWindow.currentPresetTrack = selectedTrackIndex
         if (soundFontChoice.length === 0)
             soundFontChoice = studio.activeSoundFont
+    }
+
+    Connections {
+        target: root.studio
+        function onTracksChanged() {
+            ampEnvelopeGraph.requestPaint()
+            filterGraph.requestPaint()
+            filterEnvelopeGraph.requestPaint()
+        }
+    }
+
+    Connections {
+        target: root.studio
+        function onTracksChanged() {
+            ampEnvelopeGraph.requestPaint()
+            filterGraph.requestPaint()
+        }
     }
 
     function displayPan(value) {
@@ -60,9 +76,11 @@ Item {
             }
             Item { Layout.fillWidth: true }
             Label {
-                text: root.selectedTrack ? ("FAIXA " + (root.selectedTrackIndex + 1)) : "SEM FAIXA"
+                text: root.selectedTrack
+                      ? root.selectedTrack.name + " · FAIXA " + (root.selectedTrackIndex + 1)
+                      : "SEM FAIXA"
                 color: root.theme.accent
-                font.pixelSize: 10
+                font.pixelSize: 11
                 font.family: root.theme.technicalFont
             }
         }
@@ -94,8 +112,7 @@ Item {
                     theme: root.theme
                     title: "INSTRUMENTO & TIMBRE"
                     summary: root.hasLayer ? root.selectedLayer.preset : "Nenhum instrumento"
-                    expanded: root.expandedSection === 0
-                    onToggleRequested: root.expandedSection = root.expandedSection === 0 ? -1 : 0
+                    expanded: true
 
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -122,7 +139,7 @@ Item {
                             }
                             Button {
                                 text: "+ Instrumento"
-                                font.pixelSize: 9
+                                font.pixelSize: 11
                                 Layout.preferredHeight: 29
                                 onClicked: root.openAddInstrument()
                                 palette.buttonText: root.theme.textStrong
@@ -144,7 +161,7 @@ Item {
                             }) : []
                             currentIndex: Math.max(0, Math.min(root.selectedLayerIndex,
                                 Math.max(0, (root.selectedTrack ? root.selectedTrack.layers.length : 1) - 1)))
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                             onActivated: root.selectLayerRequested(currentIndex)
                             palette.buttonText: root.theme.textMain
                             background: Rectangle {
@@ -160,7 +177,7 @@ Item {
                                   ? root.selectedLayer.soundFont + " · Banco " + root.selectedLayer.bank +
                                     " · Programa " + root.selectedLayer.program : ""
                             color: root.theme.textMuted
-                            font.pixelSize: 9
+                            font.pixelSize: 11
                             elide: Text.ElideMiddle
                             Layout.fillWidth: true
                         }
@@ -168,7 +185,7 @@ Item {
                         RowLayout {
                             visible: root.hasLayer
                             Layout.fillWidth: true
-                            Label { text: "Volume"; color: root.theme.textMuted; font.pixelSize: 10; Layout.preferredWidth: 55 }
+                            Label { text: "Volume"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 55 }
                             Slider {
                                 id: layerVolume
                                 Layout.fillWidth: true
@@ -180,7 +197,7 @@ Item {
                             Label {
                                 text: root.hasLayer ? Math.round(root.selectedLayer.volume * 100) + "%" : ""
                                 color: root.theme.textMain
-                                font.pixelSize: 10
+                                font.pixelSize: 11
                                 Layout.preferredWidth: 35
                                 horizontalAlignment: Text.AlignRight
                             }
@@ -189,7 +206,7 @@ Item {
                         RowLayout {
                             visible: root.hasLayer
                             Layout.fillWidth: true
-                            Label { text: "Pan"; color: root.theme.textMuted; font.pixelSize: 10; Layout.preferredWidth: 55 }
+                            Label { text: "Pan"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 55 }
                             Slider {
                                 id: layerPan
                                 Layout.fillWidth: true
@@ -201,7 +218,7 @@ Item {
                             Label {
                                 text: root.hasLayer ? root.displayPan(root.selectedLayer.pan) : ""
                                 color: root.theme.textMain
-                                font.pixelSize: 9
+                                font.pixelSize: 11
                                 Layout.preferredWidth: 67
                                 horizontalAlignment: Text.AlignRight
                             }
@@ -211,13 +228,13 @@ Item {
                             visible: root.hasLayer
                             text: "ZONA DE TECLADO"
                             color: root.theme.sectionHeader
-                            font.pixelSize: 9
+                            font.pixelSize: 11
                             font.bold: true
                         }
                         RowLayout {
                             visible: root.hasLayer
                             Layout.fillWidth: true
-                            Label { text: "Início"; color: root.theme.textMuted; font.pixelSize: 9 }
+                            Label { text: "Início"; color: root.theme.textMuted; font.pixelSize: 11 }
                             SpinBox {
                                 id: lowKey
                                 Layout.fillWidth: true
@@ -227,7 +244,7 @@ Item {
                                 onValueModified: root.studio.setLayerKeyRange(
                                     root.selectedTrackIndex, root.selectedLayerIndex, value, highKey.value)
                             }
-                            Label { text: "Fim"; color: root.theme.textMuted; font.pixelSize: 9 }
+                            Label { text: "Fim"; color: root.theme.textMuted; font.pixelSize: 11 }
                             SpinBox {
                                 id: highKey
                                 Layout.fillWidth: true
@@ -241,15 +258,75 @@ Item {
 
                         Label {
                             visible: root.hasLayer
-                            text: "TRIM DE EFEITOS DA CAMADA"
+                            text: "AFINAÇÃO DA CAMADA"
                             color: root.theme.sectionHeader
-                            font.pixelSize: 9
+                            font.pixelSize: 11
                             font.bold: true
                         }
                         RowLayout {
                             visible: root.hasLayer
                             Layout.fillWidth: true
-                            Label { text: "REV"; color: root.theme.textMuted; font.pixelSize: 9; Layout.preferredWidth: 30 }
+                            Label { text: "Transpose"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 55 }
+                            Slider {
+                                id: transposeSlider
+                                Layout.fillWidth: true
+                                from: -24
+                                to: 24
+                                stepSize: 1
+                                value: root.hasLayer ? root.selectedLayer.transposeSemitones : 0
+                                onMoved: root.studio.setLayerSynthesisParameter(
+                                    root.selectedTrackIndex, root.selectedLayerIndex, "transposeSemitones", value)
+                            }
+                            Label {
+                                text: root.hasLayer
+                                      ? (root.selectedLayer.transposeSemitones > 0 ? "+" : "") +
+                                        root.selectedLayer.transposeSemitones + " st"
+                                      : ""
+                                color: root.theme.textMain
+                                font.pixelSize: 11
+                                font.family: root.theme.technicalFont
+                                Layout.preferredWidth: 42
+                                horizontalAlignment: Text.AlignRight
+                            }
+                        }
+                        RowLayout {
+                            visible: root.hasLayer
+                            Layout.fillWidth: true
+                            Label { text: "Fine tune"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 55 }
+                            Slider {
+                                id: fineTuneSlider
+                                Layout.fillWidth: true
+                                from: -100
+                                to: 100
+                                stepSize: 1
+                                value: root.hasLayer ? root.selectedLayer.fineTuneCents : 0
+                                onMoved: root.studio.setLayerSynthesisParameter(
+                                    root.selectedTrackIndex, root.selectedLayerIndex, "fineTuneCents", value)
+                            }
+                            Label {
+                                text: root.hasLayer
+                                      ? (root.selectedLayer.fineTuneCents > 0 ? "+" : "") +
+                                        root.selectedLayer.fineTuneCents + " ct"
+                                      : ""
+                                color: root.theme.textMain
+                                font.pixelSize: 11
+                                font.family: root.theme.technicalFont
+                                Layout.preferredWidth: 42
+                                horizontalAlignment: Text.AlignRight
+                            }
+                        }
+
+                        Label {
+                            visible: root.hasLayer
+                            text: "TRIM DE EFEITOS DA CAMADA"
+                            color: root.theme.sectionHeader
+                            font.pixelSize: 11
+                            font.bold: true
+                        }
+                        RowLayout {
+                            visible: root.hasLayer
+                            Layout.fillWidth: true
+                            Label { text: "REV"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 30 }
                             Slider {
                                 id: layerReverb
                                 Layout.fillWidth: true
@@ -262,14 +339,14 @@ Item {
                             Label {
                                 text: root.hasLayer ? Math.round(root.selectedLayer.reverbSend) : ""
                                 color: root.theme.textMain
-                                font.pixelSize: 9
+                                font.pixelSize: 11
                                 Layout.preferredWidth: 26
                             }
                         }
                         RowLayout {
                             visible: root.hasLayer
                             Layout.fillWidth: true
-                            Label { text: "CHO"; color: root.theme.textMuted; font.pixelSize: 9; Layout.preferredWidth: 30 }
+                            Label { text: "CHO"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 30 }
                             Slider {
                                 id: layerChorus
                                 Layout.fillWidth: true
@@ -282,7 +359,7 @@ Item {
                             Label {
                                 text: root.hasLayer ? "+" + Math.round(root.selectedLayer.chorusSend) : ""
                                 color: root.theme.textMain
-                                font.pixelSize: 9
+                                font.pixelSize: 11
                                 Layout.preferredWidth: 26
                             }
                         }
@@ -290,7 +367,7 @@ Item {
                             visible: root.hasLayer
                             text: "REV efetivo = faixa + (trim − 64) · CHO efetivo = faixa + trim"
                             color: root.theme.textMuted
-                            font.pixelSize: 9
+                            font.pixelSize: 11
                             wrapMode: Text.WordWrap
                             Layout.fillWidth: true
                         }
@@ -302,21 +379,21 @@ Item {
                             Button {
                                 text: root.hasLayer && root.selectedLayer.muted ? "Desmutar" : "Mute"
                                 Layout.fillWidth: true
-                                font.pixelSize: 9
+                                font.pixelSize: 11
                                 onClicked: root.studio.setLayerMute(
                                     root.selectedTrackIndex, root.selectedLayerIndex, !root.selectedLayer.muted)
                             }
                             Button {
                                 text: root.hasLayer && root.selectedLayer.solo ? "Solo ativo" : "Solo"
                                 Layout.fillWidth: true
-                                font.pixelSize: 9
+                                font.pixelSize: 11
                                 onClicked: root.studio.setLayerSolo(
                                     root.selectedTrackIndex, root.selectedLayerIndex, !root.selectedLayer.solo)
                             }
                             Button {
                                 text: "Testar"
                                 Layout.fillWidth: true
-                                font.pixelSize: 9
+                                font.pixelSize: 11
                                 onClicked: root.studio.testLayer(root.selectedTrackIndex, root.selectedLayerIndex)
                             }
                         }
@@ -326,14 +403,14 @@ Item {
                             Button {
                                 text: "Trocar preset"
                                 Layout.fillWidth: true
-                                font.pixelSize: 9
+                                font.pixelSize: 11
                                 onClicked: root.appWindow.openReplacePresetDialog(
                                     root.selectedTrackIndex, root.selectedLayerIndex, root.selectedLayer.soundFont)
                             }
                             Button {
                                 text: "Remover camada"
                                 Layout.fillWidth: true
-                                font.pixelSize: 9
+                                font.pixelSize: 11
                                 onClicked: root.studio.removeLayer(root.selectedTrackIndex, root.selectedLayerIndex)
                                 palette.buttonText: root.theme.dangerText
                             }
@@ -343,7 +420,478 @@ Item {
                             visible: root.selectedTrack !== null && root.selectedTrack.layers.length === 0
                             text: "Esta faixa ainda não tem instrumentos."
                             color: root.theme.textMuted
-                            font.pixelSize: 10
+                            font.pixelSize: 11
+                        }
+                    }
+                }
+
+                InspectorSection {
+                    width: parent.width
+                    theme: root.theme
+                    title: "ENVELOPE · AMP ADSR"
+                    summary: root.hasLayer ? "Envelope do SoundFont" : "Selecione uma camada"
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 7
+
+                        Label {
+                            visible: !root.hasLayer
+                            text: "Selecione uma camada para editar o envelope."
+                            color: root.theme.textMuted
+                            font.pixelSize: 11
+                        }
+                        Label {
+                            visible: root.hasLayer
+                            text: "Os multiplicadores preservam o envelope original do SF2 quando ficam em 1,0×."
+                            color: root.theme.textMuted
+                            font.pixelSize: 11
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+
+                        Canvas {
+                            id: ampEnvelopeGraph
+                            visible: root.hasLayer
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 62
+                            onPaint: {
+                                const ctx = getContext("2d")
+                                ctx.clearRect(0, 0, width, height)
+                                ctx.strokeStyle = root.theme.lineStrong
+                                ctx.lineWidth = 1
+                                ctx.beginPath()
+                                ctx.moveTo(5, height - 7)
+                                ctx.lineTo(width - 5, height - 7)
+                                ctx.stroke()
+
+                                const a = Math.max(8, Math.min(width * 0.35,
+                                    24 * root.selectedLayer.ampAttackScale))
+                                const d = Math.max(8, Math.min(width * 0.35,
+                                    24 * root.selectedLayer.ampDecayScale))
+                                const sustain = Math.pow(10, -root.selectedLayer.ampSustainDb / 20)
+                                const yPeak = 7
+                                const ySustain = height - 7 - sustain * (height - 14)
+                                const x0 = 5
+                                const x1 = Math.min(width * 0.42, x0 + a)
+                                const x2 = Math.min(width * 0.72, x1 + d)
+                                ctx.strokeStyle = root.theme.accent
+                                ctx.lineWidth = 2
+                                ctx.beginPath()
+                                ctx.moveTo(x0, height - 7)
+                                ctx.lineTo(x1, yPeak)
+                                ctx.lineTo(x2, ySustain)
+                                ctx.lineTo(width - 22, ySustain)
+                                ctx.lineTo(width - 5, height - 7)
+                                ctx.stroke()
+                            }
+                        }
+
+                        RowLayout {
+                            visible: root.hasLayer
+                            Layout.fillWidth: true
+                            Label { text: "Attack"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 48 }
+                            Slider {
+                                id: ampAttack
+                                Layout.fillWidth: true
+                                from: 0.125
+                                to: 8
+                                stepSize: 0.125
+                                value: root.hasLayer ? root.selectedLayer.ampAttackScale : 1
+                                onMoved: root.studio.setLayerSynthesisParameter(
+                                    root.selectedTrackIndex, root.selectedLayerIndex, "ampAttackScale", value)
+                            }
+                            Label {
+                                text: root.hasLayer ? root.selectedLayer.ampAttackScale.toFixed(2) + "×" : ""
+                                color: root.theme.textMain
+                                font.pixelSize: 11
+                                font.family: root.theme.technicalFont
+                                Layout.preferredWidth: 42
+                            }
+                        }
+                        RowLayout {
+                            visible: root.hasLayer
+                            Layout.fillWidth: true
+                            Label { text: "Decay"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 48 }
+                            Slider {
+                                id: ampDecay
+                                Layout.fillWidth: true
+                                from: 0.125
+                                to: 8
+                                stepSize: 0.125
+                                value: root.hasLayer ? root.selectedLayer.ampDecayScale : 1
+                                onMoved: root.studio.setLayerSynthesisParameter(
+                                    root.selectedTrackIndex, root.selectedLayerIndex, "ampDecayScale", value)
+                            }
+                            Label {
+                                text: root.hasLayer ? root.selectedLayer.ampDecayScale.toFixed(2) + "×" : ""
+                                color: root.theme.textMain
+                                font.pixelSize: 11
+                                font.family: root.theme.technicalFont
+                                Layout.preferredWidth: 42
+                            }
+                        }
+                        RowLayout {
+                            visible: root.hasLayer
+                            Layout.fillWidth: true
+                            Label { text: "Sustain"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 48 }
+                            Slider {
+                                id: ampSustain
+                                Layout.fillWidth: true
+                                from: 0
+                                to: 48
+                                stepSize: 1
+                                value: root.hasLayer ? root.selectedLayer.ampSustainDb : 0
+                                onMoved: root.studio.setLayerSynthesisParameter(
+                                    root.selectedTrackIndex, root.selectedLayerIndex, "ampSustainDb", value)
+                            }
+                            Label {
+                                text: root.hasLayer ? "−" + Math.round(root.selectedLayer.ampSustainDb) + " dB" : ""
+                                color: root.theme.textMain
+                                font.pixelSize: 11
+                                font.family: root.theme.technicalFont
+                                Layout.preferredWidth: 42
+                            }
+                        }
+                        RowLayout {
+                            visible: root.hasLayer
+                            Layout.fillWidth: true
+                            Label { text: "Release"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 48 }
+                            Slider {
+                                id: ampRelease
+                                Layout.fillWidth: true
+                                from: 0.125
+                                to: 8
+                                stepSize: 0.125
+                                value: root.hasLayer ? root.selectedLayer.ampReleaseScale : 1
+                                onMoved: root.studio.setLayerSynthesisParameter(
+                                    root.selectedTrackIndex, root.selectedLayerIndex, "ampReleaseScale", value)
+                            }
+                            Label {
+                                text: root.hasLayer ? root.selectedLayer.ampReleaseScale.toFixed(2) + "×" : ""
+                                color: root.theme.textMain
+                                font.pixelSize: 11
+                                font.family: root.theme.technicalFont
+                                Layout.preferredWidth: 42
+                            }
+                        }
+                    }
+                }
+
+                InspectorSection {
+                    width: parent.width
+                    theme: root.theme
+                    title: "FILTRO · LOW-PASS SF2"
+                    summary: root.hasLayer ? Math.round(root.selectedLayer.filterCutoffHz) + " Hz" : "Selecione uma camada"
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 7
+
+                        Label {
+                            visible: !root.hasLayer
+                            text: "Selecione uma camada para editar o filtro."
+                            color: root.theme.textMuted
+                            font.pixelSize: 11
+                        }
+                        Label {
+                            visible: root.hasLayer
+                            text: "O FluidSynth expõe o filtro low-pass padrão do SF2. Cutoff é uma referência aproximada relativa à abertura máxima de 20 kHz."
+                            color: root.theme.textMuted
+                            font.pixelSize: 11
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+
+                        Canvas {
+                            id: filterGraph
+                            visible: root.hasLayer
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 58
+                            onPaint: {
+                                const ctx = getContext("2d")
+                                ctx.clearRect(0, 0, width, height)
+                                ctx.strokeStyle = root.theme.lineStrong
+                                ctx.lineWidth = 1
+                                ctx.beginPath()
+                                ctx.moveTo(5, height - 7)
+                                ctx.lineTo(width - 5, height - 7)
+                                ctx.stroke()
+
+                                const hz = root.hasLayer ? root.selectedLayer.filterCutoffHz : 20000
+                                const x = 5 + (Math.log(hz / 20) / Math.log(1000)) * (width - 10)
+                                ctx.strokeStyle = root.theme.accent
+                                ctx.lineWidth = 2
+                                ctx.beginPath()
+                                ctx.moveTo(5, 8)
+                                ctx.lineTo(x, 8)
+                                ctx.bezierCurveTo(x + 8, 8, x + 8, height - 9, width - 5, height - 9)
+                                ctx.stroke()
+                            }
+                        }
+
+                        RowLayout {
+                            visible: root.hasLayer
+                            Layout.fillWidth: true
+                            Label { text: "Cutoff"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 48 }
+                            Slider {
+                                id: filterCutoff
+                                Layout.fillWidth: true
+                                from: 0
+                                to: 100
+                                value: root.hasLayer
+                                       ? (Math.log(root.selectedLayer.filterCutoffHz / 20) / Math.log(1000)) * 100
+                                       : 100
+                                onMoved: root.studio.setLayerSynthesisParameter(
+                                    root.selectedTrackIndex, root.selectedLayerIndex, "filterCutoffHz",
+                                    20 * Math.pow(1000, value / 100))
+                            }
+                            Label {
+                                text: root.hasLayer ? Math.round(root.selectedLayer.filterCutoffHz) + " Hz" : ""
+                                color: root.theme.textMain
+                                font.pixelSize: 11
+                                font.family: root.theme.technicalFont
+                                Layout.preferredWidth: 55
+                            }
+                        }
+                        RowLayout {
+                            visible: root.hasLayer
+                            Layout.fillWidth: true
+                            Label { text: "Ressonância"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 70 }
+                            Slider {
+                                id: filterResonance
+                                Layout.fillWidth: true
+                                from: 0
+                                to: 960
+                                stepSize: 10
+                                value: root.hasLayer ? root.selectedLayer.filterResonanceCb : 0
+                                onMoved: root.studio.setLayerSynthesisParameter(
+                                    root.selectedTrackIndex, root.selectedLayerIndex, "filterResonanceCb", value)
+                            }
+                            Label {
+                                text: root.hasLayer ? Math.round(root.selectedLayer.filterResonanceCb) + " cB" : ""
+                                color: root.theme.textMain
+                                font.pixelSize: 11
+                                font.family: root.theme.technicalFont
+                                Layout.preferredWidth: 42
+                            }
+                        }
+                        RowLayout {
+                            visible: root.hasLayer
+                            Layout.fillWidth: true
+                            Label { text: "Env amount"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 70 }
+                            Slider {
+                                id: filterEnvAmount
+                                Layout.fillWidth: true
+                                from: -12000
+                                to: 12000
+                                stepSize: 100
+                                value: root.hasLayer ? root.selectedLayer.filterEnvAmountCents : 0
+                                onMoved: root.studio.setLayerSynthesisParameter(
+                                    root.selectedTrackIndex, root.selectedLayerIndex, "filterEnvAmountCents", value)
+                            }
+                            Label {
+                                text: root.hasLayer
+                                      ? (root.selectedLayer.filterEnvAmountCents > 0 ? "+" : "") +
+                                        Math.round(root.selectedLayer.filterEnvAmountCents)
+                                      : ""
+                                color: root.theme.textMain
+                                font.pixelSize: 11
+                                font.family: root.theme.technicalFont
+                                Layout.preferredWidth: 42
+                            }
+                        }
+
+                        Label {
+                            visible: root.hasLayer
+                            text: "ENVELOPE DO FILTRO · MODULATION ENV"
+                            color: root.theme.sectionHeader
+                            font.pixelSize: 11
+                            font.bold: true
+                        }
+                        Canvas {
+                            id: filterEnvelopeGraph
+                            visible: root.hasLayer
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 54
+                            onPaint: {
+                                const ctx = getContext("2d")
+                                ctx.clearRect(0, 0, width, height)
+                                const sustain = Math.max(0, Math.min(1,
+                                    root.selectedLayer.filterSustainPercent / 100))
+                                const attack = Math.max(8, Math.min(width * 0.32,
+                                    20 * root.selectedLayer.filterAttackScale))
+                                const decay = Math.max(8, Math.min(width * 0.32,
+                                    20 * root.selectedLayer.filterDecayScale))
+                                const x0 = 5
+                                const x1 = Math.min(width * 0.36, x0 + attack)
+                                const x2 = Math.min(width * 0.70, x1 + decay)
+                                const yTop = 6
+                                const ySustain = height - 6 - sustain * (height - 12)
+                                ctx.strokeStyle = root.theme.lineStrong
+                                ctx.lineWidth = 1
+                                ctx.beginPath()
+                                ctx.moveTo(5, height - 6)
+                                ctx.lineTo(width - 5, height - 6)
+                                ctx.stroke()
+                                ctx.strokeStyle = root.theme.accentLight
+                                ctx.lineWidth = 2
+                                ctx.beginPath()
+                                ctx.moveTo(x0, height - 6)
+                                ctx.lineTo(x1, yTop)
+                                ctx.lineTo(x2, ySustain)
+                                ctx.lineTo(width - 5, ySustain)
+                                ctx.stroke()
+                            }
+                        }
+                        RowLayout {
+                            visible: root.hasLayer
+                            Layout.fillWidth: true
+                            Label { text: "Attack"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 58 }
+                            Slider {
+                                id: filterAttack
+                                Layout.fillWidth: true
+                                from: 0.125
+                                to: 8
+                                stepSize: 0.125
+                                value: root.hasLayer ? root.selectedLayer.filterAttackScale : 1
+                                onMoved: root.studio.setLayerSynthesisParameter(
+                                    root.selectedTrackIndex, root.selectedLayerIndex, "filterAttackScale", value)
+                            }
+                            Label {
+                                text: root.hasLayer ? root.selectedLayer.filterAttackScale.toFixed(2) + "×" : ""
+                                color: root.theme.textMain
+                                font.pixelSize: 11
+                                font.family: root.theme.technicalFont
+                                Layout.preferredWidth: 42
+                            }
+                        }
+                        RowLayout {
+                            visible: root.hasLayer
+                            Layout.fillWidth: true
+                            Label { text: "Decay"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 58 }
+                            Slider {
+                                id: filterDecay
+                                Layout.fillWidth: true
+                                from: 0.125
+                                to: 8
+                                stepSize: 0.125
+                                value: root.hasLayer ? root.selectedLayer.filterDecayScale : 1
+                                onMoved: root.studio.setLayerSynthesisParameter(
+                                    root.selectedTrackIndex, root.selectedLayerIndex, "filterDecayScale", value)
+                            }
+                            Label {
+                                text: root.hasLayer ? root.selectedLayer.filterDecayScale.toFixed(2) + "×" : ""
+                                color: root.theme.textMain
+                                font.pixelSize: 11
+                                font.family: root.theme.technicalFont
+                                Layout.preferredWidth: 42
+                            }
+                        }
+                        RowLayout {
+                            visible: root.hasLayer
+                            Layout.fillWidth: true
+                            Label { text: "Sustain"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 58 }
+                            Slider {
+                                id: filterSustain
+                                Layout.fillWidth: true
+                                from: 0
+                                to: 100
+                                stepSize: 1
+                                value: root.hasLayer ? root.selectedLayer.filterSustainPercent : 100
+                                onMoved: root.studio.setLayerSynthesisParameter(
+                                    root.selectedTrackIndex, root.selectedLayerIndex, "filterSustainPercent", value)
+                            }
+                            Label {
+                                text: root.hasLayer ? Math.round(root.selectedLayer.filterSustainPercent) + "%" : ""
+                                color: root.theme.textMain
+                                font.pixelSize: 11
+                                font.family: root.theme.technicalFont
+                                Layout.preferredWidth: 42
+                            }
+                        }
+                        RowLayout {
+                            visible: root.hasLayer
+                            Layout.fillWidth: true
+                            Label { text: "Release"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 58 }
+                            Slider {
+                                id: filterRelease
+                                Layout.fillWidth: true
+                                from: 0.125
+                                to: 8
+                                stepSize: 0.125
+                                value: root.hasLayer ? root.selectedLayer.filterReleaseScale : 1
+                                onMoved: root.studio.setLayerSynthesisParameter(
+                                    root.selectedTrackIndex, root.selectedLayerIndex, "filterReleaseScale", value)
+                            }
+                            Label {
+                                text: root.hasLayer ? root.selectedLayer.filterReleaseScale.toFixed(2) + "×" : ""
+                                color: root.theme.textMain
+                                font.pixelSize: 11
+                                font.family: root.theme.technicalFont
+                                Layout.preferredWidth: 42
+                            }
+                        }
+                    }
+                }
+
+                InspectorSection {
+                    width: parent.width
+                    theme: root.theme
+                    title: "LFO · VIBRATO"
+                    summary: root.hasLayer ? "Pitch modulation SF2" : "Selecione uma camada"
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 7
+                        RowLayout {
+                            visible: root.hasLayer
+                            Layout.fillWidth: true
+                            Label { text: "Rate"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 48 }
+                            Slider {
+                                id: vibratoRate
+                                Layout.fillWidth: true
+                                from: 0.1
+                                to: 10
+                                stepSize: 0.1
+                                value: root.hasLayer ? root.selectedLayer.vibratoRateScale : 1
+                                onMoved: root.studio.setLayerSynthesisParameter(
+                                    root.selectedTrackIndex, root.selectedLayerIndex, "vibratoRateScale", value)
+                            }
+                            Label {
+                                text: root.hasLayer ? root.selectedLayer.vibratoRateScale.toFixed(1) + "×" : ""
+                                color: root.theme.textMain
+                                font.pixelSize: 11
+                                Layout.preferredWidth: 38
+                            }
+                        }
+                        RowLayout {
+                            visible: root.hasLayer
+                            Layout.fillWidth: true
+                            Label { text: "Depth"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 48 }
+                            Slider {
+                                id: vibratoDepth
+                                Layout.fillWidth: true
+                                from: 0
+                                to: 1200
+                                stepSize: 10
+                                value: root.hasLayer ? root.selectedLayer.vibratoDepthCents : 0
+                                onMoved: root.studio.setLayerSynthesisParameter(
+                                    root.selectedTrackIndex, root.selectedLayerIndex, "vibratoDepthCents", value)
+                            }
+                            Label {
+                                text: root.hasLayer ? Math.round(root.selectedLayer.vibratoDepthCents) + " ct" : ""
+                                color: root.theme.textMain
+                                font.pixelSize: 11
+                                Layout.preferredWidth: 38
+                            }
+                        }
+                        Label {
+                            text: "O LFO vibrato utiliza a onda senoidal nativa do gerador de vibrato SF2."
+                            color: root.theme.textMuted
+                            font.pixelSize: 11
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
                         }
                     }
                 }
@@ -352,35 +900,222 @@ Item {
                     width: parent.width
                     theme: root.theme
                     title: "EFEITOS & ENVIOS · FX RACK"
-                    summary: (studio.reverbEnabled ? "Reverb ligado" : "Reverb desligado") +
-                             " · " + (studio.chorusEnabled ? "Chorus ligado" : "Chorus desligado")
-                    expanded: root.expandedSection === 1
-                    onToggleRequested: root.expandedSection = root.expandedSection === 1 ? -1 : 1
+                    summary: (studio.reverbEnabled ? "Reverb ON" : "Reverb BYPASS") +
+                             " · " + (studio.chorusEnabled ? "Chorus ON" : "Chorus BYPASS")
 
                     ColumnLayout {
                         Layout.fillWidth: true
-                        RowLayout {
+                        spacing: 9
+
+                        Frame {
                             Layout.fillWidth: true
-                            Label { text: "Reverb global"; color: root.theme.textMain; font.pixelSize: 10; Layout.fillWidth: true }
-                            Switch {
-                                id: reverbToggle
-                                Binding { target: reverbToggle; property: "checked"; value: root.studio.reverbEnabled }
-                                onToggled: root.studio.setEffects(checked, root.studio.chorusEnabled)
+                            padding: 8
+                            background: Rectangle {
+                                color: root.theme.surfaceDeep
+                                radius: 6
+                                border.color: root.theme.line
+                            }
+                            ColumnLayout {
+                                anchors.fill: parent
+                                spacing: 6
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Label {
+                                        text: "REVERB · FLUIDSYNTH"
+                                        color: root.theme.sectionHeader
+                                        font.pixelSize: 11
+                                        font.bold: true
+                                        Layout.fillWidth: true
+                                    }
+                                    Switch {
+                                        id: reverbToggle
+                                        Binding { target: reverbToggle; property: "checked"; value: root.studio.reverbEnabled }
+                                        onToggled: root.studio.setEffects(checked, root.studio.chorusEnabled)
+                                    }
+                                }
+                                GridLayout {
+                                    Layout.fillWidth: true
+                                    columns: 2
+                                    rowSpacing: 5
+                                    columnSpacing: 12
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        Label { text: "Room size"; color: root.theme.textMuted; font.pixelSize: 11 }
+                                        Slider {
+                                            id: reverbRoom
+                                            Layout.fillWidth: true
+                                            from: 0
+                                            to: 1
+                                            stepSize: 0.01
+                                            value: studio.reverbRoomSize
+                                            onMoved: studio.setReverbParameters(value, studio.reverbDamping,
+                                                studio.reverbWidth, studio.reverbLevel)
+                                        }
+                                        Label { text: studio.reverbRoomSize.toFixed(2); color: root.theme.textMain; font.pixelSize: 11 }
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        Label { text: "Damping"; color: root.theme.textMuted; font.pixelSize: 11 }
+                                        Slider {
+                                            id: reverbDamping
+                                            Layout.fillWidth: true
+                                            from: 0
+                                            to: 1
+                                            stepSize: 0.01
+                                            value: studio.reverbDamping
+                                            onMoved: studio.setReverbParameters(studio.reverbRoomSize, value,
+                                                studio.reverbWidth, studio.reverbLevel)
+                                        }
+                                        Label { text: studio.reverbDamping.toFixed(2); color: root.theme.textMain; font.pixelSize: 11 }
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        Label { text: "Stereo width"; color: root.theme.textMuted; font.pixelSize: 11 }
+                                        Slider {
+                                            id: reverbWidth
+                                            Layout.fillWidth: true
+                                            from: 0
+                                            to: 100
+                                            stepSize: 1
+                                            value: studio.reverbWidth
+                                            onMoved: studio.setReverbParameters(studio.reverbRoomSize,
+                                                studio.reverbDamping, value, studio.reverbLevel)
+                                        }
+                                        Label { text: Math.round(studio.reverbWidth) + "%"; color: root.theme.textMain; font.pixelSize: 11 }
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        Label { text: "Effect level"; color: root.theme.textMuted; font.pixelSize: 11 }
+                                        Slider {
+                                            id: reverbLevel
+                                            Layout.fillWidth: true
+                                            from: 0
+                                            to: 1
+                                            stepSize: 0.01
+                                            value: studio.reverbLevel
+                                            onMoved: studio.setReverbParameters(studio.reverbRoomSize,
+                                                studio.reverbDamping, studio.reverbWidth, value)
+                                        }
+                                        Label { text: studio.reverbLevel.toFixed(2); color: root.theme.textMain; font.pixelSize: 11 }
+                                    }
+                                }
                             }
                         }
-                        RowLayout {
+
+                        Frame {
                             Layout.fillWidth: true
-                            Label { text: "Chorus global"; color: root.theme.textMain; font.pixelSize: 10; Layout.fillWidth: true }
-                            Switch {
-                                id: chorusToggle
-                                Binding { target: chorusToggle; property: "checked"; value: root.studio.chorusEnabled }
-                                onToggled: root.studio.setEffects(root.studio.reverbEnabled, checked)
+                            padding: 8
+                            background: Rectangle {
+                                color: root.theme.surfaceDeep
+                                radius: 6
+                                border.color: root.theme.line
+                            }
+                            ColumnLayout {
+                                anchors.fill: parent
+                                spacing: 6
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Label {
+                                        text: "CHORUS · FLUIDSYNTH"
+                                        color: root.theme.sectionHeader
+                                        font.pixelSize: 11
+                                        font.bold: true
+                                        Layout.fillWidth: true
+                                    }
+                                    Switch {
+                                        id: chorusToggle
+                                        Binding { target: chorusToggle; property: "checked"; value: root.studio.chorusEnabled }
+                                        onToggled: root.studio.setEffects(root.studio.reverbEnabled, checked)
+                                    }
+                                }
+                                GridLayout {
+                                    Layout.fillWidth: true
+                                    columns: 2
+                                    rowSpacing: 5
+                                    columnSpacing: 12
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        Label { text: "Voices"; color: root.theme.textMuted; font.pixelSize: 11 }
+                                        Slider {
+                                            id: chorusVoices
+                                            Layout.fillWidth: true
+                                            from: 0
+                                            to: 12
+                                            stepSize: 1
+                                            value: studio.chorusVoices
+                                            onMoved: studio.setChorusParameters(Math.round(value), studio.chorusLevel,
+                                                studio.chorusSpeed, studio.chorusDepth, studio.chorusType)
+                                        }
+                                        Label { text: String(studio.chorusVoices); color: root.theme.textMain; font.pixelSize: 11 }
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        Label { text: "Level"; color: root.theme.textMuted; font.pixelSize: 11 }
+                                        Slider {
+                                            id: chorusLevel
+                                            Layout.fillWidth: true
+                                            from: 0
+                                            to: 10
+                                            stepSize: 0.1
+                                            value: studio.chorusLevel
+                                            onMoved: studio.setChorusParameters(studio.chorusVoices, value,
+                                                studio.chorusSpeed, studio.chorusDepth, studio.chorusType)
+                                        }
+                                        Label { text: studio.chorusLevel.toFixed(1); color: root.theme.textMain; font.pixelSize: 11 }
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        Label { text: "Rate"; color: root.theme.textMuted; font.pixelSize: 11 }
+                                        Slider {
+                                            id: chorusSpeed
+                                            Layout.fillWidth: true
+                                            from: 0.1
+                                            to: 5
+                                            stepSize: 0.05
+                                            value: studio.chorusSpeed
+                                            onMoved: studio.setChorusParameters(studio.chorusVoices, studio.chorusLevel,
+                                                value, studio.chorusDepth, studio.chorusType)
+                                        }
+                                        Label { text: studio.chorusSpeed.toFixed(2) + " Hz"; color: root.theme.textMain; font.pixelSize: 11 }
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        Label { text: "Depth"; color: root.theme.textMuted; font.pixelSize: 11 }
+                                        Slider {
+                                            id: chorusDepth
+                                            Layout.fillWidth: true
+                                            from: 0
+                                            to: 21
+                                            stepSize: 0.1
+                                            value: studio.chorusDepth
+                                            onMoved: studio.setChorusParameters(studio.chorusVoices, studio.chorusLevel,
+                                                studio.chorusSpeed, value, studio.chorusType)
+                                        }
+                                        Label { text: studio.chorusDepth.toFixed(1) + " ms"; color: root.theme.textMain; font.pixelSize: 11 }
+                                    }
+                                }
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Label { text: "Waveform"; color: root.theme.textMuted; font.pixelSize: 11 }
+                                    ComboBox {
+                                        id: chorusWaveform
+                                        Layout.preferredWidth: 150
+                                        Layout.preferredHeight: 28
+                                        model: ["Senoidal", "Triangular"]
+                                        currentIndex: studio.chorusType
+                                        onActivated: studio.setChorusParameters(studio.chorusVoices,
+                                            studio.chorusLevel, studio.chorusSpeed, studio.chorusDepth, currentIndex)
+                                    }
+                                }
                             }
                         }
+
                         Label {
-                            text: "Os parâmetros finos de Reverb e Chorus e os efeitos adicionais (EQ, filtro e compressor) ainda não estão conectados ao motor."
+                            text: "Delay, EQ, Drive e Compressor não são módulos nativos deste caminho de efeitos do FluidSynth; não foram apresentados como controles funcionais."
                             color: root.theme.textMuted
-                            font.pixelSize: 9
+                            font.pixelSize: 11
                             wrapMode: Text.WordWrap
                             Layout.fillWidth: true
                         }
@@ -392,8 +1127,6 @@ Item {
                     theme: root.theme
                     title: "CENAS / SNAPSHOTS"
                     summary: appWindow.sceneNames.length + " cena(s)"
-                    expanded: root.expandedSection === 2
-                    onToggleRequested: root.expandedSection = root.expandedSection === 2 ? -1 : 2
 
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -403,13 +1136,13 @@ Item {
                                 text: "+ Nova cena"
                                 enabled: studio.engineRunning
                                 Layout.fillWidth: true
-                                font.pixelSize: 9
+                                font.pixelSize: 11
                                 onClicked: appWindow.openNewSceneDialog()
                             }
                             Button {
                                 text: "Importar JSON"
                                 Layout.fillWidth: true
-                                font.pixelSize: 9
+                                font.pixelSize: 11
                                 onClicked: studio.importScene()
                             }
                         }
@@ -437,13 +1170,13 @@ Item {
                                     Label {
                                         text: modelData
                                         color: root.theme.textMain
-                                        font.pixelSize: 10
+                                        font.pixelSize: 11
                                         elide: Text.ElideRight
                                         Layout.fillWidth: true
                                     }
                                     Button {
                                         text: appWindow.selectedScene === modelData ? "Ativa" : "Abrir"
-                                        font.pixelSize: 8
+                                        font.pixelSize: 11
                                         onClicked: {
                                             if (studio.loadScene(modelData))
                                                 appWindow.selectedScene = modelData
@@ -464,7 +1197,7 @@ Item {
                                         text: "R"
                                         Layout.preferredWidth: 22
                                         padding: 0
-                                        font.pixelSize: 8
+                                        font.pixelSize: 11
                                         onClicked: {
                                             appWindow.sceneToRename = modelData
                                             appWindow.openRenameSceneDialog()
@@ -476,7 +1209,7 @@ Item {
                                         text: "D"
                                         Layout.preferredWidth: 22
                                         padding: 0
-                                        font.pixelSize: 8
+                                        font.pixelSize: 11
                                         onClicked: {
                                             appWindow.sceneToDuplicate = modelData
                                             appWindow.openDuplicateSceneDialog()
@@ -488,7 +1221,7 @@ Item {
                                         text: "E"
                                         Layout.preferredWidth: 22
                                         padding: 0
-                                        font.pixelSize: 8
+                                        font.pixelSize: 11
                                         onClicked: studio.exportScene(modelData)
                                         ToolTip.visible: hovered
                                         ToolTip.text: "Exportar cena"
@@ -500,7 +1233,7 @@ Item {
                             visible: appWindow.sceneNames.length === 0
                             text: "Nenhuma cena salva."
                             color: root.theme.textMuted
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                         }
                     }
                 }
@@ -510,8 +1243,6 @@ Item {
                     theme: root.theme
                     title: "SOUNDFONTS & PRESETS"
                     summary: studio.soundFonts.length + " arquivo(s)"
-                    expanded: root.expandedSection === 3
-                    onToggleRequested: root.expandedSection = root.expandedSection === 3 ? -1 : 3
 
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -527,47 +1258,31 @@ Item {
                                                  ? root.soundFontChoice : studio.activeSoundFont
                                     return Math.max(0, studio.soundFonts.indexOf(name))
                                 }
-                                font.pixelSize: 9
-                                onActivated: root.soundFontChoice = currentText
+                                font.pixelSize: 11
+                                onActivated: {
+                                    root.soundFontChoice = currentText
+                                    studio.activateSoundFont(currentText)
+                                    appWindow.currentPresetSoundFont = currentText
+                                }
                             }
                             Button {
                                 text: "+ SF2/SF3"
                                 Layout.preferredHeight: 30
-                                font.pixelSize: 9
+                                font.pixelSize: 11
                                 onClicked: {
                                     studio.chooseSoundFont()
                                     root.soundFontChoice = studio.activeSoundFont
                                 }
                             }
                         }
-                        ListView {
+                        Label {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 92
-                            clip: true
-                            spacing: 2
-                            model: studio.soundFonts
-                            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; width: 7 }
-                            delegate: Button {
-                                required property string modelData
-                                width: ListView.view.width - 8
-                                height: 28
-                                text: modelData
-                                font.pixelSize: 9
-                                onClicked: {
-                                    root.soundFontChoice = modelData
-                                    studio.activateSoundFont(modelData)
-                                    appWindow.currentPresetSoundFont = modelData
-                                }
-                                palette.buttonText: studio.activeSoundFont === modelData
-                                                    ? root.theme.accent : root.theme.textMain
-                                background: Rectangle {
-                                    color: studio.activeSoundFont === modelData
-                                           ? root.theme.surfaceSelected : root.theme.surfaceDeep
-                                    radius: 4
-                                    border.color: studio.activeSoundFont === modelData
-                                                  ? root.theme.accent : root.theme.line
-                                }
-                            }
+                            text: studio.activeSoundFont.length > 0
+                                  ? "ATIVO · " + studio.activeSoundFont
+                                  : "Nenhum SoundFont ativo"
+                            color: studio.activeSoundFont.length > 0 ? root.theme.accentLight : root.theme.textMuted
+                            font.pixelSize: 11
+                            elide: Text.ElideMiddle
                         }
                         TextField {
                             id: presetFilterField
@@ -576,7 +1291,7 @@ Item {
                             placeholderText: "Filtrar presets..."
                             text: root.presetFilter
                             onTextChanged: root.presetFilter = text
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                         }
                         ListView {
                             id: presetResults
@@ -618,14 +1333,14 @@ Item {
                                     Label {
                                         text: modelData.name
                                         color: root.theme.textMain
-                                        font.pixelSize: 9
+                                        font.pixelSize: 11
                                         elide: Text.ElideRight
                                         Layout.fillWidth: true
                                     }
                                     Label {
                                         text: "B:" + modelData.bank + " P:" + modelData.program
                                         color: root.theme.textMuted
-                                        font.pixelSize: 8
+                                        font.pixelSize: 11
                                         font.family: root.theme.technicalFont
                                     }
                                 }
@@ -642,7 +1357,7 @@ Item {
                                   ? "Adicione um SF2/SF3 para listar presets."
                                   : "Nenhum preset encontrado para o filtro."
                             color: root.theme.textMuted
-                            font.pixelSize: 9
+                            font.pixelSize: 11
                         }
                     }
                 }
@@ -652,8 +1367,6 @@ Item {
                     theme: root.theme
                     title: "ÁUDIO, MIDI & ROTEAMENTO"
                     summary: studio.midiDevices.length + " dispositivo(s)"
-                    expanded: root.expandedSection === 4
-                    onToggleRequested: root.expandedSection = root.expandedSection === 4 ? -1 : 4
 
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -662,12 +1375,12 @@ Item {
                             Label {
                                 text: studio.midiInputRunning ? "MIDI ATIVO" : "MOTOR DESLIGADO"
                                 color: studio.midiInputRunning ? root.theme.success : root.theme.textMuted
-                                font.pixelSize: 9
+                                font.pixelSize: 11
                             }
                             Item { Layout.fillWidth: true }
                             Button {
                                 text: "Atualizar"
-                                font.pixelSize: 9
+                                font.pixelSize: 11
                                 enabled: studio.engineRunning
                                 onClicked: studio.refreshMidiDevices()
                             }
@@ -692,14 +1405,14 @@ Item {
                                         Label {
                                             text: modelData.name
                                             color: root.theme.textMain
-                                            font.pixelSize: 9
+                                            font.pixelSize: 11
                                             elide: Text.ElideRight
                                             Layout.fillWidth: true
                                         }
                                         Label {
                                             text: modelData.connected ? "Conectado" : "Desconectado"
                                             color: modelData.connected ? root.theme.success : root.theme.textMuted
-                                            font.pixelSize: 8
+                                            font.pixelSize: 11
                                         }
                                     }
                                     RowLayout {
@@ -707,7 +1420,7 @@ Item {
                                         ComboBox {
                                             Layout.fillWidth: true
                                             Layout.preferredHeight: 28
-                                            font.pixelSize: 8
+                                            font.pixelSize: 11
                                             model: ["Seguir canal MIDI", "Forçar MIDI 1","Forçar MIDI 2","Forçar MIDI 3","Forçar MIDI 4",
                                                     "Forçar MIDI 5","Forçar MIDI 6","Forçar MIDI 7","Forçar MIDI 8",
                                                     "Forçar MIDI 9","Forçar MIDI 10","Forçar MIDI 11","Forçar MIDI 12",
@@ -718,7 +1431,7 @@ Item {
                                         Button {
                                             text: modelData.connected ? "Desconectar" : "Conectar"
                                             Layout.preferredHeight: 28
-                                            font.pixelSize: 8
+                                            font.pixelSize: 11
                                             onClicked: modelData.connected
                                                      ? studio.disconnectMidiDevice(modelData.id)
                                                      : studio.connectMidiDevice(modelData.id)
@@ -733,21 +1446,21 @@ Item {
                                   ? "Nenhuma porta MIDI detectada."
                                   : "Ligue o motor para listar os dispositivos MIDI."
                             color: root.theme.textMuted
-                            font.pixelSize: 9
+                            font.pixelSize: 11
                             wrapMode: Text.WordWrap
                             Layout.fillWidth: true
                         }
                         Label {
                             text: "A seleção de saída de áudio, taxa de amostragem e buffer ainda não está exposta neste painel; o motor mantém a configuração atual."
                             color: root.theme.textMuted
-                            font.pixelSize: 9
+                            font.pixelSize: 11
                             wrapMode: Text.WordWrap
                             Layout.fillWidth: true
                         }
                         Label {
                             text: "ATIVIDADE MIDI RECENTE"
                             color: root.theme.sectionHeader
-                            font.pixelSize: 9
+                            font.pixelSize: 11
                             font.bold: true
                         }
                         ListView {
@@ -763,18 +1476,18 @@ Item {
                                 Label {
                                     text: modelData.time
                                     color: root.theme.textMuted
-                                    font.pixelSize: 8
+                                    font.pixelSize: 11
                                     font.family: root.theme.technicalFont
                                 }
                                 Label {
                                     text: "CH " + modelData.channel
                                     color: root.theme.accent
-                                    font.pixelSize: 8
+                                    font.pixelSize: 11
                                 }
                                 Label {
                                     text: modelData.text
                                     color: root.theme.textMain
-                                    font.pixelSize: 8
+                                    font.pixelSize: 11
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
                                 }
@@ -788,36 +1501,34 @@ Item {
                     theme: root.theme
                     title: "CONFIGURAÇÕES DO ESTÚDIO"
                     summary: "Versão 0.4.0"
-                    expanded: root.expandedSection === 5
-                    onToggleRequested: root.expandedSection = root.expandedSection === 5 ? -1 : 5
 
                     ColumnLayout {
                         Layout.fillWidth: true
                         RowLayout {
                             Layout.fillWidth: true
-                            Label { text: "Tema"; color: root.theme.textMuted; font.pixelSize: 10; Layout.fillWidth: true }
-                            Label { text: "Grafite / Âmbar"; color: root.theme.textMain; font.pixelSize: 10 }
+                            Label { text: "Tema"; color: root.theme.textMuted; font.pixelSize: 11; Layout.fillWidth: true }
+                            Label { text: "Grafite / Roxo"; color: root.theme.textMain; font.pixelSize: 11 }
                         }
                         RowLayout {
                             Layout.fillWidth: true
-                            Label { text: "Idioma"; color: root.theme.textMuted; font.pixelSize: 10; Layout.fillWidth: true }
-                            Label { text: "Português (Brasil)"; color: root.theme.textMain; font.pixelSize: 10 }
+                            Label { text: "Idioma"; color: root.theme.textMuted; font.pixelSize: 11; Layout.fillWidth: true }
+                            Label { text: "Português (Brasil)"; color: root.theme.textMain; font.pixelSize: 11 }
                         }
                         RowLayout {
                             Layout.fillWidth: true
-                            Label { text: "Versão"; color: root.theme.textMuted; font.pixelSize: 10; Layout.fillWidth: true }
-                            Label { text: "0.4.0"; color: root.theme.textMain; font.pixelSize: 10; font.family: root.theme.technicalFont }
+                            Label { text: "Versão"; color: root.theme.textMuted; font.pixelSize: 11; Layout.fillWidth: true }
+                            Label { text: "0.4.0"; color: root.theme.textMain; font.pixelSize: 11; font.family: root.theme.technicalFont }
                         }
                         Button {
                             text: "Sobre o FluidSynth Studio Linux"
                             Layout.fillWidth: true
-                            font.pixelSize: 9
+                            font.pixelSize: 11
                             onClicked: appWindow.openAboutDialog()
                         }
                         Label {
                             text: "A instância FluidSynth do aplicativo é independente e não altera a biblioteca do sistema, Qsynth ou REAPER. Preferências avançadas e seleção de idioma ainda não estão disponíveis."
                             color: root.theme.textMuted
-                            font.pixelSize: 9
+                            font.pixelSize: 11
                             wrapMode: Text.WordWrap
                             Layout.fillWidth: true
                         }

@@ -156,7 +156,7 @@ Item {
                 required property int index
                 required property var modelData
                 width: ListView.view.width - 10
-                height: 128
+                height: 172
                 trackIndex: index
                 trackData: modelData
                 studio: root.studio

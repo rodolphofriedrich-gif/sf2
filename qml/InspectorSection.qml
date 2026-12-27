@@ -8,7 +8,6 @@ Frame {
     property string title: ""
     property string summary: ""
     property bool expanded: false
-    signal toggleRequested()
     default property alias sectionItems: body.data
 
     padding: 9
@@ -28,7 +27,7 @@ Frame {
             Layout.fillWidth: true
             Layout.preferredHeight: 36
             padding: 2
-            onClicked: root.toggleRequested()
+            onClicked: root.expanded = !root.expanded
             palette.buttonText: root.theme.textMain
             contentItem: RowLayout {
                 spacing: 7
@@ -47,7 +46,7 @@ Frame {
                 Label {
                     text: root.summary
                     color: root.theme.textMuted
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     elide: Text.ElideRight
                     Layout.maximumWidth: 155
                     horizontalAlignment: Text.AlignRight

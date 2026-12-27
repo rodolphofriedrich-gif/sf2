@@ -5,9 +5,9 @@ import QtQuick.Layouts
 ApplicationWindow {
     id: window
     width: 1360
-    height: 860
+    height: 760
     minimumWidth: 1150
-    minimumHeight: 700
+    minimumHeight: 670
     visible: true
     title: "FluidSynth Studio Linux"
     color: window.theme.background
@@ -42,7 +42,7 @@ ApplicationWindow {
         Frame {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.minimumWidth: 610
+            Layout.minimumWidth: 440
             padding: 9
             background: Rectangle {
                 color: window.theme.canvasBg
@@ -61,9 +61,9 @@ ApplicationWindow {
 
         Frame {
             Layout.fillHeight: true
-            Layout.preferredWidth: Math.min(520, Math.max(345, window.width * 0.38))
-            Layout.minimumWidth: 345
-            Layout.maximumWidth: 520
+            Layout.preferredWidth: Math.max(520, window.width * 0.56)
+            Layout.minimumWidth: 520
+            Layout.maximumWidth: window.width * 0.60
             padding: 9
             background: Rectangle {
                 color: window.theme.canvasBg
@@ -324,7 +324,9 @@ ApplicationWindow {
                 }
                 Item { Layout.fillWidth: true }
                 Label {
-                    text: "FAIXA " + (window.currentPresetTrack + 1)
+                    text: (studio.tracks[window.currentPresetTrack]
+                           ? studio.tracks[window.currentPresetTrack].name : "FAIXA") +
+                          " · " + (window.currentPresetTrack + 1)
                     color: window.accent
                     font.pixelSize: 12
                     font.family: window.theme.technicalFont

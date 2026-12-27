@@ -52,19 +52,35 @@ O trim de Reverb 64 é neutro; o offset de Chorus 0 é neutro. Os sends-base da 
 - Schema 1: cenas antigas com arrays do mixer e camadas.
 - Schema 2: versão atual anterior ao modelo Track, incluindo zonas de teclas e sends por canal.
 - Schema 3: modelo de faixas e instrumentos independentes.
+- Schema 4: acrescenta parâmetros de síntese individuais por camada (ADSR de amplitude e filtro, low-pass, vibrato, transposição e afinação) e parâmetros globais detalhados de Reverb/Chorus.
 
-Ao carregar schemas 0–2, os dezesseis canais antigos são convertidos em dezesseis faixas. Volume, pan, mute, solo, sends, instrumentos, SoundFonts e zonas são preservados. Os instrumentos recebem volume 1.0, pan 0.5, mute/solo desligados, trim de Reverb 64 e offset de Chorus 0. Isso preserva o comportamento do mixer legado.
+Ao carregar schemas 0–2, os dezesseis canais antigos são convertidos em dezesseis faixas. Schema 3 mantém as faixas e camadas existentes. Volume, pan, mute, solo, sends, instrumentos, SoundFonts e zonas são preservados. Os parâmetros novos de síntese recebem offsets neutros: escalas ADSR 1.0×, sustain de amplitude 0 dB de atenuação adicional, sustain do filtro 100%, cutoff em abertura máxima, ressonância/amount de envelope 0, vibrato/transpose/fine tune 0. Reverb/Chorus usam os padrões compatíveis com a versão anterior. Isso preserva as cenas legadas.
 
-As cenas novas salvam IDs, nomes, canais de entrada, estado da faixa e parâmetros individuais das camadas. A gravação continua usando `QSaveFile`.
+As cenas novas salvam IDs, nomes, canais de entrada, estado da faixa, parâmetros por camada e o rack global Reverb/Chorus. A gravação continua usando `QSaveFile`.
+
+## Controles de síntese por camada
+
+Cada camada mantém seus próprios offsets dos geradores SoundFont, aplicados ao canal FluidSynth privado por `fluid_synth_set_gen`:
+- Envelope de amplitude: Attack/Decay/Release como multiplicadores relativos ao SF2 (1,0× é neutro) e Sustain como atenuação adicional em dB.
+- Envelope de modulação do filtro: Attack/Decay/Release em multiplicadores relativos (1,0× neutro) e Sustain como percentual remanescente de modulação.
+- Filtro low-pass SF2: cutoff aproximado, ressonância em centibels e amount do envelope em cents.
+- Vibrato via LFO senoidal nativo: escala de rate e profundidade em cents.
+- Transposição em semitons e fine tune em cents.
+
+A frequência de cutoff é uma referência aproximada: `fluid_synth_set_gen` aplica um offset ao valor base de cada zona SoundFont; não substitui o gerador do instrumento por uma frequência absoluta idêntica para todos os SF2. Delay, EQ, Drive e Compressor não fazem parte do rack de efeitos embutido atualmente disponível e exigem processamento DSP adicional.
 
 ## Interface
 
-- `Main.qml`: workspace proporcional, com aproximadamente 62% para o Track Stack e 38% para o Inspector; a sidebar de páginas foi removida.
+- `Main.qml`: workspace grafite/violeta com aproximadamente 44% para o Track Stack e 56% para o Inspector; sidebar removida.
 - `MixerPage.qml`: lista vertical de faixas, seleção, criação/duplicação/exclusão, reset e teclado virtual no rodapé.
-- `MidiTrackStrip.qml`: linha horizontal com colunas alinhadas, canal MIDI, camadas, PAN, sends, M/S/PANIC, fader com escala em dB e LED de atividade MIDI baseado nos eventos recentes.
-- `StudioInspector.qml` e `InspectorSection.qml`: rack único com seções recolhíveis para instrumento/timbre, efeitos, cenas, SoundFonts/presets, áudio/MIDI e configurações.
+- `MidiTrackStrip.qml`: linha em duas alturas com ID/LED, nome, MIDI e instrumento na primeira; PAN, REV/CHO, M/S/PANIC e fader com escala reservada na segunda.
+- `StudioInspector.qml` e `InspectorSection.qml`: rack único com accordions independentes; instrumentos, ADSR de amplitude/filtro, filtro low-pass, vibrato, efeitos, cenas, SoundFonts/presets, áudio/MIDI e configurações.
 - `InstrumentLayerPopup.qml`: editor avançado opcional da camada; os principais ajustes também estão disponíveis diretamente no Inspector.
 - `StudioHeader.qml`: estado do motor, controle Master e Panic global.
+
+## Síntese e limites dos efeitos
+
+Os controles ADSR, filtro, vibrato, transpose e fine tune aplicam offsets reais aos geradores SF2 via `fluid_synth_set_gen` no canal interno dedicado da camada. Os tempos ADSR são multiplicadores relativos aos tempos do SoundFont; o sustain de amplitude usa atenuação adicional; o sustain do envelope de filtro representa percentual de modulação remanescente. O filtro é o low-pass padrão SF2. Reverb e Chorus usam as funções por FX group do FluidSynth. Delay, EQ, Drive e Compressor ainda exigem uma cadeia DSP adicional; não são simulados.
 
 ## Limites de medição
 

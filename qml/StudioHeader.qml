@@ -6,7 +6,7 @@ ToolBar {
     id: control
     required property var studio
     required property var theme
-    implicitHeight: 72
+    implicitHeight: 76
 
     background: Rectangle { color: control.theme.background }
 
@@ -17,7 +17,7 @@ ToolBar {
         spacing: 10
 
         ColumnLayout {
-            spacing: 0
+            spacing: 1
             Label {
                 text: "FLUIDSYNTH STUDIO"
                 color: control.theme.textMain
@@ -27,24 +27,24 @@ ToolBar {
             Label {
                 text: "LINUX  ·  WORKSTATION MIDI"
                 color: control.theme.textMuted
-                font.pixelSize: 9
+                font.pixelSize: 10
                 font.letterSpacing: 1
             }
         }
 
         Rectangle {
             Layout.preferredWidth: 1
-            Layout.preferredHeight: 34
+            Layout.preferredHeight: 38
             color: control.theme.line
         }
 
         ColumnLayout {
-            Layout.preferredWidth: 220
+            Layout.preferredWidth: 205
             spacing: 2
             Label {
                 text: control.studio.engineRunning ? "● MOTOR ATIVO" : "● MOTOR PARADO"
                 color: control.studio.engineRunning ? control.theme.success : control.theme.danger
-                font.pixelSize: 11
+                font.pixelSize: 12
                 font.bold: true
             }
             Label {
@@ -62,57 +62,61 @@ ToolBar {
         Item { Layout.fillWidth: true }
 
         Frame {
-            Layout.preferredWidth: 205
-            Layout.preferredHeight: 48
-            padding: 5
+            Layout.preferredWidth: 176
+            Layout.preferredHeight: 66
+            padding: 3
             background: Rectangle {
                 color: control.theme.surface
-                radius: 7
+                radius: 8
                 border.color: control.theme.accentBorder
             }
             RowLayout {
                 anchors.fill: parent
-                spacing: 6
-                Label {
-                    text: "MASTER"
-                    color: control.theme.textMuted
-                    font.pixelSize: 9
-                    font.bold: true
-                }
-                Slider {
-                    id: masterLevel
-                    Layout.fillWidth: true
+                spacing: 4
+                StudioKnob {
+                    id: masterKnob
+                    Layout.preferredWidth: 58
+                    Layout.preferredHeight: 60
+                    theme: control.theme
+                    caption: "MASTER"
                     from: 0
-                    to: 1
-                    stepSize: 0.01
-                    value: control.studio.masterVolume
-                    onMoved: control.studio.setMasterVolume(value)
-                    ToolTip.visible: pressed
-                    ToolTip.text: Math.round(value * 127)
+                    to: 127
+                    value: control.studio.masterVolume * 127
+                    onMoved: control.studio.setMasterVolume(value / 127.0)
                 }
-                Label {
-                    text: Math.round(control.studio.masterVolume * 127)
-                    color: control.theme.textMain
-                    font.pixelSize: 11
-                    font.family: control.theme.technicalFont
-                    horizontalAlignment: Text.AlignRight
-                    Layout.preferredWidth: 27
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Label {
+                        text: Math.round(masterKnob.value)
+                        color: control.theme.textMain
+                        font.pixelSize: 18
+                        font.bold: true
+                        font.family: control.theme.technicalFont
+                    }
+                    Label {
+                        text: "VU L/R não exposto"
+                        color: control.theme.textMuted
+                        font.pixelSize: 10
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                    }
                 }
             }
         }
 
         Button {
-            text: "PANIC GLOBAL"
-            Layout.preferredWidth: 100
-            Layout.preferredHeight: 36
-            font.pixelSize: 9
+            text: "⚠ PANIC"
+            Layout.preferredWidth: 94
+            Layout.preferredHeight: 38
+            font.pixelSize: 10
             font.bold: true
             onClicked: control.studio.panic()
             palette.buttonText: control.theme.dangerText
             background: Rectangle {
                 color: control.theme.dangerBg
                 radius: 6
-                border.color: parent.visualFocus ? control.theme.textStrong : control.theme.dangerBorder
+                border.color: parent.visualFocus ? control.theme.danger : control.theme.dangerBorder
                 border.width: parent.visualFocus ? 2 : 1
             }
         }
@@ -122,7 +126,7 @@ ToolBar {
             font.pixelSize: 10
             font.bold: true
             Layout.preferredWidth: 112
-            Layout.preferredHeight: 36
+            Layout.preferredHeight: 38
             onClicked: control.studio.engineRunning
                        ? control.studio.stopEngine()
                        : control.studio.startEngine()

@@ -185,6 +185,52 @@ private slots:
         };
         QVERIFY2(StudioController::validateSceneObject(current, &error), qPrintable(error));
 
+        QJsonObject instrumentV4 = instrument;
+        instrumentV4.insert(QStringLiteral("ampAttackScale"), 1.5);
+        instrumentV4.insert(QStringLiteral("ampDecayScale"), 0.75);
+        instrumentV4.insert(QStringLiteral("ampSustainDb"), 6.0);
+        instrumentV4.insert(QStringLiteral("ampReleaseScale"), 1.25);
+        instrumentV4.insert(QStringLiteral("filterAttackScale"), 1.75);
+        instrumentV4.insert(QStringLiteral("filterDecayScale"), 0.8);
+        instrumentV4.insert(QStringLiteral("filterSustainPercent"), 65.0);
+        instrumentV4.insert(QStringLiteral("filterReleaseScale"), 2.0);
+        instrumentV4.insert(QStringLiteral("filterCutoffHz"), 4200.0);
+        instrumentV4.insert(QStringLiteral("filterResonanceCb"), 120.0);
+        instrumentV4.insert(QStringLiteral("filterEnvAmountCents"), 2400.0);
+        instrumentV4.insert(QStringLiteral("vibratoRateScale"), 1.2);
+        instrumentV4.insert(QStringLiteral("vibratoDepthCents"), 35.0);
+        instrumentV4.insert(QStringLiteral("transposeSemitones"), -12.0);
+        instrumentV4.insert(QStringLiteral("fineTuneCents"), 7.0);
+
+        QJsonObject trackV4 = track;
+        trackV4.insert(QStringLiteral("layers"), QJsonArray{instrumentV4});
+
+        QJsonObject currentV4 = current;
+        currentV4.insert(QStringLiteral("version"), 4);
+        currentV4.insert(QStringLiteral("reverbRoomSize"), 0.35);
+        currentV4.insert(QStringLiteral("reverbDamping"), 0.25);
+        currentV4.insert(QStringLiteral("reverbWidth"), 85.0);
+        currentV4.insert(QStringLiteral("reverbLevel"), 0.8);
+        currentV4.insert(QStringLiteral("chorusVoices"), 4);
+        currentV4.insert(QStringLiteral("chorusLevel"), 0.7);
+        currentV4.insert(QStringLiteral("chorusSpeed"), 0.35);
+        currentV4.insert(QStringLiteral("chorusDepth"), 6.0);
+        currentV4.insert(QStringLiteral("chorusType"), 1);
+        currentV4.insert(QStringLiteral("tracks"), QJsonArray{trackV4});
+        QVERIFY2(StudioController::validateSceneObject(currentV4, &error), qPrintable(error));
+
+        QJsonObject invalidLayerV4 = instrumentV4;
+        invalidLayerV4.insert(QStringLiteral("filterCutoffHz"), 25000.0);
+        QJsonObject invalidTrackV4 = trackV4;
+        invalidTrackV4.insert(QStringLiteral("layers"), QJsonArray{invalidLayerV4});
+        QJsonObject invalidV4 = currentV4;
+        invalidV4.insert(QStringLiteral("tracks"), QJsonArray{invalidTrackV4});
+        QVERIFY(!StudioController::validateSceneObject(invalidV4, &error));
+
+        QJsonObject invalidEffectV4 = currentV4;
+        invalidEffectV4.insert(QStringLiteral("chorusType"), 2);
+        QVERIFY(!StudioController::validateSceneObject(invalidEffectV4, &error));
+
         QJsonObject invalidTrack = track;
         invalidTrack.insert(QStringLiteral("midiChannel"), 16);
         QJsonObject invalid = current;
