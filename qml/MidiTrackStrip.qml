@@ -283,7 +283,8 @@ Frame {
                     visible: root.trackData.layers.length === 0
                     text: "SEM INSTRUMENTO"
                     color: root.theme.textMuted
-                    font.pixelSize: 10
+                    font.pixelSize: 11
+                    horizontalAlignment: Text.AlignHCenter
                     Layout.fillWidth: true
                 }
             }
@@ -353,16 +354,52 @@ Frame {
                     Slider {
                         id: reverbSlider
                         Layout.fillWidth: true
-                        implicitHeight: 18
+                        implicitHeight: 24
                         from: 0
                         to: 127
+                        stepSize: 1
                         value: root.trackData.reverbSend
                         onMoved: {
                             root.selected()
                             root.studio.setTrackReverbSend(root.trackIndex, Math.round(value))
                         }
+                        background: Rectangle {
+                            x: reverbSlider.leftPadding
+                            y: reverbSlider.topPadding + (reverbSlider.availableHeight - height) / 2
+                            width: reverbSlider.availableWidth
+                            height: 4
+                            radius: 2
+                            color: root.theme.surfaceDeep
+                            Rectangle {
+                                width: parent.width * reverbSlider.visualPosition
+                                height: parent.height
+                                radius: 2
+                                color: root.theme.accent
+                            }
+                        }
+                        handle: Rectangle {
+                            x: reverbSlider.leftPadding + reverbSlider.visualPosition *
+                               (reverbSlider.availableWidth - width)
+                            y: reverbSlider.topPadding + (reverbSlider.availableHeight - height) / 2
+                            width: 14
+                            height: 14
+                            radius: 7
+                            color: root.theme.accentLight
+                            border.color: root.theme.textStrong
+                        }
+                        StudioDragArea {
+                            anchors.fill: parent
+                            z: 10
+                            targetControl: reverbSlider
+                            axis: "horizontal"
+                            absolutePosition: true
+                            minimumValue: 0
+                            maximumValue: 127
+                            resetValue: 40
+                        }
                         ToolTip.visible: hovered && pressed
-                        ToolTip.text: "Reverb da faixa: " + Math.round(value)
+                        ToolTip.text: "Reverb da faixa: " + Math.round(value) +
+                                      " · duplo clique restaura 40"
                     }
                     Label {
                         text: Math.round(root.trackData.reverbSend)
@@ -378,16 +415,52 @@ Frame {
                     Slider {
                         id: chorusSlider
                         Layout.fillWidth: true
-                        implicitHeight: 18
+                        implicitHeight: 24
                         from: 0
                         to: 127
+                        stepSize: 1
                         value: root.trackData.chorusSend
                         onMoved: {
                             root.selected()
                             root.studio.setTrackChorusSend(root.trackIndex, Math.round(value))
                         }
+                        background: Rectangle {
+                            x: chorusSlider.leftPadding
+                            y: chorusSlider.topPadding + (chorusSlider.availableHeight - height) / 2
+                            width: chorusSlider.availableWidth
+                            height: 4
+                            radius: 2
+                            color: root.theme.surfaceDeep
+                            Rectangle {
+                                width: parent.width * chorusSlider.visualPosition
+                                height: parent.height
+                                radius: 2
+                                color: root.theme.accent
+                            }
+                        }
+                        handle: Rectangle {
+                            x: chorusSlider.leftPadding + chorusSlider.visualPosition *
+                               (chorusSlider.availableWidth - width)
+                            y: chorusSlider.topPadding + (chorusSlider.availableHeight - height) / 2
+                            width: 14
+                            height: 14
+                            radius: 7
+                            color: root.theme.accentLight
+                            border.color: root.theme.textStrong
+                        }
+                        StudioDragArea {
+                            anchors.fill: parent
+                            z: 10
+                            targetControl: chorusSlider
+                            axis: "horizontal"
+                            absolutePosition: true
+                            minimumValue: 0
+                            maximumValue: 127
+                            resetValue: 0
+                        }
                         ToolTip.visible: hovered && pressed
-                        ToolTip.text: "Chorus da faixa: " + Math.round(value)
+                        ToolTip.text: "Chorus da faixa: " + Math.round(value) +
+                                      " · duplo clique restaura 0"
                     }
                     Label {
                         text: Math.round(root.trackData.chorusSend)
@@ -484,12 +557,13 @@ Frame {
                 StudioFader {
                     id: trackFader
                     Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: 76
-                    Layout.minimumWidth: 76
+                    Layout.preferredWidth: 84
+                    Layout.minimumWidth: 84
                     Layout.preferredHeight: 77
                     Layout.maximumHeight: 77
                     compact: true
                     showDbScale: true
+                    defaultValue: 102
                     theme: root.theme
                     caption: root.trackData.name
                     value: root.trackData.volume * 127
