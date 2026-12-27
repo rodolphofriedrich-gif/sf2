@@ -715,6 +715,14 @@ void StudioController::startEngine()
 
     m_audioFx.setSynth(m_synth);
     m_audioFx.reset();
+
+    // Toda a configuração do sintetizador e do mixer ocorre antes de iniciar
+    // a thread de áudio do driver, evitando alterações concorrentes no arranque.
+    fluid_synth_reverb_on(m_synth, -1, m_reverb ? 1 : 0);
+    fluid_synth_chorus_on(m_synth, -1, m_chorus ? 1 : 0);
+    applyEffectParameters();
+    applyAllTrackMix();
+
     m_audio = new_fluid_audio_driver2(m_settings, &AudioFxProcessor::audioCallback, &m_audioFx);
     if (!m_audio) {
         m_audioFx.setSynth(nullptr);
@@ -729,13 +737,8 @@ void StudioController::startEngine()
     }
 
     m_audioMeterTimer->start();
-    fluid_synth_reverb_on(m_synth, -1, m_reverb ? 1 : 0);
-    fluid_synth_chorus_on(m_synth, -1, m_chorus ? 1 : 0);
-    applyEffectParameters();
-
     m_midiInputRunning = openMidiInput();
     emit midiInputRunningChanged();
-    applyAllTrackMix();
 
     qCInfo(lcStudioSynth) << "Motor FluidSynth iniciado:" << fluid_version_str();
     setStatus(QString("Motor ativo · FluidSynth %1 · MIDI %2")
