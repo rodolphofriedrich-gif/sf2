@@ -147,7 +147,7 @@ Item {
             Button {
                 text: root.showKeyboard ? "Ocultar teclado" : "Teclado virtual"
                 Layout.preferredHeight: 30
-                font.pixelSize: 10
+                font.pixelSize: 11
                 onClicked: root.showKeyboard = !root.showKeyboard
                 palette.buttonText: appWindow.textMain
                 background: Rectangle {
@@ -177,7 +177,7 @@ Item {
                       ? "MIDI " + studio.recentMidiEvents[0].channel + "  ·  " + studio.recentMidiEvents[0].text
                       : "Aguardando atividade MIDI"
                 color: studio.recentMidiEvents.length > 0 ? appWindow.accent : appWindow.textMuted
-                font.pixelSize: 10
+                font.pixelSize: 11
                 elide: Text.ElideRight
                 Layout.maximumWidth: 280
                 Layout.alignment: Qt.AlignVCenter
