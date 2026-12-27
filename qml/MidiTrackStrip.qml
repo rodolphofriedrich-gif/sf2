@@ -22,6 +22,26 @@ Frame {
         "#91AD69", "#B78BC7", "#D08B56", "#6FA1C8"
     ]
     readonly property color trackColor: trackColors[root.trackIndex % trackColors.length]
+    readonly property string latestEventSignature: studio.recentMidiEvents.length > 0
+        ? String(studio.recentMidiEvents[0].time) + "|" + String(studio.recentMidiEvents[0].text) : ""
+    readonly property bool latestEventMatchesTrack: studio.recentMidiEvents.length > 0 &&
+        (trackData.midiChannel === -1 ||
+         Number(studio.recentMidiEvents[0].channel) === trackData.midiChannel + 1)
+    property bool midiActivityPulse: false
+
+    onLatestEventSignatureChanged: {
+        if (latestEventMatchesTrack) {
+            midiActivityPulse = true
+            activityTimer.restart()
+        }
+    }
+
+    Timer {
+        id: activityTimer
+        interval: 170
+        repeat: false
+        onTriggered: root.midiActivityPulse = false
+    }
 
     padding: 7
     background: Rectangle {
@@ -60,6 +80,16 @@ Frame {
                     font.pixelSize: 17
                     font.bold: true
                     font.family: root.theme.technicalFont
+                }
+                Rectangle {
+                    width: 7
+                    height: 7
+                    radius: 4
+                    color: root.midiActivityPulse ? root.theme.success : root.theme.line
+                    Behavior on color { ColorAnimation { duration: 90 } }
+                    ToolTip.visible: ledHover.hovered
+                    ToolTip.text: "Atividade MIDI recente nesta faixa"
+                    HoverHandler { id: ledHover }
                 }
                 ToolButton {
                     text: "⋯"

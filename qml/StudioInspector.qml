@@ -460,6 +460,39 @@ Item {
                                         ToolTip.visible: hovered
                                         ToolTip.text: "Excluir cena"
                                     }
+                                    ToolButton {
+                                        text: "R"
+                                        Layout.preferredWidth: 22
+                                        padding: 0
+                                        font.pixelSize: 8
+                                        onClicked: {
+                                            appWindow.sceneToRename = modelData
+                                            appWindow.openRenameSceneDialog()
+                                        }
+                                        ToolTip.visible: hovered
+                                        ToolTip.text: "Renomear cena"
+                                    }
+                                    ToolButton {
+                                        text: "D"
+                                        Layout.preferredWidth: 22
+                                        padding: 0
+                                        font.pixelSize: 8
+                                        onClicked: {
+                                            appWindow.sceneToDuplicate = modelData
+                                            appWindow.openDuplicateSceneDialog()
+                                        }
+                                        ToolTip.visible: hovered
+                                        ToolTip.text: "Duplicar cena"
+                                    }
+                                    ToolButton {
+                                        text: "E"
+                                        Layout.preferredWidth: 22
+                                        padding: 0
+                                        font.pixelSize: 8
+                                        onClicked: studio.exportScene(modelData)
+                                        ToolTip.visible: hovered
+                                        ToolTip.text: "Exportar cena"
+                                    }
                                 }
                             }
                         }
@@ -699,6 +732,13 @@ Item {
                             text: studio.engineRunning
                                   ? "Nenhuma porta MIDI detectada."
                                   : "Ligue o motor para listar os dispositivos MIDI."
+                            color: root.theme.textMuted
+                            font.pixelSize: 9
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+                        Label {
+                            text: "A seleção de saída de áudio, taxa de amostragem e buffer ainda não está exposta neste painel; o motor mantém a configuração atual."
                             color: root.theme.textMuted
                             font.pixelSize: 9
                             wrapMode: Text.WordWrap

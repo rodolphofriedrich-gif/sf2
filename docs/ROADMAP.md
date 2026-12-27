@@ -4,11 +4,14 @@
 - [x] Separar faixa do mixer e canal MIDI de entrada.
 - [x] Roteamento de uma faixa para MIDI 1–16 ou Todos.
 - [x] Permitir múltiplas faixas recebendo o mesmo canal MIDI.
-- [x] Faixas dinâmicas com paginação dinâmica de 4 faixas por página.
+- [x] Faixas dinâmicas em stack vertical com rolagem até 16 faixas.
 - [x] Adicionar, duplicar, renomear e excluir faixas.
 - [x] Volume, pan, mute, solo, sends e Panic por faixa.
 - [x] Volume, pan, mute, solo, zona de teclas e trims de efeitos por instrumento.
-- [x] Popover compacto para edição independente das camadas.
+- [x] Editor avançado de camada e edição rápida no Inspector unificado.
+- [x] Seleção visual de faixa e LED de atividade MIDI correspondente ao canal recebido.
+- [x] Workspace sem sidebar: Track Stack à esquerda e Inspector com accordions à direita.
+- [x] Master e Panic global no cabeçalho; teclado e atividade MIDI no rodapé.
 - [x] Roteamento de CC7/CC10 para as faixas que recebem o canal de entrada.
 - [x] Roteamento MIDI de dispositivo com opção de seguir o canal recebido ou forçar um canal.
 - [x] Schema de cena v3 e migração automática das cenas legadas.

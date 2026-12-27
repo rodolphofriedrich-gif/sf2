@@ -32,11 +32,12 @@ O mixer agora trabalha com **faixas**, e não mais com um canal MIDI fixo por st
 - O projeto inicia com 8 faixas e permite criar, duplicar ou excluir faixas até o limite de 16.
 - Cada faixa recebe um canal MIDI de entrada (MIDI 1 a 16) ou **Todos**.
 - Mais de uma faixa pode receber o mesmo canal MIDI.
-- Cada página mostra até 4 faixas, com controles maiores e quatro páginas possíveis para chegar às 16 faixas.
+- As até 16 faixas ficam empilhadas verticalmente em uma lista com rolagem, sem paginação.
 - Cada faixa possui nome, volume, pan, mute, solo, Reverb, Chorus e Panic individual.
 - Cada faixa pode conter várias camadas de instrumentos SoundFont.
 - Cada instrumento possui volume, pan, mute, solo, zona de teclado e trim individual de Reverb/Chorus.
 - Fader de faixa e volume do instrumento são multiplicados. O pan efetivo combina o pan da faixa com o deslocamento do instrumento.
+- As faixas são linhas horizontais com colunas alinhadas, seleção visual e LED de atividade MIDI real por canal recebido.
 - O solo de faixa é exclusivo; o solo de instrumento atua somente dentro da faixa correspondente.
 
 ### Fórmulas de mixagem
@@ -78,7 +79,7 @@ O formato e as regras estão em [docs/TRACK_MIXER.md](docs/TRACK_MIXER.md).
 
 ## Organização da interface
 
-A interface usa Qt Quick/QML e tema escuro grafite. Os tokens visuais ficam em `qml/StudioTheme.qml`; `Main.qml` coordena navegação e estado compartilhado. O mixer está dividido entre `MixerPage.qml`, `MidiTrackStrip.qml` e `InstrumentLayerPopup.qml`.
+A interface usa Qt Quick/QML e tema escuro grafite/âmbar. O workspace elimina a sidebar e divide a área em Track Stack vertical à esquerda (aproximadamente 62%) e Inspector/Rack à direita (aproximadamente 38%). O Inspector reúne instrumento/timbre, efeitos, cenas, SoundFonts/presets, áudio/MIDI e configurações em seções recolhíveis. O Master e o Panic global ficam no cabeçalho; teclado virtual e atividade MIDI recente ficam no rodapé. O LED de faixa indica atividade MIDI, não nível de áudio.
 
 O `StudioController` ainda concentra o estado do motor, MIDI, mixagem e cenas. A extração em serviços menores permanece planejada, mas não é feita junto desta mudança para reduzir o risco de regressões no áudio em tempo real.
 
@@ -86,7 +87,8 @@ O `StudioController` ainda concentra o estado do motor, MIDI, mixagem e cenas. A
 
 - O carregamento de SoundFont continua síncrono.
 - O polling MIDI ALSA foi mantido por estabilidade.
-- Não há medidores RMS/Peak reais por faixa.
+- Não há medidores RMS/Peak reais por faixa nem medidor L/R do Master; a interface não recebe esses níveis do caminho de áudio.
+- Seleção de dispositivo de saída, taxa de amostragem e buffer ainda não estão expostos no Inspector.
 - Delay, Compressor, edição de timbre por NRPN, MIDI Learn, playback de arquivos MIDI, MIDI Clock/MTC e render WAV no aplicativo ainda não estão implementados.
 - Preferências persistentes e tradução completa PT/EN ainda não estão implementadas.
 

@@ -7,7 +7,7 @@
 `InstrumentLayer` representa um preset SoundFont carregado em um canal interno exclusivo do FluidSynth. O canal interno é alocado entre 16 e 255, permitindo controlar separadamente cada camada.
 
 - A aplicação inicia com oito faixas.
-- O máximo atual é dezesseis faixas, exibidas em páginas de quatro.
+- O máximo atual é dezesseis faixas, empilhadas verticalmente em uma lista com rolagem.
 - O máximo de camadas simultâneas continua limitado pelos 240 canais internos reservados de 16 a 255.
 - IDs das faixas são estáveis durante a sessão e são armazenados nas cenas.
 
@@ -59,10 +59,16 @@ As cenas novas salvam IDs, nomes, canais de entrada, estado da faixa e parâmetr
 
 ## Interface
 
-- `MixerPage.qml`: paginação, seleção, criação/duplicação/exclusão de faixas, reset e master.
-- `MidiTrackStrip.qml`: strip compacto, canal de entrada, pan, camada resumida, sends de faixa, M/S/Panic e fader.
-- `InstrumentLayerPopup.qml`: volume, pan, mute, solo, zona, trim de efeitos, teste e remoção do instrumento.
-- `SoundFontsPage.qml` e `Main.qml`: seleção da faixa de destino para atribuir presets.
+- `Main.qml`: workspace proporcional, com aproximadamente 62% para o Track Stack e 38% para o Inspector; a sidebar de páginas foi removida.
+- `MixerPage.qml`: lista vertical de faixas, seleção, criação/duplicação/exclusão, reset e teclado virtual no rodapé.
+- `MidiTrackStrip.qml`: linha horizontal com colunas alinhadas, canal MIDI, camadas, PAN, sends, M/S/PANIC, fader com escala em dB e LED de atividade MIDI baseado nos eventos recentes.
+- `StudioInspector.qml` e `InspectorSection.qml`: rack único com seções recolhíveis para instrumento/timbre, efeitos, cenas, SoundFonts/presets, áudio/MIDI e configurações.
+- `InstrumentLayerPopup.qml`: editor avançado opcional da camada; os principais ajustes também estão disponíveis diretamente no Inspector.
+- `StudioHeader.qml`: estado do motor, controle Master e Panic global.
+
+## Limites de medição
+
+O LED de cada faixa indica atividade MIDI recente quando o evento corresponde ao canal recebido pela faixa. Ele não é um medidor de áudio. RMS/Peak real por faixa e medidores L/R do Master continuam pendentes porque o caminho de áudio ainda não expõe esses níveis à interface.
 
 ## Restrições deliberadas
 
