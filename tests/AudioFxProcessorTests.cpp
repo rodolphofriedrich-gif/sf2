@@ -8,6 +8,39 @@ class AudioFxProcessorTests final : public QObject
 {
     Q_OBJECT
 private slots:
+    void fluidSynthCallbackRendersDryAndEffectBuffers()
+    {
+        fluid_settings_t *settings = new_fluid_settings();
+        QVERIFY(settings);
+        fluid_settings_setnum(settings, "synth.sample-rate", 44100.0);
+        fluid_synth_t *synth = new_fluid_synth(settings);
+        QVERIFY(synth);
+
+        AudioFxProcessor processor;
+        processor.setSynth(synth);
+        float left[64]{};
+        float right[64]{};
+        float *output[] = {left, right};
+        QCOMPARE(AudioFxProcessor::audioCallback(&processor, 64, 0, nullptr, 2, output),
+                 FLUID_OK);
+
+        float reverbLeft[64]{};
+        float reverbRight[64]{};
+        float chorusLeft[64]{};
+        float chorusRight[64]{};
+        float *effects[] = {reverbLeft, reverbRight, chorusLeft, chorusRight};
+        QCOMPARE(processor.render(64, 4, effects, 2, output), FLUID_OK);
+
+        for (int i = 0; i < 64; ++i) {
+            QVERIFY(std::isfinite(left[i]));
+            QVERIFY(std::isfinite(right[i]));
+        }
+
+        processor.setSynth(nullptr);
+        delete_fluid_synth(synth);
+        delete_fluid_settings(settings);
+    }
+
     void defaultLimiterPreventsClipping()
     {
         AudioFxProcessor processor;
