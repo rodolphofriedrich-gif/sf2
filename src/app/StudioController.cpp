@@ -1926,11 +1926,17 @@ void StudioController::applyScene(const QJsonObject &scene)
                         scene.value(QStringLiteral("chorusType")).toInt(FLUID_CHORUS_MOD_SINE));
 
     const QJsonObject audioFx = scene.value(QStringLiteral("audioFx")).toObject();
-    for (auto it = audioFx.constBegin(); it != audioFx.constEnd(); ++it) {
-        if (it.value().isBool())
-            setAudioFxEnabled(it.key(), it.value().toBool());
-        else if (it.value().isDouble())
-            setAudioFxParameter(it.key(), it.value().toDouble());
+    if (audioFx.isEmpty()) {
+        // Cenas antigas não possuem rack DSP: restaurar os padrões de fábrica.
+        m_audioFx.resetParameters();
+        emit audioFxChanged();
+    } else {
+        for (auto it = audioFx.constBegin(); it != audioFx.constEnd(); ++it) {
+            if (it.value().isBool())
+                setAudioFxEnabled(it.key(), it.value().toBool());
+            else if (it.value().isDouble())
+                setAudioFxParameter(it.key(), it.value().toDouble());
+        }
     }
 
     const int version = scene.value(QStringLiteral("version")).toInt(0);
