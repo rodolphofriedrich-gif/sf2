@@ -4,6 +4,7 @@ import QtQuick.Controls
 Dial {
     id: control
     property string caption: ""
+    property real sourceValue: 50
     property string suffix: ""
     property real resetValue: 50
     property var theme: null
@@ -27,7 +28,7 @@ Dial {
     inputMode: Dial.Vertical
     from: 0
     to: 100
-    value: 50
+    value: dragArea.value
     stepSize: 1
     snapMode: Dial.NoSnap
 
@@ -134,6 +135,7 @@ Dial {
         anchors.fill: parent
         z: 10
         targetControl: control
+        sourceValue: control.sourceValue
         axis: "vertical"
         minimumValue: control.from
         maximumValue: control.to
