@@ -48,21 +48,14 @@ Frame {
 
     padding: 7
     background: Rectangle {
-        id: cardBackground
         color: root.isSelected ? root.theme.surfaceSelected : root.theme.surface
         radius: 8
-        border.color: root.isSelected ? root.theme.lineStrong : root.theme.line
-        border.width: 1
-
-        // A seleção fica restrita ao fundo do cartão. Um handler no próprio
-        // Frame concorria com os handlers internos dos controles Qt Quick.
-        TapHandler {
-            acceptedButtons: Qt.LeftButton
-            gesturePolicy: TapHandler.WithinBounds
-            onTapped: root.selected()
-        }
+        border.color: root.isSelected ? root.theme.accent : root.theme.line
+        border.width: root.isSelected ? 1.5 : 1
     }
 
+    // A faixa não captura eventos globais: cada controle recebe diretamente
+    // o ponteiro. A seleção ocorre pelos controles e pela identificação.
     Rectangle {
         width: 4
         anchors.left: parent.left
