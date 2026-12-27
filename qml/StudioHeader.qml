@@ -385,7 +385,7 @@ ToolBar {
                     from: 0
                     to: 127
                     resetValue: 89
-                    value: control.studio.masterVolume * 127
+                    sourceValue: control.studio.masterVolume * 127
                     onMoved: control.studio.setMasterVolume(value / 127.0)
                     onWheelEdited: editedValue => control.studio.setMasterVolume(editedValue / 127.0)
                     onResetRequested: control.studio.setMasterVolume(0.7)
