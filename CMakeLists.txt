@@ -28,6 +28,8 @@ qt_add_qml_module(fluidsynth-studio
         qml/StudioFader.qml
         qml/StudioTheme.qml
         qml/StudioHeader.qml
+        qml/InspectorSection.qml
+        qml/StudioInspector.qml
         qml/StudioNavigation.qml
         qml/InstrumentLayerPopup.qml
         qml/MidiTrackStrip.qml

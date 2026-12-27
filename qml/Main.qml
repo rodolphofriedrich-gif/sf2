@@ -6,7 +6,7 @@ ApplicationWindow {
     id: window
     width: 1360
     height: 860
-    minimumWidth: 1050
+    minimumWidth: 1150
     minimumHeight: 700
     visible: true
     title: "FluidSynth Studio Linux"
@@ -14,8 +14,6 @@ ApplicationWindow {
     property QtObject theme: StudioTheme {}
     property var controller: studio
 
-    property int currentPage: 0
-    property int currentTrackPage: 0
     property string selectedScene: ""
     property int currentPresetTrack: 0
     property int currentPresetLayerIndex: -1
@@ -38,66 +36,49 @@ ApplicationWindow {
 
     RowLayout {
         anchors.fill: parent
-        anchors.margins: 15
-        spacing: 13
-
-        StudioNavigation {
-            Layout.preferredWidth: 190
-            Layout.fillHeight: true
-            currentPage: window.currentPage
-            theme: window.theme
-            onPageSelected: page => window.currentPage = page
-        }
+        anchors.margins: 12
+        spacing: 10
 
         Frame {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            padding: 13
+            Layout.minimumWidth: 610
+            padding: 9
             background: Rectangle {
                 color: window.theme.canvasBg
-                radius: 12
+                radius: 10
                 border.color: window.theme.canvasBorder
             }
 
-            StackLayout {
+            MixerPage {
+                id: mixerPage
                 anchors.fill: parent
-                currentIndex: window.currentPage
+                appWindow: window
+                studio: window.controller
+                theme: window.theme
+            }
+        }
 
-                MixerPage {
-                    appWindow: window
-                    studio: window.controller
-                    theme: window.theme
-                }
-                SoundFontsPage {
-                    appWindow: window
-                    studio: window.controller
-                    theme: window.theme
-                }
-                EffectsPage {
-                    appWindow: window
-                    studio: window.controller
-                    theme: window.theme
-                }
-                TimbrePage {
-                    appWindow: window
-                    studio: window.controller
-                    theme: window.theme
-                }
-                ScenesPage {
-                    appWindow: window
-                    studio: window.controller
-                    theme: window.theme
-                }
-                AudioMidiPage {
-                    appWindow: window
-                    studio: window.controller
-                    theme: window.theme
-                }
-                SettingsPage {
-                    appWindow: window
-                    studio: window.controller
-                    theme: window.theme
-                }
+        Frame {
+            Layout.fillHeight: true
+            Layout.preferredWidth: Math.min(520, Math.max(345, window.width * 0.38))
+            Layout.minimumWidth: 345
+            Layout.maximumWidth: 520
+            padding: 9
+            background: Rectangle {
+                color: window.theme.canvasBg
+                radius: 10
+                border.color: window.theme.canvasBorder
+            }
+
+            StudioInspector {
+                anchors.fill: parent
+                appWindow: window
+                studio: window.controller
+                theme: window.theme
+                selectedTrackIndex: mixerPage.selectedTrackIndex
+                selectedLayerIndex: mixerPage.selectedLayerIndex
+                onSelectLayerRequested: index => mixerPage.selectedLayerIndex = index
             }
         }
     }
@@ -148,7 +129,7 @@ ApplicationWindow {
     Shortcut { sequence: "F5"; onActivated: studio.refreshMidiDevices() }
     Shortcut {
         sequence: "Delete"
-        enabled: window.currentPage === 4 && window.selectedScene.length > 0 && !sceneDialog.visible && !deleteSceneDialog.visible && !sceneRenameDialog.visible && !sceneDuplicateDialog.visible
+        enabled: window.selectedScene.length > 0 && !sceneDialog.visible && !deleteSceneDialog.visible && !sceneRenameDialog.visible && !sceneDuplicateDialog.visible
         onActivated: {
             window.sceneToDelete = window.selectedScene
             window.openDeleteSceneDialog()
