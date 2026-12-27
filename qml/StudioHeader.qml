@@ -105,6 +105,13 @@ ToolBar {
                 text: "Instrumento & Timbre"
                 height: 35
                 font.pixelSize: 13
+                palette.text: "#F1F0F7"
+                background: Rectangle {
+                    color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
+                    radius: 5
+                    border.color: parent.checked ? "#9D6BFF" : "transparent"
+                    border.width: parent.checked ? 1 : 0
+                }
                 checkable: true
                 autoExclusive: true
                 checked: control.activeInspectorModule === text
@@ -114,6 +121,13 @@ ToolBar {
                 text: "Envelope · Amp ADSR"
                 height: 35
                 font.pixelSize: 13
+                palette.text: "#F1F0F7"
+                background: Rectangle {
+                    color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
+                    radius: 5
+                    border.color: parent.checked ? "#9D6BFF" : "transparent"
+                    border.width: parent.checked ? 1 : 0
+                }
                 checkable: true
                 autoExclusive: true
                 checked: control.activeInspectorModule === text
@@ -123,6 +137,13 @@ ToolBar {
                 text: "Filtro · Low-Pass / Modulação"
                 height: 35
                 font.pixelSize: 13
+                palette.text: "#F1F0F7"
+                background: Rectangle {
+                    color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
+                    radius: 5
+                    border.color: parent.checked ? "#9D6BFF" : "transparent"
+                    border.width: parent.checked ? 1 : 0
+                }
                 checkable: true
                 autoExclusive: true
                 checked: control.activeInspectorModule === text
@@ -132,6 +153,13 @@ ToolBar {
                 text: "LFO · Vibrato"
                 height: 35
                 font.pixelSize: 13
+                palette.text: "#F1F0F7"
+                background: Rectangle {
+                    color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
+                    radius: 5
+                    border.color: parent.checked ? "#9D6BFF" : "transparent"
+                    border.width: parent.checked ? 1 : 0
+                }
                 checkable: true
                 autoExclusive: true
                 checked: control.activeInspectorModule === text
@@ -141,6 +169,13 @@ ToolBar {
                 text: "Efeitos & Envios · FX Rack"
                 height: 35
                 font.pixelSize: 13
+                palette.text: "#F1F0F7"
+                background: Rectangle {
+                    color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
+                    radius: 5
+                    border.color: parent.checked ? "#9D6BFF" : "transparent"
+                    border.width: parent.checked ? 1 : 0
+                }
                 checkable: true
                 autoExclusive: true
                 checked: control.activeInspectorModule === text
@@ -150,6 +185,13 @@ ToolBar {
                 text: "Master DSP · Processamento"
                 height: 35
                 font.pixelSize: 13
+                palette.text: "#F1F0F7"
+                background: Rectangle {
+                    color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
+                    radius: 5
+                    border.color: parent.checked ? "#9D6BFF" : "transparent"
+                    border.width: parent.checked ? 1 : 0
+                }
                 checkable: true
                 autoExclusive: true
                 checked: control.activeInspectorModule === text
@@ -159,6 +201,13 @@ ToolBar {
                 text: "Cenas / Snapshots"
                 height: 35
                 font.pixelSize: 13
+                palette.text: "#F1F0F7"
+                background: Rectangle {
+                    color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
+                    radius: 5
+                    border.color: parent.checked ? "#9D6BFF" : "transparent"
+                    border.width: parent.checked ? 1 : 0
+                }
                 checkable: true
                 autoExclusive: true
                 checked: control.activeInspectorModule === text
@@ -168,6 +217,13 @@ ToolBar {
                 text: "SoundFonts & Presets"
                 height: 35
                 font.pixelSize: 13
+                palette.text: "#F1F0F7"
+                background: Rectangle {
+                    color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
+                    radius: 5
+                    border.color: parent.checked ? "#9D6BFF" : "transparent"
+                    border.width: parent.checked ? 1 : 0
+                }
                 checkable: true
                 autoExclusive: true
                 checked: control.activeInspectorModule === text
@@ -177,6 +233,13 @@ ToolBar {
                 text: "Áudio, MIDI & Roteamento"
                 height: 35
                 font.pixelSize: 13
+                palette.text: "#F1F0F7"
+                background: Rectangle {
+                    color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
+                    radius: 5
+                    border.color: parent.checked ? "#9D6BFF" : "transparent"
+                    border.width: parent.checked ? 1 : 0
+                }
                 checkable: true
                 autoExclusive: true
                 checked: control.activeInspectorModule === text
@@ -186,6 +249,13 @@ ToolBar {
                 text: "Configurações do Estúdio"
                 height: 35
                 font.pixelSize: 13
+                palette.text: "#F1F0F7"
+                background: Rectangle {
+                    color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
+                    radius: 5
+                    border.color: parent.checked ? "#9D6BFF" : "transparent"
+                    border.width: parent.checked ? 1 : 0
+                }
                 checkable: true
                 autoExclusive: true
                 checked: control.activeInspectorModule === text
@@ -222,6 +292,13 @@ ToolBar {
                 text: "Reset mix"
                 height: 35
                 font.pixelSize: 13
+                palette.text: "#F1F0F7"
+                background: Rectangle {
+                    color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
+                    radius: 5
+                    border.color: parent.checked ? "#9D6BFF" : "transparent"
+                    border.width: parent.checked ? 1 : 0
+                }
                 onTriggered: control.resetMixRequested()
             }
             MenuSeparator {}
@@ -229,6 +306,13 @@ ToolBar {
                 text: "Duplicar faixa"
                 height: 35
                 font.pixelSize: 13
+                palette.text: "#F1F0F7"
+                background: Rectangle {
+                    color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
+                    radius: 5
+                    border.color: parent.checked ? "#9D6BFF" : "transparent"
+                    border.width: parent.checked ? 1 : 0
+                }
                 enabled: control.selectedTrackIndex >= 0 && control.trackCount < 16
                 onTriggered: control.duplicateTrackRequested()
             }
@@ -236,6 +320,13 @@ ToolBar {
                 text: "Excluir faixa"
                 height: 35
                 font.pixelSize: 13
+                palette.text: "#F1F0F7"
+                background: Rectangle {
+                    color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
+                    radius: 5
+                    border.color: parent.checked ? "#9D6BFF" : "transparent"
+                    border.width: parent.checked ? 1 : 0
+                }
                 enabled: control.selectedTrackIndex >= 0 && control.trackCount > 1
                 onTriggered: control.removeTrackRequested()
             }
@@ -244,6 +335,13 @@ ToolBar {
                 text: "+ Nova faixa"
                 height: 35
                 font.pixelSize: 13
+                palette.text: "#F1F0F7"
+                background: Rectangle {
+                    color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
+                    radius: 5
+                    border.color: parent.checked ? "#9D6BFF" : "transparent"
+                    border.width: parent.checked ? 1 : 0
+                }
                 enabled: control.trackCount < 16
                 onTriggered: control.addTrackRequested()
             }
