@@ -159,6 +159,7 @@ Slider {
             const multiplier = event.modifiers & Qt.ShiftModifier ? 0.2 : 1
             control.value = Math.max(control.from, Math.min(control.to,
                 control.value + step * multiplier))
+            control.exactValueEdited(control.value)
             event.accepted = true
         }
     }
