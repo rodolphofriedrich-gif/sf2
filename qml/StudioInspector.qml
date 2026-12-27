@@ -12,6 +12,8 @@ Item {
 
     property string soundFontChoice: ""
     property string presetFilter: ""
+    property string activeModule: "Instrumento & Timbre"
+    signal moduleChangeRequested(string moduleId)
 
     readonly property var selectedTrack: selectedTrackIndex >= 0 &&
                                          selectedTrackIndex < studio.tracks.length
@@ -111,8 +113,10 @@ Item {
                     width: parent.width
                     theme: root.theme
                     title: "INSTRUMENTO & TIMBRE"
+                    m: "o"
+                    activeModule: root.activeModule
+                    onSectionToggled: moduleId => root.moduleChangeRequested(moduleId)
                     summary: root.hasLayer ? root.selectedLayer.preset : "Nenhum instrumento"
-                    expanded: true
 
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -429,6 +433,9 @@ Item {
                     width: parent.width
                     theme: root.theme
                     title: "ENVELOPE · AMP ADSR"
+                    m: "o"
+                    activeModule: root.activeModule
+                    onSectionToggled: moduleId => root.moduleChangeRequested(moduleId)
                     summary: root.hasLayer ? "Envelope do SoundFont" : "Selecione uma camada"
 
                     ColumnLayout {
@@ -582,6 +589,9 @@ Item {
                     width: parent.width
                     theme: root.theme
                     title: "FILTRO · LOW-PASS SF2"
+                    m: "o"
+                    activeModule: root.activeModule
+                    onSectionToggled: moduleId => root.moduleChangeRequested(moduleId)
                     summary: root.hasLayer ? Math.round(root.selectedLayer.filterCutoffHz) + " Hz" : "Selecione uma camada"
 
                     ColumnLayout {
@@ -839,6 +849,9 @@ Item {
                     width: parent.width
                     theme: root.theme
                     title: "LFO · VIBRATO"
+                    m: "o"
+                    activeModule: root.activeModule
+                    onSectionToggled: moduleId => root.moduleChangeRequested(moduleId)
                     summary: root.hasLayer ? "Pitch modulation SF2" : "Selecione uma camada"
 
                     ColumnLayout {
@@ -900,6 +913,9 @@ Item {
                     width: parent.width
                     theme: root.theme
                     title: "EFEITOS & ENVIOS · FX RACK"
+                    m: "o"
+                    activeModule: root.activeModule
+                    onSectionToggled: moduleId => root.moduleChangeRequested(moduleId)
                     summary: (studio.reverbEnabled ? "Reverb ON" : "Reverb BYPASS") +
                              " · " + (studio.chorusEnabled ? "Chorus ON" : "Chorus BYPASS")
 
@@ -1126,6 +1142,9 @@ Item {
                     width: parent.width
                     theme: root.theme
                     title: "CENAS / SNAPSHOTS"
+                    m: "o"
+                    activeModule: root.activeModule
+                    onSectionToggled: moduleId => root.moduleChangeRequested(moduleId)
                     summary: appWindow.sceneNames.length + " cena(s)"
 
                     ColumnLayout {
@@ -1242,6 +1261,9 @@ Item {
                     width: parent.width
                     theme: root.theme
                     title: "SOUNDFONTS & PRESETS"
+                    m: "o"
+                    activeModule: root.activeModule
+                    onSectionToggled: moduleId => root.moduleChangeRequested(moduleId)
                     summary: studio.soundFonts.length + " arquivo(s)"
 
                     ColumnLayout {
@@ -1366,6 +1388,9 @@ Item {
                     width: parent.width
                     theme: root.theme
                     title: "ÁUDIO, MIDI & ROTEAMENTO"
+                    m: "o"
+                    activeModule: root.activeModule
+                    onSectionToggled: moduleId => root.moduleChangeRequested(moduleId)
                     summary: studio.midiDevices.length + " dispositivo(s)"
 
                     ColumnLayout {
@@ -1500,6 +1525,9 @@ Item {
                     width: parent.width
                     theme: root.theme
                     title: "CONFIGURAÇÕES DO ESTÚDIO"
+                    m: "o"
+                    activeModule: root.activeModule
+                    onSectionToggled: moduleId => root.moduleChangeRequested(moduleId)
                     summary: "Versão 0.4.0"
 
                     ColumnLayout {
