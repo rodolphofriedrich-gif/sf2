@@ -527,7 +527,9 @@ Item {
 
                         Label {
                             visible: !root.hasLayer
-                            text: "Nenhum instrumento carregado nesta faixa. Adicione uma camada para editar o envelope."
+                            text: root.selectedTrack
+                                  ? "Nenhum instrumento carregado nesta faixa. Adicione uma camada para editar o envelope."
+                                  : "Selecione ou crie uma faixa para editar o envelope."
                             color: root.theme.textMuted
                             font.pixelSize: 11
                             wrapMode: Text.WordWrap
@@ -754,7 +756,9 @@ Item {
 
                         Label {
                             visible: !root.hasLayer
-                            text: "Nenhum instrumento carregado nesta faixa. Adicione uma camada para editar o filtro."
+                            text: root.selectedTrack
+                                  ? "Nenhum instrumento carregado nesta faixa. Adicione uma camada para editar o filtro."
+                                  : "Selecione ou crie uma faixa para editar o filtro."
                             color: root.theme.textMuted
                             font.pixelSize: 11
                             wrapMode: Text.WordWrap
@@ -1149,7 +1153,9 @@ Item {
                         }
                         Label {
                             visible: !root.hasLayer
-                            text: "Nenhum instrumento carregado nesta faixa. Adicione uma camada para editar o vibrato."
+                            text: root.selectedTrack
+                                  ? "Nenhum instrumento carregado nesta faixa. Adicione uma camada para editar o vibrato."
+                                  : "Selecione ou crie uma faixa para editar o vibrato."
                             color: root.theme.textMuted
                             font.pixelSize: 11
                             wrapMode: Text.WordWrap
@@ -1303,6 +1309,7 @@ Item {
                                         Layout.fillWidth: true
                                     }
                                     Switch {
+                                        palette.highlight: root.theme.accent
                                         id: reverbToggle
                                         Binding { target: reverbToggle; property: "checked"; value: root.studio.reverbEnabled }
                                         onToggled: root.studio.setEffects(checked, root.studio.chorusEnabled)
@@ -1399,6 +1406,7 @@ Item {
                                         Layout.fillWidth: true
                                     }
                                     Switch {
+                                        palette.highlight: root.theme.accent
                                         id: chorusToggle
                                         Binding { target: chorusToggle; property: "checked"; value: root.studio.chorusEnabled }
                                         onToggled: root.studio.setEffects(root.studio.reverbEnabled, checked)
@@ -1533,6 +1541,7 @@ Item {
                                     {key:"limiter", label:"Limiter de saída"}
                                 ]
                                 delegate: Switch {
+                                    palette.highlight: root.theme.accent
                                     required property var modelData
                                     text: modelData.label
                                     checked: Boolean(root.studio.audioFxParameters[modelData.key])
