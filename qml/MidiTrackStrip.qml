@@ -48,18 +48,19 @@ Frame {
 
     padding: 7
     background: Rectangle {
+        id: cardBackground
         color: root.isSelected ? root.theme.surfaceSelected : root.theme.surface
         radius: 8
         border.color: root.isSelected ? root.theme.lineStrong : root.theme.line
         border.width: 1
-    }
 
-    // O handler do cartão mantém apenas o grab passivo de toque; Dial e Slider
-    // conservam o grab exclusivo durante o arraste.
-    TapHandler {
-        acceptedButtons: Qt.LeftButton
-        gesturePolicy: TapHandler.WithinBounds
-        onTapped: root.selected()
+        // A seleção fica restrita ao fundo do cartão. Um handler no próprio
+        // Frame concorria com os handlers internos dos controles Qt Quick.
+        TapHandler {
+            acceptedButtons: Qt.LeftButton
+            gesturePolicy: TapHandler.WithinBounds
+            onTapped: root.selected()
+        }
     }
 
     Rectangle {
