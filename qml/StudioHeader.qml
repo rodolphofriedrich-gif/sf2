@@ -154,7 +154,7 @@ ToolBar {
                         font.family: control.theme.technicalFont
                     }
                     Label {
-                        text: "MASTER"
+                        text: "NÍVEL DE SAÍDA"
                         color: control.theme.textMuted
                         font.pixelSize: 10
                         wrapMode: Text.WordWrap
