@@ -126,7 +126,7 @@ Item {
                     width: parent.width
                     theme: root.theme
                     title: "INSTRUMENTO & TIMBRE"
-                    m: "o"
+                    moduleId: "Instrumento & Timbre"
                     activeModule: root.activeModule
                     onSectionToggled: moduleId => root.moduleChangeRequested(moduleId)
                     summary: root.hasLayer ? root.selectedLayer.preset : "Nenhum instrumento"
@@ -446,7 +446,7 @@ Item {
                     width: parent.width
                     theme: root.theme
                     title: "ENVELOPE · AMP ADSR"
-                    m: "o"
+                    moduleId: "Envelope · Amp ADSR"
                     activeModule: root.activeModule
                     onSectionToggled: moduleId => root.moduleChangeRequested(moduleId)
                     summary: root.hasLayer ? "Envelope do SoundFont" : "Selecione uma camada"
@@ -602,7 +602,7 @@ Item {
                     width: parent.width
                     theme: root.theme
                     title: "FILTRO · LOW-PASS SF2"
-                    m: "o"
+                    moduleId: "Filtro · Low-Pass / Modulação"
                     activeModule: root.activeModule
                     onSectionToggled: moduleId => root.moduleChangeRequested(moduleId)
                     summary: root.hasLayer ? Math.round(root.selectedLayer.filterCutoffHz) + " Hz" : "Selecione uma camada"
@@ -862,7 +862,7 @@ Item {
                     width: parent.width
                     theme: root.theme
                     title: "LFO · VIBRATO"
-                    m: "o"
+                    moduleId: "LFO · Vibrato"
                     activeModule: root.activeModule
                     onSectionToggled: moduleId => root.moduleChangeRequested(moduleId)
                     summary: root.hasLayer ? "Pitch modulation SF2" : "Selecione uma camada"
@@ -926,7 +926,7 @@ Item {
                     width: parent.width
                     theme: root.theme
                     title: "EFEITOS & ENVIOS · FX RACK"
-                    m: "o"
+                    moduleId: "Efeitos & Envios · FX Rack"
                     activeModule: root.activeModule
                     onSectionToggled: moduleId => root.moduleChangeRequested(moduleId)
                     summary: (studio.reverbEnabled ? "Reverb ON" : "Reverb BYPASS") +
@@ -1155,7 +1155,7 @@ Item {
                     width: parent.width
                     theme: root.theme
                     title: "CENAS / SNAPSHOTS"
-                    m: "o"
+                    moduleId: "Cenas / Snapshots"
                     activeModule: root.activeModule
                     onSectionToggled: moduleId => root.moduleChangeRequested(moduleId)
                     summary: appWindow.sceneNames.length + " cena(s)"
@@ -1274,7 +1274,7 @@ Item {
                     width: parent.width
                     theme: root.theme
                     title: "SOUNDFONTS & PRESETS"
-                    m: "o"
+                    moduleId: "SoundFonts & Presets"
                     activeModule: root.activeModule
                     onSectionToggled: moduleId => root.moduleChangeRequested(moduleId)
                     summary: studio.soundFonts.length + " arquivo(s)"
@@ -1401,7 +1401,7 @@ Item {
                     width: parent.width
                     theme: root.theme
                     title: "ÁUDIO, MIDI & ROTEAMENTO"
-                    m: "o"
+                    moduleId: "Áudio, MIDI & Roteamento"
                     activeModule: root.activeModule
                     onSectionToggled: moduleId => root.moduleChangeRequested(moduleId)
                     summary: studio.midiDevices.length + " dispositivo(s)"
@@ -1538,7 +1538,7 @@ Item {
                     width: parent.width
                     theme: root.theme
                     title: "CONFIGURAÇÕES DO ESTÚDIO"
-                    m: "o"
+                    moduleId: "Configurações do Estúdio"
                     activeModule: root.activeModule
                     onSectionToggled: moduleId => root.moduleChangeRequested(moduleId)
                     summary: "Versão 0.4.0"
