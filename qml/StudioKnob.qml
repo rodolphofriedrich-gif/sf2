@@ -132,7 +132,11 @@ Dial {
 
     StudioDragArea {
         id: dragArea
-        anchors.fill: parent
+        width: 44
+        height: 44
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: -5
         z: 10
         targetControl: control
         sourceValue: control.sourceValue
