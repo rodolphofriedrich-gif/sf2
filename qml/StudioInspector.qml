@@ -54,6 +54,19 @@ Item {
                (value > 0.52 ? "R " + Math.round((value - 0.5) * 200) : "Center (0)")
     }
 
+    function scrollToActiveModule() {
+        for (let i = 0; i < sections.children.length; ++i) {
+            const section = sections.children[i]
+            if (section.moduleId === activeModule) {
+                inspectorScroll.contentY = Math.max(0, section.y - 4)
+                return
+            }
+        }
+    }
+
+    onActiveModuleChanged: Qt.callLater(scrollToActiveModule)
+    Component.onCompleted: Qt.callLater(scrollToActiveModule)
+
     function openAddInstrument() {
         if (selectedTrackIndex < 0)
             return
