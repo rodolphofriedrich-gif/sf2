@@ -23,6 +23,7 @@ public:
     double peakDb() const noexcept;
     double rmsDb() const noexcept;
     void reset() noexcept;
+    void resetParameters() noexcept;
 
 private:
     static float dbToGain(float db) noexcept;
@@ -69,6 +70,8 @@ private:
     float m_eqHighL = 0.0f, m_eqHighR = 0.0f;
     float m_gateEnvelope = 0.0f;
     float m_compressorEnvelope = 0.0f;
+    float m_limiterEnvelope = 0.0f;
+    float m_limiterGain = 1.0f;
     std::atomic<float> m_peak{0.0f};
     std::atomic<float> m_rms{0.0f};
 };

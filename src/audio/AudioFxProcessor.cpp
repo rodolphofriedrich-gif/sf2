@@ -36,6 +36,37 @@ void AudioFxProcessor::setSynth(fluid_synth_t *synth) noexcept
     m_synth = synth;
 }
 
+void AudioFxProcessor::resetParameters() noexcept
+{
+    m_eqEnabled.store(false);
+    m_filtersEnabled.store(false);
+    m_gateEnabled.store(false);
+    m_compressorEnabled.store(false);
+    m_driveEnabled.store(false);
+    m_delayEnabled.store(false);
+    m_stereoEnabled.store(false);
+    m_limiterEnabled.store(true);
+    m_inputGainDb.store(0.0f);
+    m_outputGainDb.store(0.0f);
+    m_highPassHz.store(25.0f);
+    m_lowPassHz.store(20000.0f);
+    m_lowEqDb.store(0.0f);
+    m_midEqDb.store(0.0f);
+    m_highEqDb.store(0.0f);
+    m_gateThresholdDb.store(-60.0f);
+    m_compressorThresholdDb.store(-18.0f);
+    m_compressorRatio.store(3.0f);
+    m_compressorAttackMs.store(10.0f);
+    m_compressorReleaseMs.store(120.0f);
+    m_driveDb.store(0.0f);
+    m_delayTimeMs.store(280.0f);
+    m_delayFeedback.store(0.25f);
+    m_delayMix.store(0.2f);
+    m_stereoWidth.store(1.0f);
+    m_limiterCeilingDb.store(-1.0f);
+    reset();
+}
+
 float AudioFxProcessor::dbToGain(float db) noexcept
 {
     return std::pow(10.0f, db / 20.0f);
@@ -131,6 +162,7 @@ void AudioFxProcessor::processStereo(float *left, float *right, int frames) noex
     const float eqHighCoeff = onePoleCoefficient(2600.0f, m_sampleRate);
     const float gateAttack = envelopeCoefficient(3.0f, m_sampleRate);
     const float gateRelease = envelopeCoefficient(90.0f, m_sampleRate);
+    const float limiterRelease = envelopeCoefficient(80.0f, m_sampleRate);
 
     const std::size_t delayCapacity = m_delayLeft.size();
     const auto requestedDelay = static_cast<std::size_t>(
@@ -224,8 +256,22 @@ void AudioFxProcessor::processStereo(float *left, float *right, int frames) noex
         r *= outputGain;
 
         if (limiter) {
-            l = std::clamp(l, -limiterCeiling, limiterCeiling);
-            r = std::clamp(r, -limiterCeiling, limiterCeiling);
+            const float peak = std::max(std::abs(l), std::abs(r));
+            if (peak > m_limiterEnvelope)
+                m_limiterEnvelope = peak;
+            else
+                m_limiterEnvelope += limiterRelease * (peak - m_limiterEnvelope);
+            const float targetGain = m_limiterEnvelope > limiterCeiling
+                ? limiterCeiling / std::max(m_limiterEnvelope, 0.00001f) : 1.0f;
+            if (targetGain < m_limiterGain)
+                m_limiterGain = targetGain;
+            else
+                m_limiterGain += limiterRelease * (targetGain - m_limiterGain);
+            l *= m_limiterGain;
+            r *= m_limiterGain;
+        } else {
+            m_limiterEnvelope = 0.0f;
+            m_limiterGain = 1.0f;
         }
 
         left[i] = l;
@@ -326,6 +372,8 @@ void AudioFxProcessor::reset() noexcept
     m_hpStateL = m_hpStateR = m_lpStateL = m_lpStateR = 0.0f;
     m_eqLowL = m_eqLowR = m_eqHighL = m_eqHighR = 0.0f;
     m_gateEnvelope = m_compressorEnvelope = 0.0f;
+    m_limiterEnvelope = 0.0f;
+    m_limiterGain = 1.0f;
     m_peak.store(0.0f);
     m_rms.store(0.0f);
 }

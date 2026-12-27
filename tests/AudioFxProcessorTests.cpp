@@ -51,6 +51,18 @@ private slots:
         QVERIFY(left[44] != 0.0f);
     }
 
+    void resetRestoresSafeDefaults()
+    {
+        AudioFxProcessor processor;
+        processor.setEnabled(QStringLiteral("eq"), true);
+        processor.setParameter(QStringLiteral("driveDb"), 12.0);
+        processor.resetParameters();
+        const QVariantMap values = processor.parameters();
+        QCOMPARE(values.value(QStringLiteral("eq")).toBool(), false);
+        QCOMPARE(values.value(QStringLiteral("limiter")).toBool(), true);
+        QVERIFY(std::abs(values.value(QStringLiteral("driveDb")).toDouble()) < 1.0e-6);
+    }
+
     void parametersAreClamped()
     {
         AudioFxProcessor processor;
