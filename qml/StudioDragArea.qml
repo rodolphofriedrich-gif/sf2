@@ -95,7 +95,7 @@ MouseArea {
 
     function applyDialPosition(mouse) {
         const centerX = width / 2
-        const centerY = height / 2 - 5
+        const centerY = height / 2
         const dx = mouse.x - centerX
         const dy = mouse.y - centerY
         const angle = Math.max(-135, Math.min(135,
