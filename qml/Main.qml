@@ -11,6 +11,7 @@ ApplicationWindow {
     visible: true
     title: "FluidSynth Studio Linux"
     color: window.theme.background
+    palette.highlight: window.theme.accent
     property QtObject theme: StudioTheme {}
     property var controller: studio
 
