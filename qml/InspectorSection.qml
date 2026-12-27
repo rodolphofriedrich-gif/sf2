@@ -9,7 +9,7 @@ Frame {
     property string summary: ""
     property bool expanded: false
     signal toggleRequested()
-    default property alias contentData: body.data
+    default property alias sectionItems: body.data
 
     padding: 9
     implicitHeight: sectionLayout.implicitHeight + topPadding + bottomPadding
