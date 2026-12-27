@@ -31,6 +31,22 @@ Item {
         }
     }
 
+    function duplicateSelectedTrack() {
+        if (selectedTrackIndex < 0 || studio.tracks.length >= 16)
+            return
+        const oldIndex = selectedTrackIndex
+        studio.duplicateTrack(oldIndex)
+        if (studio.tracks.length > oldIndex + 1)
+            selectTrack(oldIndex + 1)
+    }
+
+    function removeSelectedTrack() {
+        if (selectedTrackIndex < 0 || studio.tracks.length <= 1)
+            return
+        studio.removeTrack(selectedTrackIndex)
+        selectedTrackIndex = Math.max(0, Math.min(selectedTrackIndex, studio.tracks.length - 1))
+    }
+
     Connections {
         target: root.studio
         function onTracksChanged() {
@@ -73,66 +89,6 @@ Item {
             }
             Item { Layout.fillWidth: true }
 
-            Button {
-                text: "Reset mix"
-                font.pixelSize: 10
-                Layout.preferredHeight: 31
-                onClicked: studio.resetMixer()
-                palette.buttonText: appWindow.textMain
-                background: Rectangle {
-                    color: appWindow.panelRaised
-                    radius: 5
-                    border.color: appWindow.line
-                }
-            }
-            Button {
-                text: "Duplicar"
-                enabled: root.selectedTrackIndex >= 0 && studio.tracks.length < 16
-                font.pixelSize: 10
-                Layout.preferredHeight: 31
-                onClicked: {
-                    const oldIndex = root.selectedTrackIndex
-                    studio.duplicateTrack(oldIndex)
-                    if (studio.tracks.length > oldIndex + 1)
-                        root.selectTrack(oldIndex + 1)
-                }
-                palette.buttonText: appWindow.textMain
-                background: Rectangle {
-                    color: appWindow.panelRaised
-                    radius: 5
-                    border.color: appWindow.line
-                }
-            }
-            Button {
-                text: "Excluir"
-                enabled: root.selectedTrackIndex >= 0 && studio.tracks.length > 1
-                font.pixelSize: 10
-                Layout.preferredHeight: 31
-                onClicked: {
-                    studio.removeTrack(root.selectedTrackIndex)
-                    root.selectedTrackIndex = Math.max(0, Math.min(
-                        root.selectedTrackIndex, studio.tracks.length - 1))
-                }
-                palette.buttonText: appWindow.theme.dangerText
-                background: Rectangle {
-                    color: appWindow.theme.dangerBg
-                    radius: 5
-                    border.color: appWindow.theme.dangerBorder
-                }
-            }
-            Button {
-                text: "+ Nova faixa"
-                enabled: studio.tracks.length < 16
-                font.pixelSize: 10
-                Layout.preferredHeight: 31
-                onClicked: root.addTrack()
-                palette.buttonText: appWindow.theme.textStrong
-                background: Rectangle {
-                    color: appWindow.theme.buttonBg
-                    radius: 5
-                    border.color: appWindow.theme.buttonBorder
-                }
-            }
         }
 
         ListView {
