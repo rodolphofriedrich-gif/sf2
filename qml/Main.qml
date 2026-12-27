@@ -38,6 +38,7 @@ ApplicationWindow {
         studio: window.controller
         theme: window.theme
         selectedTrackIndex: mixerPage.selectedTrackIndex
+        trackCount: window.controller.tracks.length
         activeInspectorModule: window.activeInspectorModule
         onInspectorModuleSelected: moduleId => window.activeInspectorModule = moduleId
         onResetMixRequested: studio.resetMixer()
@@ -166,7 +167,7 @@ ApplicationWindow {
 
     DropArea {
         anchors.fill: parent
-        z: 100
+        z: -1
         onEntered: function(drag) { drag.accept(Qt.CopyAction) }
         onDropped: function(drop) {
             for (let i = 0; i < drop.urls.length; ++i) {
