@@ -48,7 +48,7 @@ private slots:
         processor.processStereo(left.data(), right.data(), static_cast<int>(left.size()));
         for (float sample : left) QVERIFY(std::isfinite(sample));
         for (float sample : right) QVERIFY(std::isfinite(sample));
-        QVERIFY(left[100] != 0.0f);
+        QVERIFY(left[44] != 0.0f);
     }
 
     void parametersAreClamped()

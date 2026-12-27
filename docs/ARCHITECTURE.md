@@ -59,3 +59,12 @@ A thread de interface não deve bloquear esperando o motor. Operações demorada
 3. Manter estado de navegação e diálogos globais em `Main.qml`; estado estritamente local deve ficar na tela.
 4. Registrar o novo arquivo em `QML_FILES` no `CMakeLists.txt`.
 5. Não implementar parâmetros visuais como se fossem funcionais sem conexão com o controlador real.
+
+
+## Cadeia DSP master
+
+O `AudioFxProcessor` é executado dentro do callback de síntese de `new_fluid_audio_driver2()`. Ele chama `fluid_synth_process()` na thread de síntese, soma os retornos estéreo de Reverb/Chorus aos canais secos e aplica o processamento DSP master antes do áudio seguir para o backend configurado pelo FluidSynth. Não há segundo dispositivo de áudio nem mudança nas configurações globais do sistema.
+
+Os parâmetros que podem ser alterados pela interface são publicados em `std::atomic`, evitando mutexes, alocações e chamadas de UI na thread de áudio. Os buffers do Delay são pré-alocados na construção do processador. O estado temporal dos filtros, detector de envelope e Delay pertence exclusivamente à thread de síntese. A leitura dos medidores usa valores atômicos.
+
+A cadeia atual é master estéreo. Os canais de áudio de cada faixa ainda são somados pelo FluidSynth antes do processamento externo; portanto, EQ, Gate, Compressor, Drive, Delay e largura estéreo são globais. Reverb e Chorus continuam com os envios por faixa já suportados pelo motor.
