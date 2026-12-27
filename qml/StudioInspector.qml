@@ -496,6 +496,33 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 7
+                        RowLayout {
+                            visible: root.selectedTrack !== null && root.selectedTrack.layers.length > 1
+                            Layout.fillWidth: true
+                            Label {
+                                text: "Camada"
+                                color: root.theme.textMuted
+                                font.pixelSize: 11
+                            }
+                            ComboBox {
+                                id: envelopeLayerSelector
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 32
+                                model: root.selectedTrack ? root.selectedTrack.layers.map(function(layer) {
+                                    return layer.preset
+                                }) : []
+                                currentIndex: Math.max(0, Math.min(root.selectedLayerIndex,
+                                    Math.max(0, root.selectedTrack.layers.length - 1)))
+                                font.pixelSize: 11
+                                onActivated: root.selectLayerRequested(currentIndex)
+                                palette.buttonText: root.theme.textMain
+                                background: Rectangle {
+                                    color: root.theme.surfaceDeep
+                                    radius: 5
+                                    border.color: envelopeLayerSelector.visualFocus ? root.theme.accent : root.theme.line
+                                }
+                            }
+                        }
 
                         Label {
                             visible: !root.hasLayer
@@ -526,36 +553,69 @@ Item {
                             id: ampEnvelopeGraph
                             visible: root.hasLayer
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 62
+                            Layout.preferredHeight: 82
                             onPaint: {
+                                if (!root.hasLayer || width <= 0 || height <= 0)
+                                    return
                                 const ctx = getContext("2d")
                                 ctx.clearRect(0, 0, width, height)
-                                ctx.strokeStyle = root.theme.lineStrong
+
+                                const x0 = 6
+                                const baseline = height - 17
+                                const yTop = 8
+                                const attack = Math.max(12, Math.min(width * 0.28,
+                                    22 * root.selectedLayer.ampAttackScale))
+                                const decay = Math.max(12, Math.min(width * 0.28,
+                                    22 * root.selectedLayer.ampDecayScale))
+                                const sustain = Math.pow(10, -root.selectedLayer.ampSustainDb / 20)
+                                const x1 = Math.min(width * 0.34, x0 + attack)
+                                const x2 = Math.min(width * 0.66, x1 + decay)
+                                const x3 = width - 34
+                                const ySustain = baseline - sustain * (baseline - yTop)
+
+                                ctx.strokeStyle = root.theme.lineSoft
                                 ctx.lineWidth = 1
+                                for (let row = 0; row < 4; ++row) {
+                                    const y = yTop + row * (baseline - yTop) / 3
+                                    ctx.beginPath()
+                                    ctx.moveTo(x0, y)
+                                    ctx.lineTo(width - 6, y)
+                                    ctx.stroke()
+                                }
+                                for (const x of [x0, x1, x2, x3, width - 6]) {
+                                    ctx.beginPath()
+                                    ctx.moveTo(x, yTop)
+                                    ctx.lineTo(x, baseline)
+                                    ctx.stroke()
+                                }
+
                                 ctx.beginPath()
-                                ctx.moveTo(5, height - 7)
-                                ctx.lineTo(width - 5, height - 7)
+                                ctx.moveTo(x0, baseline)
+                                ctx.lineTo(x1, yTop)
+                                ctx.lineTo(x2, ySustain)
+                                ctx.lineTo(x3, ySustain)
+                                ctx.lineTo(width - 6, baseline)
+                                ctx.closePath()
+                                ctx.fillStyle = "rgba(157,107,255,0.20)"
+                                ctx.fill()
+
+                                ctx.beginPath()
+                                ctx.moveTo(x0, baseline)
+                                ctx.lineTo(x1, yTop)
+                                ctx.lineTo(x2, ySustain)
+                                ctx.lineTo(x3, ySustain)
+                                ctx.lineTo(width - 6, baseline)
+                                ctx.strokeStyle = "#B99AFF"
+                                ctx.lineWidth = 2
                                 ctx.stroke()
 
-                                const a = Math.max(8, Math.min(width * 0.35,
-                                    24 * root.selectedLayer.ampAttackScale))
-                                const d = Math.max(8, Math.min(width * 0.35,
-                                    24 * root.selectedLayer.ampDecayScale))
-                                const sustain = Math.pow(10, -root.selectedLayer.ampSustainDb / 20)
-                                const yPeak = 7
-                                const ySustain = height - 7 - sustain * (height - 14)
-                                const x0 = 5
-                                const x1 = Math.min(width * 0.42, x0 + a)
-                                const x2 = Math.min(width * 0.72, x1 + d)
-                                ctx.strokeStyle = root.theme.accent
-                                ctx.lineWidth = 2
-                                ctx.beginPath()
-                                ctx.moveTo(x0, height - 7)
-                                ctx.lineTo(x1, yPeak)
-                                ctx.lineTo(x2, ySustain)
-                                ctx.lineTo(width - 22, ySustain)
-                                ctx.lineTo(width - 5, height - 7)
-                                ctx.stroke()
+                                ctx.fillStyle = root.theme.textMuted
+                                ctx.font = "10px sans-serif"
+                                ctx.textAlign = "center"
+                                ctx.fillText("A", (x0 + x1) / 2, height - 3)
+                                ctx.fillText("D", (x1 + x2) / 2, height - 3)
+                                ctx.fillText("S", (x2 + x3) / 2, height - 3)
+                                ctx.fillText("R", (x3 + width - 6) / 2, height - 3)
                             }
                         }
 
@@ -663,6 +723,33 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 7
+                        RowLayout {
+                            visible: root.selectedTrack !== null && root.selectedTrack.layers.length > 1
+                            Layout.fillWidth: true
+                            Label {
+                                text: "Camada"
+                                color: root.theme.textMuted
+                                font.pixelSize: 11
+                            }
+                            ComboBox {
+                                id: filterLayerSelector
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 32
+                                model: root.selectedTrack ? root.selectedTrack.layers.map(function(layer) {
+                                    return layer.preset
+                                }) : []
+                                currentIndex: Math.max(0, Math.min(root.selectedLayerIndex,
+                                    Math.max(0, root.selectedTrack.layers.length - 1)))
+                                font.pixelSize: 11
+                                onActivated: root.selectLayerRequested(currentIndex)
+                                palette.buttonText: root.theme.textMain
+                                background: Rectangle {
+                                    color: root.theme.surfaceDeep
+                                    radius: 5
+                                    border.color: filterLayerSelector.visualFocus ? root.theme.accent : root.theme.line
+                                }
+                            }
+                        }
 
                         Label {
                             visible: !root.hasLayer
@@ -682,7 +769,7 @@ Item {
                         }
                         Label {
                             visible: root.hasLayer
-                            text: "O FluidSynth expõe o filtro low-pass padrão do SF2. Cutoff é uma referência aproximada relativa à abertura máxima de 20 kHz."
+                            text: "Curva low-pass modelada em tempo real com Cutoff e Ressonância atuais. É uma representação aproximada, não uma medição direta da resposta interna do FluidSynth."
                             color: root.theme.textMuted
                             font.pixelSize: 11
                             wrapMode: Text.WordWrap
@@ -693,26 +780,90 @@ Item {
                             id: filterGraph
                             visible: root.hasLayer
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 58
+                            Layout.preferredHeight: 88
                             onPaint: {
+                                if (!root.hasLayer || width <= 0 || height <= 0)
+                                    return
                                 const ctx = getContext("2d")
                                 ctx.clearRect(0, 0, width, height)
-                                ctx.strokeStyle = root.theme.lineStrong
+
+                                const cutoff = Math.max(20, Math.min(20000,
+                                    root.selectedLayer.filterCutoffHz))
+                                const resonance = Math.max(0, Math.min(960,
+                                    root.selectedLayer.filterResonanceCb))
+                                const q = 0.707 + (resonance / 960) * 7.5
+                                const x0 = 7
+                                const x1 = width - 7
+                                const top = 7
+                                const bottom = height - 17
+
+                                ctx.strokeStyle = root.theme.lineSoft
                                 ctx.lineWidth = 1
+                                for (let row = 0; row < 4; ++row) {
+                                    const y = top + row * (bottom - top) / 3
+                                    ctx.beginPath()
+                                    ctx.moveTo(x0, y)
+                                    ctx.lineTo(x1, y)
+                                    ctx.stroke()
+                                }
+                                for (let column = 0; column <= 4; ++column) {
+                                    const x = x0 + column * (x1 - x0) / 4
+                                    ctx.beginPath()
+                                    ctx.moveTo(x, top)
+                                    ctx.lineTo(x, bottom)
+                                    ctx.stroke()
+                                }
+
+                                const points = []
+                                for (let i = 0; i <= 100; ++i) {
+                                    const t = i / 100
+                                    const frequency = 20 * Math.pow(1000, t)
+                                    const ratio = frequency / cutoff
+                                    const denominator = Math.sqrt(
+                                        Math.pow(1 - ratio * ratio, 2) +
+                                        Math.pow(ratio / q, 2))
+                                    const magnitude = 1 / Math.max(0.0001, denominator)
+                                    const db = Math.max(-36, Math.min(6,
+                                        20 * Math.log10(Math.max(0.0001, magnitude))))
+                                    const y = top + ((6 - db) / 42) * (bottom - top)
+                                    points.push({x: x0 + t * (x1 - x0), y: y})
+                                }
+
                                 ctx.beginPath()
-                                ctx.moveTo(5, height - 7)
-                                ctx.lineTo(width - 5, height - 7)
+                                ctx.moveTo(points[0].x, bottom)
+                                for (const point of points)
+                                    ctx.lineTo(point.x, point.y)
+                                ctx.lineTo(points[points.length - 1].x, bottom)
+                                ctx.closePath()
+                                ctx.fillStyle = "rgba(157,107,255,0.16)"
+                                ctx.fill()
+
+                                ctx.beginPath()
+                                for (let i = 0; i < points.length; ++i) {
+                                    if (i === 0)
+                                        ctx.moveTo(points[i].x, points[i].y)
+                                    else
+                                        ctx.lineTo(points[i].x, points[i].y)
+                                }
+                                ctx.strokeStyle = "#B99AFF"
+                                ctx.lineWidth = 2
                                 ctx.stroke()
 
-                                const hz = root.hasLayer ? root.selectedLayer.filterCutoffHz : 20000
-                                const x = 5 + (Math.log(hz / 20) / Math.log(1000)) * (width - 10)
-                                ctx.strokeStyle = root.theme.accent
-                                ctx.lineWidth = 2
+                                const cutoffX = x0 + (Math.log(cutoff / 20) / Math.log(1000)) *
+                                                (x1 - x0)
+                                ctx.strokeStyle = "#C4B5FD"
+                                ctx.lineWidth = 1
                                 ctx.beginPath()
-                                ctx.moveTo(5, 8)
-                                ctx.lineTo(x, 8)
-                                ctx.bezierCurveTo(x + 8, 8, x + 8, height - 9, width - 5, height - 9)
+                                ctx.moveTo(cutoffX, top)
+                                ctx.lineTo(cutoffX, bottom)
                                 ctx.stroke()
+
+                                ctx.fillStyle = root.theme.textMuted
+                                ctx.font = "10px sans-serif"
+                                ctx.textAlign = "left"
+                                ctx.fillText("20 Hz", x0, height - 3)
+                                ctx.textAlign = "right"
+                                ctx.fillText("20 kHz", x1, height - 3)
                             }
                         }
 
@@ -934,6 +1085,33 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 7
+                        RowLayout {
+                            visible: root.selectedTrack !== null && root.selectedTrack.layers.length > 1
+                            Layout.fillWidth: true
+                            Label {
+                                text: "Camada"
+                                color: root.theme.textMuted
+                                font.pixelSize: 11
+                            }
+                            ComboBox {
+                                id: lfoLayerSelector
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 32
+                                model: root.selectedTrack ? root.selectedTrack.layers.map(function(layer) {
+                                    return layer.preset
+                                }) : []
+                                currentIndex: Math.max(0, Math.min(root.selectedLayerIndex,
+                                    Math.max(0, root.selectedTrack.layers.length - 1)))
+                                font.pixelSize: 11
+                                onActivated: root.selectLayerRequested(currentIndex)
+                                palette.buttonText: root.theme.textMain
+                                background: Rectangle {
+                                    color: root.theme.surfaceDeep
+                                    radius: 5
+                                    border.color: lfoLayerSelector.visualFocus ? root.theme.accent : root.theme.line
+                                }
+                            }
+                        }
                         Label {
                             visible: !root.hasLayer
                             text: "Nenhum instrumento carregado nesta faixa. Adicione uma camada para editar o vibrato."
@@ -949,6 +1127,57 @@ Item {
                             Layout.preferredHeight: 34
                             font.pixelSize: 11
                             onClicked: root.openAddInstrument()
+                        }
+                        Canvas {
+                            id: lfoWaveform
+                            visible: root.hasLayer
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 48
+                            onPaint: {
+                                if (!root.hasLayer || width <= 0)
+                                    return
+                                const ctx = getContext("2d")
+                                ctx.clearRect(0, 0, width, height)
+                                ctx.strokeStyle = root.theme.lineSoft
+                                ctx.lineWidth = 1
+                                ctx.beginPath()
+                                ctx.moveTo(4, height / 2)
+                                ctx.lineTo(width - 4, height / 2)
+                                ctx.stroke()
+                                ctx.beginPath()
+                                for (let x = 0; x <= width - 8; x += 1) {
+                                    const phase = x / Math.max(1, width - 8) * Math.PI * 4
+                                    const y = height / 2 - Math.sin(phase) *
+                                              Math.min(15, height * 0.34)
+                                    if (x === 0)
+                                        ctx.moveTo(4 + x, y)
+                                    else
+                                        ctx.lineTo(4 + x, y)
+                                }
+                                ctx.strokeStyle = "#B99AFF"
+                                ctx.lineWidth = 2
+                                ctx.stroke()
+                            }
+                        }
+                        RowLayout {
+                            visible: root.hasLayer
+                            Layout.fillWidth: true
+                            Label {
+                                text: "Forma de onda"
+                                color: root.theme.textMuted
+                                font.pixelSize: 11
+                                Layout.fillWidth: true
+                            }
+                            Label {
+                                text: "Senoidal"
+                                color: root.theme.textMain
+                                font.pixelSize: 11
+                            }
+                            Label {
+                                text: "Destino: Pitch"
+                                color: root.theme.accentLight
+                                font.pixelSize: 11
+                            }
                         }
                         RowLayout {
                             visible: root.hasLayer
@@ -1630,8 +1859,10 @@ Item {
                                     RowLayout {
                                         Layout.fillWidth: true
                                         ComboBox {
+                                            id: midiRouteSelector
                                             Layout.fillWidth: true
-                                            Layout.preferredHeight: 28
+                                            Layout.minimumWidth: 155
+                                            Layout.preferredHeight: 30
                                             font.pixelSize: 11
                                             model: ["Seguir canal MIDI", "Forçar MIDI 1","Forçar MIDI 2","Forçar MIDI 3","Forçar MIDI 4",
                                                     "Forçar MIDI 5","Forçar MIDI 6","Forçar MIDI 7","Forçar MIDI 8",
@@ -1639,6 +1870,17 @@ Item {
                                                     "Forçar MIDI 13","Forçar MIDI 14","Forçar MIDI 15","Forçar MIDI 16"]
                                             currentIndex: modelData.channel + 1
                                             onActivated: studio.setMidiDeviceChannel(modelData.id, currentIndex - 1)
+                                            contentItem: Text {
+                                                leftPadding: 8
+                                                rightPadding: 22
+                                                text: midiRouteSelector.currentText
+                                                font: midiRouteSelector.font
+                                                color: root.theme.textMain
+                                                verticalAlignment: Text.AlignVCenter
+                                                elide: Text.ElideRight
+                                            }
+                                            ToolTip.visible: hovered
+                                            ToolTip.text: currentText
                                         }
                                         Button {
                                             text: modelData.connected ? "Desconectar" : "Conectar"
