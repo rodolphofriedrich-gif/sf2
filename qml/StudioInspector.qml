@@ -950,8 +950,10 @@ Item {
                             id: filterEnvelopeGraph
                             visible: root.hasLayer
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 54
+                            Layout.preferredHeight: 68
                             onPaint: {
+                                if (!root.hasLayer || width <= 0 || height <= 0)
+                                    return
                                 const ctx = getContext("2d")
                                 ctx.clearRect(0, 0, width, height)
                                 const sustain = Math.max(0, Math.min(1,
@@ -960,25 +962,57 @@ Item {
                                     20 * root.selectedLayer.filterAttackScale))
                                 const decay = Math.max(8, Math.min(width * 0.32,
                                     20 * root.selectedLayer.filterDecayScale))
-                                const x0 = 5
+                                const x0 = 6
+                                const baseline = height - 16
                                 const x1 = Math.min(width * 0.36, x0 + attack)
                                 const x2 = Math.min(width * 0.70, x1 + decay)
-                                const yTop = 6
-                                const ySustain = height - 6 - sustain * (height - 12)
-                                ctx.strokeStyle = root.theme.lineStrong
+                                const x3 = width - 28
+                                const yTop = 7
+                                const ySustain = baseline - sustain * (baseline - yTop)
+
+                                ctx.strokeStyle = root.theme.lineSoft
                                 ctx.lineWidth = 1
+                                for (let row = 0; row < 3; ++row) {
+                                    const y = yTop + row * (baseline - yTop) / 2
+                                    ctx.beginPath()
+                                    ctx.moveTo(x0, y)
+                                    ctx.lineTo(width - 6, y)
+                                    ctx.stroke()
+                                }
+                                for (const x of [x0, x1, x2, x3, width - 6]) {
+                                    ctx.beginPath()
+                                    ctx.moveTo(x, yTop)
+                                    ctx.lineTo(x, baseline)
+                                    ctx.stroke()
+                                }
+
                                 ctx.beginPath()
-                                ctx.moveTo(5, height - 6)
-                                ctx.lineTo(width - 5, height - 6)
-                                ctx.stroke()
-                                ctx.strokeStyle = root.theme.accentLight
-                                ctx.lineWidth = 2
-                                ctx.beginPath()
-                                ctx.moveTo(x0, height - 6)
+                                ctx.moveTo(x0, baseline)
                                 ctx.lineTo(x1, yTop)
                                 ctx.lineTo(x2, ySustain)
-                                ctx.lineTo(width - 5, ySustain)
+                                ctx.lineTo(x3, ySustain)
+                                ctx.lineTo(width - 6, baseline)
+                                ctx.closePath()
+                                ctx.fillStyle = "rgba(157,107,255,0.16)"
+                                ctx.fill()
+
+                                ctx.beginPath()
+                                ctx.moveTo(x0, baseline)
+                                ctx.lineTo(x1, yTop)
+                                ctx.lineTo(x2, ySustain)
+                                ctx.lineTo(x3, ySustain)
+                                ctx.lineTo(width - 6, baseline)
+                                ctx.strokeStyle = "#B99AFF"
+                                ctx.lineWidth = 2
                                 ctx.stroke()
+
+                                ctx.fillStyle = root.theme.textMuted
+                                ctx.font = "10px sans-serif"
+                                ctx.textAlign = "center"
+                                ctx.fillText("A", (x0 + x1) / 2, height - 3)
+                                ctx.fillText("D", (x1 + x2) / 2, height - 3)
+                                ctx.fillText("S", (x2 + x3) / 2, height - 3)
+                                ctx.fillText("R", (x3 + width - 6) / 2, height - 3)
                             }
                         }
                         RowLayout {
