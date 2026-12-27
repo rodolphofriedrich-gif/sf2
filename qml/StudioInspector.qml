@@ -84,9 +84,12 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             Label {
-                text: "INSPECTOR / RACK"
+                text: root.activeModule.toUpperCase() + " — " +
+                      (root.selectedTrack
+                       ? "FAIXA " + (root.selectedTrackIndex + 1) + " · " + root.selectedTrack.name
+                       : "SEM FAIXA")
                 color: root.theme.textMain
-                font.pixelSize: 15
+                font.pixelSize: 14
                 font.bold: true
             }
             Item { Layout.fillWidth: true }
@@ -125,6 +128,7 @@ Item {
                 InspectorSection {
                     width: parent.width
                     theme: root.theme
+                    visible: root.activeModule === "Instrumento & Timbre"
                     title: "INSTRUMENTO & TIMBRE"
                     moduleId: "Instrumento & Timbre"
                     activeModule: root.activeModule
@@ -144,7 +148,7 @@ Item {
                         }
 
                         RowLayout {
-                            visible: root.selectedTrack !== null
+                            visible: root.selectedTrack !== null && root.hasLayer
                             Layout.fillWidth: true
                             Label {
                                 text: root.selectedTrack ? root.selectedTrack.name : ""
@@ -433,11 +437,48 @@ Item {
                             }
                         }
 
-                        Label {
-                            visible: root.selectedTrack !== null && root.selectedTrack.layers.length === 0
-                            text: "Esta faixa ainda não tem instrumentos."
-                            color: root.theme.textMuted
-                            font.pixelSize: 11
+                        Frame {
+                            visible: root.selectedTrack !== null && !root.hasLayer
+                            Layout.fillWidth: true
+                            padding: 12
+                            background: Rectangle {
+                                color: root.theme.surfaceDeep
+                                radius: 7
+                                border.color: root.theme.lineStrong
+                                border.width: 1
+                            }
+                            ColumnLayout {
+                                anchors.fill: parent
+                                spacing: 8
+                                Label {
+                                    text: "Nenhum instrumento carregado nesta faixa."
+                                    color: root.theme.textMain
+                                    font.pixelSize: 12
+                                    font.bold: true
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.WordWrap
+                                }
+                                Label {
+                                    text: "Adicione um instrumento para editar o timbre, envelope, filtro e modulação."
+                                    color: root.theme.textMuted
+                                    font.pixelSize: 11
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.WordWrap
+                                }
+                                Button {
+                                    text: "Adicionar instrumento nesta faixa"
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 34
+                                    font.pixelSize: 11
+                                    onClicked: root.openAddInstrument()
+                                    palette.buttonText: root.theme.textStrong
+                                    background: Rectangle {
+                                        color: root.theme.buttonBg
+                                        radius: 5
+                                        border.color: root.theme.buttonBorder
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -445,6 +486,7 @@ Item {
                 InspectorSection {
                     width: parent.width
                     theme: root.theme
+                    visible: root.activeModule === "Envelope · Amp ADSR"
                     title: "ENVELOPE · AMP ADSR"
                     moduleId: "Envelope · Amp ADSR"
                     activeModule: root.activeModule
@@ -457,9 +499,19 @@ Item {
 
                         Label {
                             visible: !root.hasLayer
-                            text: "Selecione uma camada para editar o envelope."
+                            text: "Nenhum instrumento carregado nesta faixa. Adicione uma camada para editar o envelope."
                             color: root.theme.textMuted
                             font.pixelSize: 11
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+                        Button {
+                            visible: !root.hasLayer && root.selectedTrack !== null
+                            text: "Adicionar instrumento nesta faixa"
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 34
+                            font.pixelSize: 11
+                            onClicked: root.openAddInstrument()
                         }
                         Label {
                             visible: root.hasLayer
@@ -601,6 +653,7 @@ Item {
                 InspectorSection {
                     width: parent.width
                     theme: root.theme
+                    visible: root.activeModule === "Filtro · Low-Pass / Modulação"
                     title: "FILTRO · LOW-PASS SF2"
                     moduleId: "Filtro · Low-Pass / Modulação"
                     activeModule: root.activeModule
@@ -613,9 +666,19 @@ Item {
 
                         Label {
                             visible: !root.hasLayer
-                            text: "Selecione uma camada para editar o filtro."
+                            text: "Nenhum instrumento carregado nesta faixa. Adicione uma camada para editar o filtro."
                             color: root.theme.textMuted
                             font.pixelSize: 11
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+                        Button {
+                            visible: !root.hasLayer && root.selectedTrack !== null
+                            text: "Adicionar instrumento nesta faixa"
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 34
+                            font.pixelSize: 11
+                            onClicked: root.openAddInstrument()
                         }
                         Label {
                             visible: root.hasLayer
@@ -861,15 +924,32 @@ Item {
                 InspectorSection {
                     width: parent.width
                     theme: root.theme
+                    visible: root.activeModule === "LFO · Vibrato"
                     title: "LFO · VIBRATO"
                     moduleId: "LFO · Vibrato"
                     activeModule: root.activeModule
                     onSectionToggled: moduleId => root.moduleChangeRequested(moduleId)
-                    summary: root.hasLayer ? "Pitch modulation SF2" : "Selecione uma camada"
+                    summary: root.hasLayer ? "Pitch modulation SF2" : "Sem instrumento"
 
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 7
+                        Label {
+                            visible: !root.hasLayer
+                            text: "Nenhum instrumento carregado nesta faixa. Adicione uma camada para editar o vibrato."
+                            color: root.theme.textMuted
+                            font.pixelSize: 11
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+                        Button {
+                            visible: !root.hasLayer && root.selectedTrack !== null
+                            text: "Adicionar instrumento nesta faixa"
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 34
+                            font.pixelSize: 11
+                            onClicked: root.openAddInstrument()
+                        }
                         RowLayout {
                             visible: root.hasLayer
                             Layout.fillWidth: true
@@ -913,6 +993,7 @@ Item {
                             }
                         }
                         Label {
+                            visible: root.hasLayer
                             text: "O LFO vibrato utiliza a onda senoidal nativa do gerador de vibrato SF2."
                             color: root.theme.textMuted
                             font.pixelSize: 11
@@ -925,6 +1006,7 @@ Item {
                 InspectorSection {
                     width: parent.width
                     theme: root.theme
+                    visible: root.activeModule === "Efeitos & Envios · FX Rack"
                     title: "EFEITOS & ENVIOS · FX RACK"
                     moduleId: "Efeitos & Envios · FX Rack"
                     activeModule: root.activeModule
@@ -1154,6 +1236,7 @@ Item {
                 InspectorSection {
                     width: parent.width
                     theme: root.theme
+                    visible: root.activeModule === "Master DSP · Processamento"
                     title: "MASTER DSP · PROCESSAMENTO"
                     moduleId: "Master DSP · Processamento"
                     activeModule: root.activeModule
@@ -1242,6 +1325,7 @@ Item {
                 InspectorSection {
                     width: parent.width
                     theme: root.theme
+                    visible: root.activeModule === "Cenas / Snapshots"
                     title: "CENAS / SNAPSHOTS"
                     moduleId: "Cenas / Snapshots"
                     activeModule: root.activeModule
@@ -1361,6 +1445,7 @@ Item {
                 InspectorSection {
                     width: parent.width
                     theme: root.theme
+                    visible: root.activeModule === "SoundFonts & Presets"
                     title: "SOUNDFONTS & PRESETS"
                     moduleId: "SoundFonts & Presets"
                     activeModule: root.activeModule
@@ -1488,6 +1573,7 @@ Item {
                 InspectorSection {
                     width: parent.width
                     theme: root.theme
+                    visible: root.activeModule === "Áudio, MIDI & Roteamento"
                     title: "ÁUDIO, MIDI & ROTEAMENTO"
                     moduleId: "Áudio, MIDI & Roteamento"
                     activeModule: root.activeModule
@@ -1625,6 +1711,7 @@ Item {
                 InspectorSection {
                     width: parent.width
                     theme: root.theme
+                    visible: root.activeModule === "Configurações do Estúdio"
                     title: "CONFIGURAÇÕES DO ESTÚDIO"
                     moduleId: "Configurações do Estúdio"
                     activeModule: root.activeModule
