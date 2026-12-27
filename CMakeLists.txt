@@ -29,6 +29,7 @@ qt_add_qml_module(fluidsynth-studio
         qml/AudioFxControl.qml
         qml/OnScreenKeyboard.qml
         qml/StudioFader.qml
+        qml/StudioDragArea.qml
         qml/StudioTheme.qml
         qml/StudioHeader.qml
         qml/InspectorSection.qml
