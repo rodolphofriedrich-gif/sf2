@@ -253,8 +253,10 @@ Frame {
             }
             Label {
                 visible: root.trackData.layers.length > 0
-                text: root.trackData.layers[Math.max(0, Math.min(
-                      root.activeLayerIndex, root.trackData.layers.length - 1))].soundFont
+                text: root.trackData.layers.length > 0
+                      ? root.trackData.layers[Math.max(0, Math.min(
+                            root.activeLayerIndex, root.trackData.layers.length - 1))].soundFont
+                      : ""
                 color: root.theme.textMuted
                 font.pixelSize: 8
                 elide: Text.ElideMiddle
