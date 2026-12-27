@@ -94,6 +94,7 @@ ToolBar {
 
         Menu {
             id: inspectorMenu
+            popupType: Popup.Item
             width: 306
             padding: 5
             background: Rectangle {
@@ -106,6 +107,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 palette.text: "#F1F0F7"
+                palette.buttonText: "#F1F0F7"
                 background: Rectangle {
                     color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
                     radius: 5
@@ -122,6 +124,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 palette.text: "#F1F0F7"
+                palette.buttonText: "#F1F0F7"
                 background: Rectangle {
                     color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
                     radius: 5
@@ -138,6 +141,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 palette.text: "#F1F0F7"
+                palette.buttonText: "#F1F0F7"
                 background: Rectangle {
                     color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
                     radius: 5
@@ -154,6 +158,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 palette.text: "#F1F0F7"
+                palette.buttonText: "#F1F0F7"
                 background: Rectangle {
                     color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
                     radius: 5
@@ -170,6 +175,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 palette.text: "#F1F0F7"
+                palette.buttonText: "#F1F0F7"
                 background: Rectangle {
                     color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
                     radius: 5
@@ -186,6 +192,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 palette.text: "#F1F0F7"
+                palette.buttonText: "#F1F0F7"
                 background: Rectangle {
                     color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
                     radius: 5
@@ -202,6 +209,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 palette.text: "#F1F0F7"
+                palette.buttonText: "#F1F0F7"
                 background: Rectangle {
                     color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
                     radius: 5
@@ -218,6 +226,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 palette.text: "#F1F0F7"
+                palette.buttonText: "#F1F0F7"
                 background: Rectangle {
                     color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
                     radius: 5
@@ -234,6 +243,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 palette.text: "#F1F0F7"
+                palette.buttonText: "#F1F0F7"
                 background: Rectangle {
                     color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
                     radius: 5
@@ -250,6 +260,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 palette.text: "#F1F0F7"
+                palette.buttonText: "#F1F0F7"
                 background: Rectangle {
                     color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
                     radius: 5
@@ -281,6 +292,7 @@ ToolBar {
 
         Menu {
             id: trackActionsMenu
+            popupType: Popup.Item
             width: 218
             padding: 5
             background: Rectangle {
@@ -293,6 +305,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 palette.text: "#F1F0F7"
+                palette.buttonText: "#F1F0F7"
                 background: Rectangle {
                     color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
                     radius: 5
@@ -307,6 +320,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 palette.text: "#F1F0F7"
+                palette.buttonText: "#F1F0F7"
                 background: Rectangle {
                     color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
                     radius: 5
@@ -321,6 +335,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 palette.text: "#F1F0F7"
+                palette.buttonText: "#F1F0F7"
                 background: Rectangle {
                     color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
                     radius: 5
@@ -336,6 +351,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 palette.text: "#F1F0F7"
+                palette.buttonText: "#F1F0F7"
                 background: Rectangle {
                     color: parent.highlighted ? "rgba(157,107,255,0.16)" : "transparent"
                     radius: 5
