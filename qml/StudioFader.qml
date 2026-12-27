@@ -5,6 +5,7 @@ import QtQuick.Layouts
 Slider {
     id: control
     property string caption: ""
+    property real sourceValue: 100
     property bool compact: false
     property real defaultValue: 100
     property var theme: null
@@ -24,7 +25,7 @@ Slider {
     orientation: Qt.Vertical
     from: 0
     to: 127
-    value: 100
+    value: dragArea.value
     hoverEnabled: true
     activeFocusOnTab: true
 
@@ -120,6 +121,7 @@ Slider {
         anchors.fill: parent
         z: 10
         targetControl: control
+        sourceValue: control.sourceValue
         axis: "vertical"
         absolutePosition: true
         minimumValue: control.from
