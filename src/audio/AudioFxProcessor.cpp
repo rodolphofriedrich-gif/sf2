@@ -74,7 +74,10 @@ int AudioFxProcessor::render(int len, int nfx, float *fx[], int nout,
     // em fx. Somamos os pares estéreo antes da cadeia master.
     if (fx && nfx > 0) {
         for (int channel = 0; channel + 1 < nfx; channel += 2) {
-            if (fx[channel] && fx[channel + 1]) {
+            const bool aliasesDryOutput =
+                fx[channel] == out[0] || fx[channel] == out[1] ||
+                fx[channel + 1] == out[0] || fx[channel + 1] == out[1];
+            if (fx[channel] && fx[channel + 1] && !aliasesDryOutput) {
                 for (int frame = 0; frame < len; ++frame) {
                     out[0][frame] += fx[channel][frame];
                     out[1][frame] += fx[channel + 1][frame];

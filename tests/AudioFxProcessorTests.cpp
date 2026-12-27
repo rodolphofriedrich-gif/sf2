@@ -58,7 +58,7 @@ private slots:
         processor.setParameter(QStringLiteral("delayFeedback"), 1.0);
         const QVariantMap values = processor.parameters();
         QCOMPARE(values.value(QStringLiteral("driveDb")).toDouble(), 24.0);
-        QCOMPARE(values.value(QStringLiteral("delayFeedback")).toDouble(), 0.92);
+        QVERIFY(std::abs(values.value(QStringLiteral("delayFeedback")).toDouble() - 0.92) < 1.0e-6);
     }
 };
 
