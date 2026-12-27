@@ -9,7 +9,6 @@ Slider {
     property real defaultValue: 100
     property var theme: null
     property bool showDbScale: false
-    signal exactValueEdited(real value)
     signal resetRequested()
 
     readonly property color _trackBg:      control.theme ? control.theme.faderTrackBg : "#121218"
@@ -114,44 +113,6 @@ Slider {
             y: 4
             color: control._handleLine
         }
-    }
-
-    Popup {
-        id: valueEditor
-        width: 158
-        height: 62
-        padding: 7
-        anchors.centerIn: Overlay.overlay
-        modal: false
-        focus: true
-        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-        background: Rectangle {
-            color: control.theme ? control.theme.surfaceRaised : "#1E1E29"
-            radius: 7
-            border.color: control.theme ? control.theme.accent : "#9D6BFF"
-        }
-        contentItem: RowLayout {
-            spacing: 6
-            Label {
-                text: control.caption
-                color: control.theme ? control.theme.textMain : "#F1F0F7"
-                font.pixelSize: 11
-            }
-            SpinBox {
-                id: exactValue
-                Layout.fillWidth: true
-                from: 0
-                to: 127
-                value: Math.round(control.value)
-                onValueModified: {
-                    control.value = value
-                    control.exactValueEdited(value)
-                    control.moved()
-                    valueEditor.close()
-                }
-            }
-        }
-        onOpened: exactValue.value = Math.round(control.value)
     }
 
     StudioDragArea {
