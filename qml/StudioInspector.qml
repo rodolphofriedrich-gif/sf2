@@ -26,11 +26,21 @@ Item {
 
     signal selectLayerRequested(int index)
 
+    function repaintSelectedLayerGraphs() {
+        Qt.callLater(function() {
+            ampEnvelopeGraph.requestPaint()
+            filterGraph.requestPaint()
+            filterEnvelopeGraph.requestPaint()
+        })
+    }
+
     onSelectedTrackIndexChanged: {
         appWindow.currentPresetTrack = selectedTrackIndex
         if (soundFontChoice.length === 0)
             soundFontChoice = studio.activeSoundFont
+        repaintSelectedLayerGraphs()
     }
+    onSelectedLayerIndexChanged: repaintSelectedLayerGraphs()
 
     Connections {
         target: root.studio
@@ -38,14 +48,6 @@ Item {
             ampEnvelopeGraph.requestPaint()
             filterGraph.requestPaint()
             filterEnvelopeGraph.requestPaint()
-        }
-    }
-
-    Connections {
-        target: root.studio
-        function onTracksChanged() {
-            ampEnvelopeGraph.requestPaint()
-            filterGraph.requestPaint()
         }
     }
 
