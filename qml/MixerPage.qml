@@ -185,7 +185,7 @@ Item {
 
         OnScreenKeyboard {
             Layout.fillWidth: true
-            Layout.preferredHeight: root.showKeyboard ? 92 : 0
+            Layout.preferredHeight: root.showKeyboard ? 72 : 0
             Layout.minimumHeight: 0
             visible: root.showKeyboard
             studio: root.studio
