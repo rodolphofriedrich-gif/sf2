@@ -76,6 +76,9 @@ MouseArea {
             else if (absolutePosition)
                 applyAbsolute(mouse)
         }
+        // Anchor the relative drag at the value reached by the initial click.
+        _startCoordinate = coordinate(mouse)
+        _startValue = Number(targetControl.value)
         if (typeof targetControl.forceActiveFocus === "function")
             targetControl.forceActiveFocus()
         mouse.accepted = true
@@ -113,9 +116,13 @@ MouseArea {
             ? Number(targetControl.stepSize) : span / 100
         const fine = (event.modifiers & Qt.ShiftModifier) ? 0.1 : 1.0
         const direction = event.angleDelta.y >= 0 ? 1 : -1
-        emitValue(Number(targetControl.value) + direction * baseStep * fine)
+        const nextValue = clampValue(Number(targetControl.value) +
+                                      direction * baseStep * fine)
+        targetControl.value = nextValue
         if (typeof targetControl.wheelEdited === "function")
-            targetControl.wheelEdited(Number(targetControl.value))
+            targetControl.wheelEdited(nextValue)
+        else if (typeof targetControl.moved === "function")
+            targetControl.moved()
         event.accepted = true
     }
 }
