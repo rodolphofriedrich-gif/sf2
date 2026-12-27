@@ -142,6 +142,7 @@ Dial {
         resetValue: control.resetValue
         sensitivity: 135
         dialClickToPosition: true
+        shiftCentersDial: control.caption === "PAN"
     }
 
     onValueChanged: dialArc.requestPaint()
