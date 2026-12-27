@@ -210,7 +210,9 @@ Frame {
                             border.color: layerSelector.visualFocus ? root.theme.accent : root.theme.line
                         }
                         ToolTip.visible: hovered && root.trackData.layers.length > 0
-                        ToolTip.text: root.activeLayer.preset + " · " + root.activeLayer.soundFont
+                        ToolTip.text: root.trackData.layers.length > 0
+                                      ? String(root.activeLayer.preset || "") + " · " +
+                                        String(root.activeLayer.soundFont || "") : ""
                     }
 
                     Button {
@@ -272,13 +274,15 @@ Frame {
 
                 Label {
                     visible: root.trackData.layers.length > 0
-                    text: root.activeLayer.soundFont
+                    text: root.trackData.layers.length > 0
+                          ? String(root.activeLayer.soundFont || "") : ""
                     color: root.theme.textMuted
                     font.pixelSize: 10
                     elide: Text.ElideMiddle
                     Layout.fillWidth: true
                     ToolTip.visible: fontHover.hovered
-                    ToolTip.text: root.activeLayer.soundFont
+                    ToolTip.text: root.trackData.layers.length > 0
+                                  ? String(root.activeLayer.soundFont || "") : ""
                     HoverHandler { id: fontHover }
                 }
                 Label {
