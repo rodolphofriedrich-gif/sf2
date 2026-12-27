@@ -64,7 +64,9 @@ void AudioFxProcessor::resetParameters() noexcept
     m_delayMix.store(0.2f);
     m_stereoWidth.store(1.0f);
     m_limiterCeilingDb.store(-1.0f);
-    reset();
+    // Não tocar nos estados temporais aqui: a cena pode ser aplicada enquanto
+    // a thread de síntese está ativa. Os parâmetros são atômicos; o estado DSP
+    // permanece exclusivo da thread de áudio.
 }
 
 float AudioFxProcessor::dbToGain(float db) noexcept
