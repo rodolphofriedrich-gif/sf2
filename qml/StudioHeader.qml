@@ -7,14 +7,15 @@ ToolBar {
     required property var studio
     required property var theme
     required property int selectedTrackIndex
+    required property int trackCount
     required property string activeInspectorModule
     signal inspectorModuleSelected(string moduleId)
     signal resetMixRequested()
     signal duplicateTrackRequested()
     signal removeTrackRequested()
     signal addTrackRequested()
-    implicitHeight: 76
 
+    implicitHeight: 76
     background: Rectangle { color: control.theme.background }
 
     RowLayout {
@@ -24,6 +25,7 @@ ToolBar {
         spacing: 10
 
         ColumnLayout {
+            Layout.alignment: Qt.AlignVCenter
             spacing: 1
             Label {
                 text: "FLUIDSYNTH STUDIO"
@@ -40,12 +42,14 @@ ToolBar {
         }
 
         Rectangle {
+            Layout.alignment: Qt.AlignVCenter
             Layout.preferredWidth: 1
             Layout.preferredHeight: 38
             color: control.theme.line
         }
 
         ColumnLayout {
+            Layout.alignment: Qt.AlignVCenter
             Layout.preferredWidth: 205
             spacing: 2
             Label {
@@ -55,7 +59,11 @@ ToolBar {
                 font.bold: true
             }
             Label {
-                text: control.studio.status
+                text: control.studio.engineRunning
+                      ? control.studio.status
+                      : (control.studio.activeSoundFont.length > 0
+                         ? "SoundFont ativo: " + control.studio.activeSoundFont
+                         : "Nenhum instrumento ativo")
                 color: control.theme.textMuted
                 font.pixelSize: 10
                 elide: Text.ElideRight
@@ -67,11 +75,13 @@ ToolBar {
         }
 
         Button {
+            id: inspectorButton
+            Layout.alignment: Qt.AlignVCenter
             text: "INSPECTOR · " + control.activeInspectorModule + "  ▾"
             Layout.preferredHeight: 36
-            Layout.preferredWidth: 218
+            Layout.preferredWidth: 260
             font.pixelSize: 10
-            onClicked: inspectorMenu.open()
+            onClicked: inspectorMenu.popup(inspectorButton, 0, inspectorButton.height + 6)
             palette.buttonText: control.theme.textMain
             background: Rectangle {
                 color: control.theme.surfaceRaised
@@ -84,25 +94,103 @@ ToolBar {
 
         Menu {
             id: inspectorMenu
-            y: parent.height
-            MenuItem { text: "Instrumento & Timbre"; onTriggered: control.inspectorModuleSelected(text) }
-            MenuItem { text: "Envelope · Amp ADSR"; onTriggered: control.inspectorModuleSelected(text) }
-            MenuItem { text: "Filtro · Low-Pass / Modulação"; onTriggered: control.inspectorModuleSelected(text) }
-            MenuItem { text: "LFO · Vibrato"; onTriggered: control.inspectorModuleSelected(text) }
-            MenuItem { text: "Efeitos & Envios · FX Rack"; onTriggered: control.inspectorModuleSelected(text) }
-            MenuItem { text: "Master DSP · Processamento"; onTriggered: control.inspectorModuleSelected(text) }
-            MenuItem { text: "Cenas / Snapshots"; onTriggered: control.inspectorModuleSelected(text) }
-            MenuItem { text: "SoundFonts & Presets"; onTriggered: control.inspectorModuleSelected(text) }
-            MenuItem { text: "Áudio, MIDI & Roteamento"; onTriggered: control.inspectorModuleSelected(text) }
-            MenuItem { text: "Configurações do Estúdio"; onTriggered: control.inspectorModuleSelected(text) }
+            width: 306
+            padding: 5
+            background: Rectangle {
+                color: "#1E1E29"
+                radius: 8
+                border.color: "#3D3D56"
+            }
+            MenuItem {
+                text: "Instrumento & Timbre"
+                height: 35
+                font.pixelSize: 13
+                checkable: true
+                checked: control.activeInspectorModule === text
+                onTriggered: control.inspectorModuleSelected(text)
+            }
+            MenuItem {
+                text: "Envelope · Amp ADSR"
+                height: 35
+                font.pixelSize: 13
+                checkable: true
+                checked: control.activeInspectorModule === text
+                onTriggered: control.inspectorModuleSelected(text)
+            }
+            MenuItem {
+                text: "Filtro · Low-Pass / Modulação"
+                height: 35
+                font.pixelSize: 13
+                checkable: true
+                checked: control.activeInspectorModule === text
+                onTriggered: control.inspectorModuleSelected(text)
+            }
+            MenuItem {
+                text: "LFO · Vibrato"
+                height: 35
+                font.pixelSize: 13
+                checkable: true
+                checked: control.activeInspectorModule === text
+                onTriggered: control.inspectorModuleSelected(text)
+            }
+            MenuItem {
+                text: "Efeitos & Envios · FX Rack"
+                height: 35
+                font.pixelSize: 13
+                checkable: true
+                checked: control.activeInspectorModule === text
+                onTriggered: control.inspectorModuleSelected(text)
+            }
+            MenuItem {
+                text: "Master DSP · Processamento"
+                height: 35
+                font.pixelSize: 13
+                checkable: true
+                checked: control.activeInspectorModule === text
+                onTriggered: control.inspectorModuleSelected(text)
+            }
+            MenuItem {
+                text: "Cenas / Snapshots"
+                height: 35
+                font.pixelSize: 13
+                checkable: true
+                checked: control.activeInspectorModule === text
+                onTriggered: control.inspectorModuleSelected(text)
+            }
+            MenuItem {
+                text: "SoundFonts & Presets"
+                height: 35
+                font.pixelSize: 13
+                checkable: true
+                checked: control.activeInspectorModule === text
+                onTriggered: control.inspectorModuleSelected(text)
+            }
+            MenuItem {
+                text: "Áudio, MIDI & Roteamento"
+                height: 35
+                font.pixelSize: 13
+                checkable: true
+                checked: control.activeInspectorModule === text
+                onTriggered: control.inspectorModuleSelected(text)
+            }
+            MenuItem {
+                text: "Configurações do Estúdio"
+                height: 35
+                font.pixelSize: 13
+                checkable: true
+                checked: control.activeInspectorModule === text
+                onTriggered: control.inspectorModuleSelected(text)
+            }
         }
 
         Button {
+            id: actionsButton
+            Layout.alignment: Qt.AlignVCenter
             text: "AÇÕES  ▾"
             Layout.preferredHeight: 36
             Layout.preferredWidth: 92
             font.pixelSize: 10
-            onClicked: trackActionsMenu.open()
+            onClicked: trackActionsMenu.popup(actionsButton, 0, actionsButton.height + 6)
             palette.buttonText: control.theme.textMain
             background: Rectangle {
                 color: control.theme.surfaceRaised
@@ -110,18 +198,51 @@ ToolBar {
                 border.color: control.theme.line
             }
         }
+
         Menu {
             id: trackActionsMenu
-            y: parent.height
-            MenuItem { text: "Reset mix"; onTriggered: control.resetMixRequested() }
-            MenuItem { text: "Duplicar faixa"; enabled: control.selectedTrackIndex >= 0; onTriggered: control.duplicateTrackRequested() }
-            MenuItem { text: "Excluir faixa"; enabled: control.selectedTrackIndex >= 0; onTriggered: control.removeTrackRequested() }
-            MenuItem { text: "+ Nova faixa"; onTriggered: control.addTrackRequested() }
+            width: 218
+            padding: 5
+            background: Rectangle {
+                color: "#1E1E29"
+                radius: 8
+                border.color: "#3D3D56"
+            }
+            MenuItem {
+                text: "Reset mix"
+                height: 35
+                font.pixelSize: 13
+                onTriggered: control.resetMixRequested()
+            }
+            MenuSeparator {}
+            MenuItem {
+                text: "Duplicar faixa"
+                height: 35
+                font.pixelSize: 13
+                enabled: control.selectedTrackIndex >= 0 && control.trackCount < 16
+                onTriggered: control.duplicateTrackRequested()
+            }
+            MenuItem {
+                text: "Excluir faixa"
+                height: 35
+                font.pixelSize: 13
+                enabled: control.selectedTrackIndex >= 0 && control.trackCount > 1
+                onTriggered: control.removeTrackRequested()
+            }
+            MenuSeparator {}
+            MenuItem {
+                text: "+ Nova faixa"
+                height: 35
+                font.pixelSize: 13
+                enabled: control.trackCount < 16
+                onTriggered: control.addTrackRequested()
+            }
         }
 
         Item { Layout.fillWidth: true }
 
         Frame {
+            Layout.alignment: Qt.AlignVCenter
             Layout.preferredWidth: 176
             Layout.preferredHeight: 66
             padding: 3
@@ -135,17 +256,20 @@ ToolBar {
                 spacing: 4
                 StudioKnob {
                     id: masterKnob
-                    Layout.preferredWidth: 58
+                    Layout.preferredWidth: 60
                     Layout.preferredHeight: 60
                     theme: control.theme
                     caption: "MASTER"
                     from: 0
                     to: 127
+                    resetValue: 89
                     value: control.studio.masterVolume * 127
                     onMoved: control.studio.setMasterVolume(value / 127.0)
                     onWheelEdited: editedValue => control.studio.setMasterVolume(editedValue / 127.0)
+                    onResetRequested: control.studio.setMasterVolume(0.7)
                 }
                 ColumnLayout {
+                    Layout.alignment: Qt.AlignVCenter
                     Layout.fillWidth: true
                     spacing: 2
                     Label {
@@ -167,6 +291,7 @@ ToolBar {
         }
 
         Button {
+            Layout.alignment: Qt.AlignVCenter
             text: "⚠ PANIC"
             Layout.preferredWidth: 94
             Layout.preferredHeight: 38
@@ -183,6 +308,7 @@ ToolBar {
         }
 
         Button {
+            Layout.alignment: Qt.AlignVCenter
             text: control.studio.engineRunning ? "PARAR MOTOR" : "INICIAR MOTOR"
             font.pixelSize: 10
             font.bold: true
