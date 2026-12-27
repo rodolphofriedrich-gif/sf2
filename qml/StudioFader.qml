@@ -10,6 +10,7 @@ Slider {
     property var theme: null
     property bool showDbScale: false
     signal exactValueEdited(real value)
+    signal resetRequested()
 
     readonly property color _trackBg:      control.theme ? control.theme.faderTrackBg : "#121218"
     readonly property color _trackBorder:  control.theme ? control.theme.faderTrackBorder : "#3D3D56"
@@ -19,7 +20,7 @@ Slider {
     readonly property color _handleCenter: control.theme ? control.theme.faderHandleCenter : "#C4B5FD"
     readonly property color _handleLine:   control.theme ? control.theme.faderHandleLine : "#7C3AED"
 
-    implicitWidth: showDbScale ? 76 : 40
+    implicitWidth: showDbScale ? 84 : 40
     implicitHeight: compact ? 94 : 180
     orientation: Qt.Vertical
     from: 0
@@ -28,7 +29,7 @@ Slider {
     hoverEnabled: true
     activeFocusOnTab: true
 
-    ToolTip.visible: hovered && pressed
+    ToolTip.visible: dragArea.pressed
     ToolTip.delay: 180
     ToolTip.text: control.caption + ": " + Math.round(control.value) +
                   (control.showDbScale ? " · escala aproximada em dB" : "")
@@ -48,26 +49,25 @@ Slider {
             delegate: Item {
                 required property var modelData
                 width: parent.width
-                height: 12
+                height: 13
                 y: control.topPadding +
                    (1 - modelData.value / 127.0) * (control.availableHeight - height)
 
                 Text {
                     x: 0
-                    width: 22
+                    width: 23
                     anchors.verticalCenter: parent.verticalCenter
                     text: modelData.label
                     color: control.theme ? control.theme.textMuted : "#9997B2"
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     font.family: control.theme ? control.theme.technicalFont : "monospace"
-                    fontSizeMode: Text.FixedSize
                     horizontalAlignment: Text.AlignRight
                     verticalAlignment: Text.AlignVCenter
                 }
                 Rectangle {
                     x: 27
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 5
+                    width: 6
                     height: 1
                     color: control._trackBorder
                 }
@@ -76,9 +76,9 @@ Slider {
 
         Rectangle {
             x: control.showDbScale ? control.width - 18 : (control.width - width) / 2
-            y: 2
+            y: 3
             width: 6
-            height: control.availableHeight - 4
+            height: control.availableHeight - 6
             radius: 3
             color: control._trackBg
             border.color: control._trackBorder
@@ -93,14 +93,14 @@ Slider {
     }
 
     handle: Rectangle {
-        x: control.showDbScale ? control.width - 30 : (control.width - width) / 2
+        x: control.showDbScale ? control.width - 36 : (control.width - width) / 2
         y: control.topPadding + control.visualPosition * (control.availableHeight - height)
-        width: compact ? 30 : 36
+        width: compact ? 36 : 38
         height: compact ? 16 : 21
         radius: 4
         color: control._handleBg
-        border.color: control.visualFocus || control.hovered ? control._accent : control._handleBorder
-        border.width: control.visualFocus || control.hovered ? 2 : 1
+        border.color: control.visualFocus || dragArea.containsMouse ? control._accent : control._handleBorder
+        border.width: control.visualFocus || dragArea.containsMouse ? 2 : 1
         Rectangle {
             anchors.centerIn: parent
             width: parent.width * 0.62
@@ -144,7 +144,9 @@ Slider {
                 to: 127
                 value: Math.round(control.value)
                 onValueModified: {
+                    control.value = value
                     control.exactValueEdited(value)
+                    control.moved()
                     valueEditor.close()
                 }
             }
@@ -152,15 +154,16 @@ Slider {
         onOpened: exactValue.value = Math.round(control.value)
     }
 
-    WheelHandler {
-        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-        onWheel: event => {
-            const step = event.angleDelta.y > 0 ? 1 : -1
-            const multiplier = event.modifiers & Qt.ShiftModifier ? 0.2 : 1
-            control.value = Math.max(control.from, Math.min(control.to,
-                control.value + step * multiplier))
-            control.exactValueEdited(control.value)
-            event.accepted = true
-        }
+    StudioDragArea {
+        id: dragArea
+        anchors.fill: parent
+        z: 10
+        targetControl: control
+        axis: "vertical"
+        absolutePosition: true
+        minimumValue: control.from
+        maximumValue: control.to
+        resetValue: control.defaultValue
+        onResetRequested: control.resetRequested()
     }
 }
