@@ -316,7 +316,7 @@ Frame {
                     theme: root.theme
                     from: 0
                     to: 100
-                    value: root.trackData.pan * 100
+                    sourceValue: root.trackData.pan * 100
                     onMoved: {
                         root.selected()
                         root.studio.setTrackPan(root.trackIndex, value / 100.0)
@@ -358,7 +358,7 @@ Frame {
                         from: 0
                         to: 127
                         stepSize: 1
-                        value: root.trackData.reverbSend
+                        value: reverbDrag.value
                         onMoved: {
                             root.selected()
                             root.studio.setTrackReverbSend(root.trackIndex, Math.round(value))
@@ -388,9 +388,11 @@ Frame {
                             border.color: root.theme.textStrong
                         }
                         StudioDragArea {
+                            id: reverbDrag
                             anchors.fill: parent
                             z: 10
                             targetControl: reverbSlider
+                            sourceValue: root.trackData.reverbSend
                             axis: "horizontal"
                             absolutePosition: true
                             minimumValue: 0
@@ -421,7 +423,7 @@ Frame {
                         from: 0
                         to: 127
                         stepSize: 1
-                        value: root.trackData.chorusSend
+                        value: chorusDrag.value
                         onMoved: {
                             root.selected()
                             root.studio.setTrackChorusSend(root.trackIndex, Math.round(value))
@@ -451,9 +453,11 @@ Frame {
                             border.color: root.theme.textStrong
                         }
                         StudioDragArea {
+                            id: chorusDrag
                             anchors.fill: parent
                             z: 10
                             targetControl: chorusSlider
+                            sourceValue: root.trackData.chorusSend
                             axis: "horizontal"
                             absolutePosition: true
                             minimumValue: 0
@@ -570,7 +574,7 @@ Frame {
                     defaultValue: 102
                     theme: root.theme
                     caption: root.trackData.name
-                    value: root.trackData.volume * 127
+                    sourceValue: root.trackData.volume * 127
                     onMoved: {
                         root.selected()
                         root.studio.setTrackVolume(root.trackIndex, value / 127.0)
