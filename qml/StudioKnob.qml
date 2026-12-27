@@ -8,6 +8,7 @@ Dial {
     property real resetValue: 50
     property var theme: null
     signal resetRequested()
+    signal wheelEdited(real editedValue)
 
     readonly property color _outerBg:      control.theme ? control.theme.knobOuterBg : "#151520"
     readonly property color _outerBorder:  control.theme ? control.theme.knobOuterBorder : "#3D3D56"
@@ -87,6 +88,7 @@ Dial {
             const step = event.angleDelta.y > 0 ? 1 : -1
             control.value = Math.max(control.from, Math.min(control.to,
                 control.value + step * (event.modifiers & Qt.ShiftModifier ? 0.2 : 1)))
+            control.wheelEdited(control.value)
             event.accepted = true
         }
     }
