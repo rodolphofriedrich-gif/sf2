@@ -58,9 +58,9 @@ Dial {
             height: 6
             radius: 3
             color: control._pointer
-            x: 22 + Math.sin(((-135 + ((control.value - control.from) /
+            x: 29 + Math.sin(((-135 + ((control.value - control.from) /
                 Math.max(1, control.to - control.from)) * 270) * Math.PI) / 180) * 16 - 3
-            y: 17 - Math.cos(((-135 + ((control.value - control.from) /
+            y: 17.5 - Math.cos(((-135 + ((control.value - control.from) /
                 Math.max(1, control.to - control.from)) * 270) * Math.PI) / 180) * 16
         }
     }
