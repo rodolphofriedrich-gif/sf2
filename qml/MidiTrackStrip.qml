@@ -575,7 +575,6 @@ Frame {
                         root.selected()
                         root.studio.setTrackVolume(root.trackIndex, value / 127.0)
                     }
-                    onExactValueEdited: value => root.studio.setTrackVolume(root.trackIndex, value / 127.0)
                 }
                 Label {
                     text: Math.round(root.trackData.volume * 127)
