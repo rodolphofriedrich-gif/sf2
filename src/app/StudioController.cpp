@@ -176,7 +176,52 @@ void StudioController::applyTrackMix(int trackIndex)
         fluid_synth_cc(m_synth, layer.synthChannel, 10, midiPan);
         fluid_synth_cc(m_synth, layer.synthChannel, 91, reverb);
         fluid_synth_cc(m_synth, layer.synthChannel, 93, chorus);
+        applyLayerSynthesis(layer);
     }
+}
+
+void StudioController::applyLayerSynthesis(const InstrumentLayer &layer)
+{
+    if (!m_synth || layer.synthChannel < 0)
+        return;
+
+    const auto timecentsForScale = [](double scale) {
+        return static_cast<float>(1200.0 * std::log2(std::clamp(scale, 0.125, 8.0)));
+    };
+    const auto setGenerator = [this, &layer](int generator, double offset) {
+        if (fluid_synth_set_gen(m_synth, layer.synthChannel, generator,
+                                static_cast<float>(offset)) != FLUID_OK) {
+            qCWarning(lcStudioSynth) << "Falha ao aplicar gerador SF2"
+                                     << generator << "na camada" << layer.synthChannel;
+        }
+    };
+
+    // Tempo do envelope: escala multiplicativa em relação ao envelope nativo do SoundFont.
+    setGenerator(GEN_VOLENVATTACK, timecentsForScale(layer.ampAttackScale));
+    setGenerator(GEN_VOLENVDECAY, timecentsForScale(layer.ampDecayScale));
+    setGenerator(GEN_VOLENVSUSTAIN, std::clamp(layer.ampSustainDb, 0.0, 48.0) * 10.0);
+    setGenerator(GEN_VOLENVRELEASE, timecentsForScale(layer.ampReleaseScale));
+
+    // Envelope de modulação aplicado ao envelope do filtro SoundFont.
+    setGenerator(GEN_MODENVATTACK, timecentsForScale(layer.filterAttackScale));
+    setGenerator(GEN_MODENVDECAY, timecentsForScale(layer.filterDecayScale));
+    setGenerator(GEN_MODENVSUSTAIN,
+                 (100.0 - std::clamp(layer.filterSustainPercent, 0.0, 100.0)) * 10.0);
+    setGenerator(GEN_MODENVRELEASE, timecentsForScale(layer.filterReleaseScale));
+
+    // Filtro low-pass SF2. 20 kHz é a referência aproximada de abertura máxima.
+    const double cutoffOffset = std::clamp(1200.0 * std::log2(
+        std::clamp(layer.filterCutoffHz, 20.0, 20000.0) / 20000.0), -12000.0, 0.0);
+    setGenerator(GEN_FILTERFC, cutoffOffset);
+    setGenerator(GEN_FILTERQ, std::clamp(layer.filterResonanceCb, 0.0, 960.0));
+    setGenerator(GEN_MODENVTOFILTERFC,
+                 std::clamp(layer.filterEnvAmountCents, -12000.0, 12000.0));
+
+    // Vibrato via LFO de modulação do SoundFont.
+    setGenerator(GEN_VIBLFOFREQ, timecentsForScale(layer.vibratoRateScale));
+    setGenerator(GEN_VIBLFOTOPITCH, std::clamp(layer.vibratoDepthCents, 0.0, 1200.0));
+    setGenerator(GEN_COARSETUNE, std::clamp(layer.transposeSemitones, -24.0, 24.0));
+    setGenerator(GEN_FINETUNE, std::clamp(layer.fineTuneCents, -100.0, 100.0));
 }
 
 void StudioController::applyAllTrackMix()
@@ -228,6 +273,21 @@ QVariantList StudioController::tracks() const
             layerItem.insert(QStringLiteral("highKey"), layer.highKey);
             layerItem.insert(QStringLiteral("reverbSend"), layer.reverbSend);
             layerItem.insert(QStringLiteral("chorusSend"), layer.chorusSend);
+            layerItem.insert(QStringLiteral("ampAttackScale"), layer.ampAttackScale);
+            layerItem.insert(QStringLiteral("ampDecayScale"), layer.ampDecayScale);
+            layerItem.insert(QStringLiteral("ampSustainDb"), layer.ampSustainDb);
+            layerItem.insert(QStringLiteral("ampReleaseScale"), layer.ampReleaseScale);
+            layerItem.insert(QStringLiteral("filterAttackScale"), layer.filterAttackScale);
+            layerItem.insert(QStringLiteral("filterDecayScale"), layer.filterDecayScale);
+            layerItem.insert(QStringLiteral("filterSustainPercent"), layer.filterSustainPercent);
+            layerItem.insert(QStringLiteral("filterReleaseScale"), layer.filterReleaseScale);
+            layerItem.insert(QStringLiteral("filterCutoffHz"), layer.filterCutoffHz);
+            layerItem.insert(QStringLiteral("filterResonanceCb"), layer.filterResonanceCb);
+            layerItem.insert(QStringLiteral("filterEnvAmountCents"), layer.filterEnvAmountCents);
+            layerItem.insert(QStringLiteral("vibratoRateScale"), layer.vibratoRateScale);
+            layerItem.insert(QStringLiteral("vibratoDepthCents"), layer.vibratoDepthCents);
+            layerItem.insert(QStringLiteral("transposeSemitones"), layer.transposeSemitones);
+            layerItem.insert(QStringLiteral("fineTuneCents"), layer.fineTuneCents);
             layers.append(layerItem);
         }
         item.insert(QStringLiteral("layers"), layers);
@@ -660,8 +720,9 @@ void StudioController::startEngine()
         return;
     }
 
-    fluid_synth_set_reverb_on(m_synth, m_reverb ? 1 : 0);
-    fluid_synth_set_chorus_on(m_synth, m_chorus ? 1 : 0);
+    fluid_synth_reverb_on(m_synth, -1, m_reverb ? 1 : 0);
+    fluid_synth_chorus_on(m_synth, -1, m_chorus ? 1 : 0);
+    applyEffectParameters();
 
     m_midiInputRunning = openMidiInput();
     emit midiInputRunningChanged();
@@ -1118,6 +1179,58 @@ void StudioController::selectPreset(int trackIndex, const QString &soundFontName
     setStatus("Preset não encontrado no SoundFont selecionado");
 }
 
+void StudioController::replaceLayerPreset(int trackIndex, int layerIndex,
+                                              const QString &soundFontName, int presetIndex)
+{
+    if (!m_synth || !validLayerIndex(trackIndex, layerIndex) || soundFontName.isEmpty()) {
+        setStatus(QStringLiteral("Selecione uma camada, SoundFont e preset válidos"));
+        return;
+    }
+
+    const int soundFontIndex = m_soundFonts.indexOf(soundFontName);
+    if (soundFontIndex < 0 || soundFontIndex >= m_soundFontIds.size()) {
+        setStatus(QStringLiteral("SoundFont selecionado não está carregado"));
+        return;
+    }
+
+    const int soundFontId = m_soundFontIds.at(soundFontIndex);
+    fluid_sfont_t *soundFont = fluid_synth_get_sfont_by_id(m_synth, soundFontId);
+    if (!soundFont)
+        return;
+
+    fluid_sfont_iteration_start(soundFont);
+    fluid_preset_t *preset = nullptr;
+    int index = 0;
+    while ((preset = fluid_sfont_iteration_next(soundFont)) != nullptr) {
+        if (index++ != presetIndex)
+            continue;
+
+        const int bank = fluid_preset_get_banknum(preset);
+        const int program = fluid_preset_get_num(preset);
+        InstrumentLayer &layer = m_tracks[trackIndex].layers[layerIndex];
+
+        fluid_synth_all_sounds_off(m_synth, layer.synthChannel);
+        if (fluid_synth_program_select(m_synth, layer.synthChannel,
+                                       soundFontId, bank, program) != FLUID_OK) {
+            setStatus(QStringLiteral("O FluidSynth não conseguiu substituir o preset"));
+            return;
+        }
+
+        layer.soundFontId = soundFontId;
+        layer.bank = bank;
+        layer.program = program;
+        layer.soundFontName = soundFontName;
+        layer.soundFontPath = m_soundFontPaths.value(soundFontIndex);
+        layer.presetName = QString::fromUtf8(fluid_preset_get_name(preset));
+
+        applyTrackMix(trackIndex);
+        setStatus(QStringLiteral("Preset substituído: %1").arg(layer.presetName));
+        return;
+    }
+
+    setStatus(QStringLiteral("Preset não encontrado no SoundFont selecionado"));
+}
+
 void StudioController::removeLayer(int trackIndex, int layerIndex)
 {
     if (!validLayerIndex(trackIndex, layerIndex))
@@ -1207,6 +1320,50 @@ void StudioController::setLayerChorusSend(int trackIndex, int layerIndex, int va
         return;
     m_tracks[trackIndex].layers[layerIndex].chorusSend = std::clamp(value, 0, 127);
     applyTrackMix(trackIndex);
+}
+
+void StudioController::setLayerSynthesisParameter(int trackIndex, int layerIndex,
+                                                       const QString &parameter, double value)
+{
+    if (!validLayerIndex(trackIndex, layerIndex) || !std::isfinite(value))
+        return;
+
+    InstrumentLayer &layer = m_tracks[trackIndex].layers[layerIndex];
+    if (parameter == QStringLiteral("ampAttackScale"))
+        layer.ampAttackScale = std::clamp(value, 0.125, 8.0);
+    else if (parameter == QStringLiteral("ampDecayScale"))
+        layer.ampDecayScale = std::clamp(value, 0.125, 8.0);
+    else if (parameter == QStringLiteral("ampSustainDb"))
+        layer.ampSustainDb = std::clamp(value, 0.0, 48.0);
+    else if (parameter == QStringLiteral("ampReleaseScale"))
+        layer.ampReleaseScale = std::clamp(value, 0.125, 8.0);
+    else if (parameter == QStringLiteral("filterAttackScale"))
+        layer.filterAttackScale = std::clamp(value, 0.125, 8.0);
+    else if (parameter == QStringLiteral("filterDecayScale"))
+        layer.filterDecayScale = std::clamp(value, 0.125, 8.0);
+    else if (parameter == QStringLiteral("filterSustainPercent"))
+        layer.filterSustainPercent = std::clamp(value, 0.0, 100.0);
+    else if (parameter == QStringLiteral("filterReleaseScale"))
+        layer.filterReleaseScale = std::clamp(value, 0.125, 8.0);
+    else if (parameter == QStringLiteral("filterCutoffHz"))
+        layer.filterCutoffHz = std::clamp(value, 20.0, 20000.0);
+    else if (parameter == QStringLiteral("filterResonanceCb"))
+        layer.filterResonanceCb = std::clamp(value, 0.0, 960.0);
+    else if (parameter == QStringLiteral("filterEnvAmountCents"))
+        layer.filterEnvAmountCents = std::clamp(value, -12000.0, 12000.0);
+    else if (parameter == QStringLiteral("vibratoRateScale"))
+        layer.vibratoRateScale = std::clamp(value, 0.1, 10.0);
+    else if (parameter == QStringLiteral("vibratoDepthCents"))
+        layer.vibratoDepthCents = std::clamp(value, 0.0, 1200.0);
+    else if (parameter == QStringLiteral("transposeSemitones"))
+        layer.transposeSemitones = std::clamp(value, -24.0, 24.0);
+    else if (parameter == QStringLiteral("fineTuneCents"))
+        layer.fineTuneCents = std::clamp(value, -100.0, 100.0);
+    else
+        return;
+
+    applyLayerSynthesis(layer);
+    scheduleTracksChanged();
 }
 
 void StudioController::testLayer(int trackIndex, int layerIndex)
@@ -1335,9 +1492,56 @@ void StudioController::setEffects(bool reverb, bool chorus)
     m_reverb = reverb;
     m_chorus = chorus;
     if (m_synth) {
-        fluid_synth_set_reverb_on(m_synth, reverb ? 1 : 0);
-        fluid_synth_set_chorus_on(m_synth, chorus ? 1 : 0);
+        fluid_synth_reverb_on(m_synth, -1, reverb ? 1 : 0);
+        fluid_synth_chorus_on(m_synth, -1, chorus ? 1 : 0);
     }
+    emit effectsChanged();
+}
+
+void StudioController::applyEffectParameters()
+{
+    if (!m_synth)
+        return;
+
+    fluid_synth_set_reverb_group_roomsize(m_synth, -1, m_reverbRoomSize);
+    fluid_synth_set_reverb_group_damp(m_synth, -1, m_reverbDamping);
+    fluid_synth_set_reverb_group_width(m_synth, -1, m_reverbWidth);
+    fluid_synth_set_reverb_group_level(m_synth, -1, m_reverbLevel);
+
+    fluid_synth_set_chorus_group_nr(m_synth, -1, m_chorusVoices);
+    fluid_synth_set_chorus_group_level(m_synth, -1, m_chorusLevel);
+    fluid_synth_set_chorus_group_speed(m_synth, -1, m_chorusSpeed);
+    fluid_synth_set_chorus_group_depth(m_synth, -1, m_chorusDepth);
+    fluid_synth_set_chorus_group_type(m_synth, -1, m_chorusType);
+}
+
+void StudioController::setReverbParameters(double roomSize, double damping,
+                                           double width, double level)
+{
+    if (!std::isfinite(roomSize) || !std::isfinite(damping) ||
+        !std::isfinite(width) || !std::isfinite(level))
+        return;
+
+    m_reverbRoomSize = std::clamp(roomSize, 0.0, 1.0);
+    m_reverbDamping = std::clamp(damping, 0.0, 1.0);
+    m_reverbWidth = std::clamp(width, 0.0, 100.0);
+    m_reverbLevel = std::clamp(level, 0.0, 1.0);
+    applyEffectParameters();
+    emit effectsChanged();
+}
+
+void StudioController::setChorusParameters(int voices, double level, double speed,
+                                           double depth, int type)
+{
+    if (!std::isfinite(level) || !std::isfinite(speed) || !std::isfinite(depth))
+        return;
+
+    m_chorusVoices = std::clamp(voices, 0, 99);
+    m_chorusLevel = std::clamp(level, 0.0, 10.0);
+    m_chorusSpeed = std::clamp(speed, 0.1, 5.0);
+    m_chorusDepth = std::clamp(depth, 0.0, 21.0);
+    m_chorusType = std::clamp(type, 0, 1);
+    applyEffectParameters();
     emit effectsChanged();
 }
 
@@ -1361,11 +1565,20 @@ QStringList StudioController::scenes() const
 QJsonObject StudioController::captureScene() const
 {
     QJsonObject scene;
-    scene.insert(QStringLiteral("version"), 3);
+    scene.insert(QStringLiteral("version"), 4);
     scene.insert(QStringLiteral("soundFont"), m_activeSoundFont);
     scene.insert(QStringLiteral("reverb"), m_reverb);
     scene.insert(QStringLiteral("chorus"), m_chorus);
     scene.insert(QStringLiteral("masterVolume"), m_masterVolume);
+    scene.insert(QStringLiteral("reverbRoomSize"), m_reverbRoomSize);
+    scene.insert(QStringLiteral("reverbDamping"), m_reverbDamping);
+    scene.insert(QStringLiteral("reverbWidth"), m_reverbWidth);
+    scene.insert(QStringLiteral("reverbLevel"), m_reverbLevel);
+    scene.insert(QStringLiteral("chorusVoices"), m_chorusVoices);
+    scene.insert(QStringLiteral("chorusLevel"), m_chorusLevel);
+    scene.insert(QStringLiteral("chorusSpeed"), m_chorusSpeed);
+    scene.insert(QStringLiteral("chorusDepth"), m_chorusDepth);
+    scene.insert(QStringLiteral("chorusType"), m_chorusType);
 
     QJsonArray tracks;
     for (const Track &track : m_tracks) {
@@ -1395,6 +1608,21 @@ QJsonObject StudioController::captureScene() const
             layerObject.insert(QStringLiteral("highKey"), layer.highKey);
             layerObject.insert(QStringLiteral("reverbSend"), layer.reverbSend);
             layerObject.insert(QStringLiteral("chorusSend"), layer.chorusSend);
+            layerObject.insert(QStringLiteral("ampAttackScale"), layer.ampAttackScale);
+            layerObject.insert(QStringLiteral("ampDecayScale"), layer.ampDecayScale);
+            layerObject.insert(QStringLiteral("ampSustainDb"), layer.ampSustainDb);
+            layerObject.insert(QStringLiteral("ampReleaseScale"), layer.ampReleaseScale);
+            layerObject.insert(QStringLiteral("filterAttackScale"), layer.filterAttackScale);
+            layerObject.insert(QStringLiteral("filterDecayScale"), layer.filterDecayScale);
+            layerObject.insert(QStringLiteral("filterSustainPercent"), layer.filterSustainPercent);
+            layerObject.insert(QStringLiteral("filterReleaseScale"), layer.filterReleaseScale);
+            layerObject.insert(QStringLiteral("filterCutoffHz"), layer.filterCutoffHz);
+            layerObject.insert(QStringLiteral("filterResonanceCb"), layer.filterResonanceCb);
+            layerObject.insert(QStringLiteral("filterEnvAmountCents"), layer.filterEnvAmountCents);
+            layerObject.insert(QStringLiteral("vibratoRateScale"), layer.vibratoRateScale);
+            layerObject.insert(QStringLiteral("vibratoDepthCents"), layer.vibratoDepthCents);
+            layerObject.insert(QStringLiteral("transposeSemitones"), layer.transposeSemitones);
+            layerObject.insert(QStringLiteral("fineTuneCents"), layer.fineTuneCents);
             layers.append(layerObject);
         }
         trackObject.insert(QStringLiteral("layers"), layers);
@@ -1414,7 +1642,7 @@ bool StudioController::validateSceneObject(const QJsonObject &scene, QString *er
 
     const QJsonValue versionValue = scene.value(QStringLiteral("version"));
     const int version = versionValue.isUndefined() ? 0 : versionValue.toInt(-1);
-    if (version < 0 || version > 3)
+    if (version < 0 || version > 4)
         return fail(QStringLiteral("Versão de cena não suportada."));
 
     const QJsonValue masterVolume = scene.value(QStringLiteral("masterVolume"));
@@ -1444,6 +1672,17 @@ bool StudioController::validateSceneObject(const QJsonObject &scene, QString *er
     auto isRealOrMissing = [&isRealInRange](const QJsonValue &value, double minimum, double maximum) {
         return value.isUndefined() || isRealInRange(value, minimum, maximum);
     };
+
+    if (!isRealOrMissing(scene.value(QStringLiteral("reverbRoomSize")), 0.0, 1.0) ||
+        !isRealOrMissing(scene.value(QStringLiteral("reverbDamping")), 0.0, 1.0) ||
+        !isRealOrMissing(scene.value(QStringLiteral("reverbWidth")), 0.0, 100.0) ||
+        !isRealOrMissing(scene.value(QStringLiteral("reverbLevel")), 0.0, 1.0) ||
+        !isIntOrMissing(scene.value(QStringLiteral("chorusVoices")), 0, 99) ||
+        !isRealOrMissing(scene.value(QStringLiteral("chorusLevel")), 0.0, 10.0) ||
+        !isRealOrMissing(scene.value(QStringLiteral("chorusSpeed")), 0.1, 5.0) ||
+        !isRealOrMissing(scene.value(QStringLiteral("chorusDepth")), 0.0, 21.0) ||
+        !isIntOrMissing(scene.value(QStringLiteral("chorusType")), 0, 1))
+        return fail(QStringLiteral("Parâmetros globais de efeitos inválidos."));
 
     if (version >= 3) {
         const QJsonValue tracksValue = scene.value(QStringLiteral("tracks"));
@@ -1502,7 +1741,22 @@ bool StudioController::validateSceneObject(const QJsonObject &scene, QString *er
                     !isIntOrMissing(layer.value(QStringLiteral("lowKey")), 0, 127) ||
                     !isIntOrMissing(layer.value(QStringLiteral("highKey")), 0, 127) ||
                     !isIntOrMissing(layer.value(QStringLiteral("reverbSend")), 0, 127) ||
-                    !isIntOrMissing(layer.value(QStringLiteral("chorusSend")), 0, 127))
+                    !isIntOrMissing(layer.value(QStringLiteral("chorusSend")), 0, 127) ||
+                    !isRealOrMissing(layer.value(QStringLiteral("ampAttackScale")), 0.125, 8.0) ||
+                    !isRealOrMissing(layer.value(QStringLiteral("ampDecayScale")), 0.125, 8.0) ||
+                    !isRealOrMissing(layer.value(QStringLiteral("ampSustainDb")), 0.0, 48.0) ||
+                    !isRealOrMissing(layer.value(QStringLiteral("ampReleaseScale")), 0.125, 8.0) ||
+                    !isRealOrMissing(layer.value(QStringLiteral("filterAttackScale")), 0.125, 8.0) ||
+                    !isRealOrMissing(layer.value(QStringLiteral("filterDecayScale")), 0.125, 8.0) ||
+                    !isRealOrMissing(layer.value(QStringLiteral("filterSustainPercent")), 0.0, 100.0) ||
+                    !isRealOrMissing(layer.value(QStringLiteral("filterReleaseScale")), 0.125, 8.0) ||
+                    !isRealOrMissing(layer.value(QStringLiteral("filterCutoffHz")), 20.0, 20000.0) ||
+                    !isRealOrMissing(layer.value(QStringLiteral("filterResonanceCb")), 0.0, 960.0) ||
+                    !isRealOrMissing(layer.value(QStringLiteral("filterEnvAmountCents")), -12000.0, 12000.0) ||
+                    !isRealOrMissing(layer.value(QStringLiteral("vibratoRateScale")), 0.1, 10.0) ||
+                    !isRealOrMissing(layer.value(QStringLiteral("vibratoDepthCents")), 0.0, 1200.0) ||
+                    !isRealOrMissing(layer.value(QStringLiteral("transposeSemitones")), -24.0, 24.0) ||
+                    !isRealOrMissing(layer.value(QStringLiteral("fineTuneCents")), -100.0, 100.0))
                     return fail(QStringLiteral("Parâmetros de instrumento inválidos."));
                 const int low = layer.value(QStringLiteral("lowKey")).toInt(0);
                 const int high = layer.value(QStringLiteral("highKey")).toInt(127);
@@ -1588,6 +1842,17 @@ void StudioController::applyScene(const QJsonObject &scene)
     setEffects(scene.value(QStringLiteral("reverb")).toBool(true),
                scene.value(QStringLiteral("chorus")).toBool(true));
     setMasterVolume(scene.value(QStringLiteral("masterVolume")).toDouble(m_masterVolume));
+    // Cenas v0–v3 não armazenavam parâmetros detalhados: restaurar os defaults
+    // nativos do FluidSynth 2.4.x, em vez de reaproveitar valores de outra cena.
+    setReverbParameters(scene.value(QStringLiteral("reverbRoomSize")).toDouble(0.2),
+                        scene.value(QStringLiteral("reverbDamping")).toDouble(0.0),
+                        scene.value(QStringLiteral("reverbWidth")).toDouble(100.0),
+                        scene.value(QStringLiteral("reverbLevel")).toDouble(0.9));
+    setChorusParameters(scene.value(QStringLiteral("chorusVoices")).toInt(3),
+                        scene.value(QStringLiteral("chorusLevel")).toDouble(0.6),
+                        scene.value(QStringLiteral("chorusSpeed")).toDouble(0.2),
+                        scene.value(QStringLiteral("chorusDepth")).toDouble(4.25),
+                        scene.value(QStringLiteral("chorusType")).toInt(FLUID_CHORUS_MOD_SINE));
 
     const int version = scene.value(QStringLiteral("version")).toInt(0);
     QVector<QJsonObject> trackObjects;
@@ -1696,6 +1961,21 @@ void StudioController::applyScene(const QJsonObject &scene)
             layer.highKey = std::clamp(layerObject.value(QStringLiteral("highKey")).toInt(127), 0, 127);
             layer.reverbSend = std::clamp(layerObject.value(QStringLiteral("reverbSend")).toInt(ReverbTrimNeutral), 0, 127);
             layer.chorusSend = std::clamp(layerObject.value(QStringLiteral("chorusSend")).toInt(0), 0, 127);
+            layer.ampAttackScale = std::clamp(layerObject.value(QStringLiteral("ampAttackScale")).toDouble(1.0), 0.125, 8.0);
+            layer.ampDecayScale = std::clamp(layerObject.value(QStringLiteral("ampDecayScale")).toDouble(1.0), 0.125, 8.0);
+            layer.ampSustainDb = std::clamp(layerObject.value(QStringLiteral("ampSustainDb")).toDouble(0.0), 0.0, 48.0);
+            layer.ampReleaseScale = std::clamp(layerObject.value(QStringLiteral("ampReleaseScale")).toDouble(1.0), 0.125, 8.0);
+            layer.filterAttackScale = std::clamp(layerObject.value(QStringLiteral("filterAttackScale")).toDouble(1.0), 0.125, 8.0);
+            layer.filterDecayScale = std::clamp(layerObject.value(QStringLiteral("filterDecayScale")).toDouble(1.0), 0.125, 8.0);
+            layer.filterSustainPercent = std::clamp(layerObject.value(QStringLiteral("filterSustainPercent")).toDouble(100.0), 0.0, 100.0);
+            layer.filterReleaseScale = std::clamp(layerObject.value(QStringLiteral("filterReleaseScale")).toDouble(1.0), 0.125, 8.0);
+            layer.filterCutoffHz = std::clamp(layerObject.value(QStringLiteral("filterCutoffHz")).toDouble(20000.0), 20.0, 20000.0);
+            layer.filterResonanceCb = std::clamp(layerObject.value(QStringLiteral("filterResonanceCb")).toDouble(0.0), 0.0, 960.0);
+            layer.filterEnvAmountCents = std::clamp(layerObject.value(QStringLiteral("filterEnvAmountCents")).toDouble(0.0), -12000.0, 12000.0);
+            layer.vibratoRateScale = std::clamp(layerObject.value(QStringLiteral("vibratoRateScale")).toDouble(1.0), 0.1, 10.0);
+            layer.vibratoDepthCents = std::clamp(layerObject.value(QStringLiteral("vibratoDepthCents")).toDouble(0.0), 0.0, 1200.0);
+            layer.transposeSemitones = std::clamp(layerObject.value(QStringLiteral("transposeSemitones")).toDouble(0.0), -24.0, 24.0);
+            layer.fineTuneCents = std::clamp(layerObject.value(QStringLiteral("fineTuneCents")).toDouble(0.0), -100.0, 100.0);
             layer.soundFontName = fontName;
             layer.soundFontPath = m_soundFontPaths.value(fontIndex, fontPath);
 

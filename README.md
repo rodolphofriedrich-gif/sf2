@@ -32,11 +32,13 @@ O mixer agora trabalha com **faixas**, e não mais com um canal MIDI fixo por st
 - O projeto inicia com 8 faixas e permite criar, duplicar ou excluir faixas até o limite de 16.
 - Cada faixa recebe um canal MIDI de entrada (MIDI 1 a 16) ou **Todos**.
 - Mais de uma faixa pode receber o mesmo canal MIDI.
-- A página mostra até 8 faixas por vez, com paginação 1–8 e 9–16.
+- As até 16 faixas ficam empilhadas verticalmente em uma lista com rolagem, sem paginação.
 - Cada faixa possui nome, volume, pan, mute, solo, Reverb, Chorus e Panic individual.
 - Cada faixa pode conter várias camadas de instrumentos SoundFont.
 - Cada instrumento possui volume, pan, mute, solo, zona de teclado e trim individual de Reverb/Chorus.
 - Fader de faixa e volume do instrumento são multiplicados. O pan efetivo combina o pan da faixa com o deslocamento do instrumento.
+- Cada faixa usa duas linhas: identificação/MIDI/instrumento na primeira; PAN, envios, M/S/PANIC e volume na segunda. Nome e SoundFont usam reticências e dica com o conteúdo completo.
+- A interface usa paleta grafite/violeta, seleção visual com barra lateral colorida e LED de atividade MIDI por canal recebido.
 - O solo de faixa é exclusivo; o solo de instrumento atua somente dentro da faixa correspondente.
 
 ### Fórmulas de mixagem
@@ -64,21 +66,23 @@ CC7 e CC10 recebidos do controlador atualizam o volume e o pan das faixas que re
 - Histórico dos dez eventos MIDI mais recentes e logs categorizados.
 - Botão PANIC global e Panic por faixa.
 - Busca de SoundFonts e presets.
+- Edição por camada de ADSR de amplitude e filtro, cutoff/resonância low-pass SF2, envelope de filtro, vibrato, transposição e fine tune.
+- Reverb e Chorus globais com parâmetros reais do motor FluidSynth (room size/damping/width/level; voices/level/rate/depth/waveform).
 - Arrastar e soltar SF2/SF3 na janela e abertura por linha de comando.
 - Cenas com salvamento atômico, renomeação, duplicação, importação e exportação.
 - Integração com o desktop Linux, ícone SVG, metadados AppStream e pacote DEB.
 
 ## Cenas e compatibilidade
 
-O schema atual é a versão 3 e salva faixas, canais de entrada, camadas e todos os parâmetros independentes.
+O schema atual é a versão 4 e salva faixas, canais de entrada, camadas, parâmetros de síntese por camada e ajustes globais dos efeitos nativos.
 
-Cenas anteriores (sem versão e schemas 1 e 2) são migradas automaticamente para 16 faixas: cada canal antigo vira uma faixa, mantendo volume, pan, mute, solo, sends e instrumentos. Os novos controles por instrumento recebem valores neutros para preservar a mixagem anterior.
+Cenas anteriores (sem versão e schemas 1, 2 e 3) continuam compatíveis. Os controles novos recebem valores neutros ao migrar, preservando a mixagem original.
 
 O formato e as regras estão em [docs/TRACK_MIXER.md](docs/TRACK_MIXER.md).
 
 ## Organização da interface
 
-A interface usa Qt Quick/QML e tema escuro grafite. Os tokens visuais ficam em `qml/StudioTheme.qml`; `Main.qml` coordena navegação e estado compartilhado. O mixer está dividido entre `MixerPage.qml`, `MidiTrackStrip.qml` e `InstrumentLayerPopup.qml`.
+A interface usa Qt Quick/QML e tema escuro grafite/violeta. O workspace elimina a sidebar e divide a área em Track Stack vertical à esquerda (aproximadamente 44%) e Inspector/Rack à direita (aproximadamente 56%). As faixas usam duas linhas para evitar sobreposição. O Inspector permite manter vários módulos abertos e reúne instrumentos, envelopes, filtro, vibrato, efeitos nativos, cenas, SoundFonts/presets, áudio/MIDI e configurações. O Master e Panic global ficam no cabeçalho; teclado virtual e atividade MIDI recente ficam no rodapé.
 
 O `StudioController` ainda concentra o estado do motor, MIDI, mixagem e cenas. A extração em serviços menores permanece planejada, mas não é feita junto desta mudança para reduzir o risco de regressões no áudio em tempo real.
 
@@ -86,8 +90,11 @@ O `StudioController` ainda concentra o estado do motor, MIDI, mixagem e cenas. A
 
 - O carregamento de SoundFont continua síncrono.
 - O polling MIDI ALSA foi mantido por estabilidade.
-- Não há medidores RMS/Peak reais por faixa.
-- Delay, Compressor, edição de timbre por NRPN, MIDI Learn, playback de arquivos MIDI, MIDI Clock/MTC e render WAV no aplicativo ainda não estão implementados.
-- Preferências persistentes e tradução completa PT/EN ainda não estão implementadas.
+- Não há medidores RMS/Peak reais por faixa nem medidor L/R do Master; a interface não recebe esses níveis do caminho de áudio.
+- Seleção de dispositivo de saída, taxa de amostragem e buffer ainda não estão expostos no Inspector.
+- O filtro atualmente é o low-pass nativo do SoundFont; high-pass, band-pass e notch não estão disponíveis neste caminho.
+- Delay, EQ, Drive, Compressor, MIDI Learn, playback de arquivos MIDI, MIDI Clock/MTC e render WAV no aplicativo ainda não estão implementados.
+- O VU L/R do Master e os medidores RMS/Peak por faixa continuam pendentes: o driver de áudio atual não publica amostras/níveis à interface.
+- Preferências persistentes, seleção de saída/taxa/buffer pela interface, atalhos configuráveis e tradução completa PT/EN ainda não estão implementados.
 
 O aplicativo não altera a instalação global do FluidSynth nem as configurações de áudio/MIDI do sistema, Qsynth ou REAPER.

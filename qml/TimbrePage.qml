@@ -15,7 +15,7 @@ Item {
         RowLayout {
             Label { text: "EDIÇÃO DE TIMBRE"; color: appWindow.textMain; font.pixelSize: 19; font.bold: true }
             Item { Layout.fillWidth: true }
-            Label { text: "PAINEL DE SÍNTESE"; color: appWindow.accent; font.pixelSize: 10 }
+            Label { text: "PAINEL DE SÍNTESE"; color: appWindow.accent; font.pixelSize: 12 }
         }
 
         Label {
@@ -52,7 +52,7 @@ Item {
                         Label {
                             text: modelData.section
                             color: appWindow.theme.sectionHeader
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                             font.bold: true
                         }
 
@@ -84,7 +84,7 @@ Item {
         Label {
             text: "A disponibilidade de cada parâmetro dependerá do instrumento e dos recursos reais do motor."
             color: appWindow.accent
-            font.pixelSize: 10
+            font.pixelSize: 12
         }
     }
 }

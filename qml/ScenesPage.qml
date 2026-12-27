@@ -19,14 +19,18 @@ Item {
                 text: "Importar JSON"
                 onClicked: studio.importScene()
                 palette.buttonText: appWindow.textMain
-                background: Rectangle { color: appWindow.theme.surfaceRaised; radius: 7; border.color: appWindow.line }
+                Layout.minimumHeight: 34
+                font.pixelSize: 11
+                background: Rectangle { color: appWindow.theme.surfaceRaised; radius: 7; border.color: parent.visualFocus ? appWindow.accent : appWindow.line; border.width: parent.visualFocus ? 2 : 1 }
             }
             Button {
                 text: "+ Nova cena"
                 enabled: studio.engineRunning
                 onClicked: appWindow.openNewSceneDialog()
                 palette.buttonText: appWindow.theme.textStrong
-                background: Rectangle { color: appWindow.theme.buttonBg; radius: 7; border.color: appWindow.theme.buttonBorder }
+                Layout.minimumHeight: 34
+                font.pixelSize: 11
+                background: Rectangle { color: appWindow.theme.buttonBg; radius: 7; border.color: parent.visualFocus ? appWindow.textStrong : appWindow.theme.buttonBorder; border.width: parent.visualFocus ? 2 : 1 }
             }
         }
 
@@ -40,7 +44,7 @@ Item {
             visible: !studio.engineRunning
             text: "Ligue o motor para salvar uma cena. Ao carregar uma cena, o motor será iniciado automaticamente."
             color: appWindow.accent
-            font.pixelSize: 10
+            font.pixelSize: 12
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
         }
@@ -68,7 +72,7 @@ Item {
                         anchors.fill: parent
                         Label { text: "▣"; color: appWindow.accent; font.pixelSize: 24 }
                         Label { text: modelData; color: appWindow.textMain; font.pixelSize: 15; font.bold: true }
-                        Label { text: "Cena salva • " + modelData; color: appWindow.textMuted; font.pixelSize: 10 }
+                        Label { text: "Cena salva • " + modelData; color: appWindow.textMuted; font.pixelSize: 11 }
                         Item { Layout.fillHeight: true }
 
                         RowLayout {

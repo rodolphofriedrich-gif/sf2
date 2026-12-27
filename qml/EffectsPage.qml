@@ -100,7 +100,7 @@ Item {
         Label {
             text: "Os parâmetros serão habilitados após a integração com o FluidSynth."
             color: appWindow.accent
-            font.pixelSize: 10
+            font.pixelSize: 12
         }
     }
 }

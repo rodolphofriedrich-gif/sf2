@@ -9,62 +9,65 @@ Dial {
     property var theme: null
     signal resetRequested()
 
-    readonly property color _outerBg:      control.theme ? control.theme.knobOuterBg      : "#151719"
-    readonly property color _outerBorder:  control.theme ? control.theme.knobOuterBorder  : "#777873"
-    readonly property color _innerBg:      control.theme ? control.theme.knobInnerBg      : "#2B2D2F"
-    readonly property color _innerBorder:  control.theme ? control.theme.knobInnerBorder  : "#555753"
-    readonly property color _pointer:      control.theme ? control.theme.knobPointer      : "#D6A34A"
-    readonly property color _captionColor: control.theme ? control.theme.knobCaption      : "#B7B4AA"
+    readonly property color _outerBg:      control.theme ? control.theme.knobOuterBg : "#151520"
+    readonly property color _outerBorder:  control.theme ? control.theme.knobOuterBorder : "#3D3D56"
+    readonly property color _innerBg:      control.theme ? control.theme.knobInnerBg : "#1E1E29"
+    readonly property color _innerBorder:  control.theme ? control.theme.knobInnerBorder : "#3D3D56"
+    readonly property color _pointer:      control.theme ? control.theme.knobPointer : "#C4B5FD"
+    readonly property color _captionColor: control.theme ? control.theme.knobCaption : "#B4B2C8"
 
+    implicitWidth: 58
+    implicitHeight: 69
     hoverEnabled: true
-    ToolTip.visible: hovered && pressed
-    ToolTip.delay: 250
-    ToolTip.text: control.caption + ": " + Math.round(control.value) + control.suffix
-
-    implicitWidth: 78
-    implicitHeight: 92
+    activeFocusOnTab: true
+    inputMode: Dial.Vertical
     from: 0
     to: 100
     value: 50
-    snapMode: Dial.SnapAlways
     stepSize: 1
+    snapMode: Dial.NoSnap
+
+    ToolTip.visible: hovered && pressed
+    ToolTip.delay: 180
+    ToolTip.text: control.caption + ": " + Math.round(control.value) + control.suffix
 
     background: Item {
-        // Handler no mesmo alvo dos cliques — observa duplo clique sem
-        // substituir o gesto de arrastar usado para alterar o valor.
         TapHandler {
             acceptedButtons: Qt.LeftButton
             gesturePolicy: TapHandler.WithinBounds
             onDoubleTapped: control.resetRequested()
         }
+
         Rectangle {
             anchors.centerIn: parent
-            anchors.verticalCenterOffset: -6
-            width: Math.min(parent.width, parent.height - 14)
-            height: width
-            radius: width / 2
+            anchors.verticalCenterOffset: -5
+            width: 44
+            height: 44
+            radius: 22
             color: control._outerBg
-            border.color: control._outerBorder
-            border.width: 2
+            border.color: control.visualFocus || control.hovered || control.pressed
+                          ? control.theme.accent : control._outerBorder
+            border.width: 1.5
         }
         Rectangle {
             anchors.centerIn: parent
-            anchors.verticalCenterOffset: -6
-            width: Math.min(parent.width, parent.height - 24)
-            height: width
-            radius: width / 2
+            anchors.verticalCenterOffset: -5
+            width: 37
+            height: 37
+            radius: 18.5
             color: control._innerBg
             border.color: control._innerBorder
             border.width: 1
         }
         Rectangle {
-            width: 3
-            height: Math.max(15, Math.min(24, parent.height * 0.25))
+            width: 2.5
+            height: 14
             radius: 2
             color: control._pointer
             x: parent.width / 2 - width / 2
-            y: parent.height / 2 - height - 6
-            rotation: -135 + ((control.value - control.from) / (control.to - control.from)) * 270
+            y: parent.height / 2 - height - 5
+            rotation: -135 + ((control.value - control.from) /
+                              Math.max(1, control.to - control.from)) * 270
             transformOrigin: Item.Bottom
         }
     }
@@ -74,8 +77,14 @@ Dial {
     Label {
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
-        text: control.caption + (control.suffix.length ? "  " + control.suffix : "")
+        width: parent.width
+        horizontalAlignment: Text.AlignHCenter
+        text: control.caption
         color: control._captionColor
-        font.pixelSize: 10
+        font.pixelSize: 11
+        elide: Text.ElideRight
     }
+
+    Behavior on scale { NumberAnimation { duration: 90 } }
+    onHoveredChanged: scale = hovered ? 1.03 : 1.0
 }

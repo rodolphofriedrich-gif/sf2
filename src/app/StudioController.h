@@ -28,6 +28,15 @@ class StudioController final : public QObject
     Q_PROPERTY(QString activeSoundFont READ activeSoundFont NOTIFY soundFontsChanged)
     Q_PROPERTY(bool reverbEnabled READ reverbEnabled NOTIFY effectsChanged)
     Q_PROPERTY(bool chorusEnabled READ chorusEnabled NOTIFY effectsChanged)
+    Q_PROPERTY(double reverbRoomSize READ reverbRoomSize NOTIFY effectsChanged)
+    Q_PROPERTY(double reverbDamping READ reverbDamping NOTIFY effectsChanged)
+    Q_PROPERTY(double reverbWidth READ reverbWidth NOTIFY effectsChanged)
+    Q_PROPERTY(double reverbLevel READ reverbLevel NOTIFY effectsChanged)
+    Q_PROPERTY(int chorusVoices READ chorusVoices NOTIFY effectsChanged)
+    Q_PROPERTY(double chorusLevel READ chorusLevel NOTIFY effectsChanged)
+    Q_PROPERTY(double chorusSpeed READ chorusSpeed NOTIFY effectsChanged)
+    Q_PROPERTY(double chorusDepth READ chorusDepth NOTIFY effectsChanged)
+    Q_PROPERTY(int chorusType READ chorusType NOTIFY effectsChanged)
     Q_PROPERTY(double masterVolume READ masterVolume NOTIFY masterVolumeChanged)
     Q_PROPERTY(QVariantList tracks READ tracks NOTIFY tracksChanged)
 
@@ -44,6 +53,15 @@ public:
     QString activeSoundFont() const { return m_activeSoundFont; }
     bool reverbEnabled() const { return m_reverb; }
     bool chorusEnabled() const { return m_chorus; }
+    double reverbRoomSize() const { return m_reverbRoomSize; }
+    double reverbDamping() const { return m_reverbDamping; }
+    double reverbWidth() const { return m_reverbWidth; }
+    double reverbLevel() const { return m_reverbLevel; }
+    int chorusVoices() const { return m_chorusVoices; }
+    double chorusLevel() const { return m_chorusLevel; }
+    double chorusSpeed() const { return m_chorusSpeed; }
+    double chorusDepth() const { return m_chorusDepth; }
+    int chorusType() const { return m_chorusType; }
     double masterVolume() const { return m_masterVolume; }
     QVariantList tracks() const;
     QVariantList midiDevices() const { return m_midiDevices; }
@@ -63,6 +81,7 @@ public:
     Q_INVOKABLE QStringList presetsForSoundFont(const QString &name) const;
     Q_INVOKABLE void selectPreset(int trackIndex, int presetIndex);
     Q_INVOKABLE void selectPreset(int trackIndex, const QString &soundFontName, int presetIndex);
+    Q_INVOKABLE void replaceLayerPreset(int trackIndex, int layerIndex, const QString &soundFontName, int presetIndex);
 
     Q_INVOKABLE int addTrack();
     Q_INVOKABLE void removeTrack(int trackIndex);
@@ -87,6 +106,8 @@ public:
     // Reverb usa 64 como trim neutro; Chorus usa 0 como offset neutro.
     Q_INVOKABLE void setLayerReverbSend(int trackIndex, int layerIndex, int value);
     Q_INVOKABLE void setLayerChorusSend(int trackIndex, int layerIndex, int value);
+    Q_INVOKABLE void setLayerSynthesisParameter(int trackIndex, int layerIndex,
+                                                const QString &parameter, double value);
     Q_INVOKABLE void testLayer(int trackIndex, int layerIndex);
 
     Q_INVOKABLE void noteOn(int midiChannel, int key, int velocity);
@@ -101,6 +122,10 @@ public:
     static bool validateSceneObject(const QJsonObject &scene, QString *errorMessage = nullptr);
     Q_INVOKABLE void setMasterVolume(double value);
     Q_INVOKABLE void setEffects(bool reverb, bool chorus);
+    Q_INVOKABLE void setReverbParameters(double roomSize, double damping,
+                                         double width, double level);
+    Q_INVOKABLE void setChorusParameters(int voices, double level, double speed,
+                                         double depth, int type);
 
     Q_INVOKABLE void saveScene(const QString &name);
     Q_INVOKABLE bool loadScene(const QString &name);
@@ -139,6 +164,21 @@ private:
         int highKey = 127;
         int reverbSend = 64; // 64 = posição neutra do trim da faixa
         int chorusSend = 0;  // 0 = nenhum offset adicional
+        double ampAttackScale = 1.0;
+        double ampDecayScale = 1.0;
+        double ampSustainDb = 0.0;
+        double ampReleaseScale = 1.0;
+        double filterAttackScale = 1.0;
+        double filterDecayScale = 1.0;
+        double filterSustainPercent = 100.0;
+        double filterReleaseScale = 1.0;
+        double filterCutoffHz = 20000.0;
+        double filterResonanceCb = 0.0;
+        double filterEnvAmountCents = 0.0;
+        double vibratoRateScale = 1.0;
+        double vibratoDepthCents = 0.0;
+        double transposeSemitones = 0.0;
+        double fineTuneCents = 0.0;
         QString soundFontName;
         QString soundFontPath;
         QString presetName;
@@ -173,7 +213,9 @@ private:
     bool trackIsAudible(int trackIndex) const;
     bool layerIsAudible(int trackIndex, int layerIndex) const;
     void applyTrackMix(int trackIndex);
+    void applyLayerSynthesis(const InstrumentLayer &layer);
     void applyAllTrackMix();
+    void applyEffectParameters();
     void silenceTrack(int trackIndex);
     void setStatus(const QString &message);
     void recordMidiEvent(int type, int channel, int data1, int data2);
@@ -203,6 +245,15 @@ private:
     QString m_activeSoundFont;
     bool m_reverb = true;
     bool m_chorus = true;
+    double m_reverbRoomSize = 0.2;
+    double m_reverbDamping = 0.0;
+    double m_reverbWidth = 100.0;
+    double m_reverbLevel = 0.9;
+    int m_chorusVoices = 3;
+    double m_chorusLevel = 0.6;
+    double m_chorusSpeed = 0.2;
+    double m_chorusDepth = 4.25;
+    int m_chorusType = FLUID_CHORUS_MOD_SINE;
     double m_masterVolume = 0.7;
     QVector<Track> m_tracks;
     int m_nextTrackId = 0;

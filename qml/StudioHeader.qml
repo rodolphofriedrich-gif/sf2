@@ -6,65 +6,139 @@ ToolBar {
     id: control
     required property var studio
     required property var theme
-    implicitHeight: 70
+    implicitHeight: 76
 
     background: Rectangle { color: control.theme.background }
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 20
-        anchors.rightMargin: 20
-        spacing: 12
+        anchors.leftMargin: 18
+        anchors.rightMargin: 18
+        spacing: 10
 
-        Label { text: "FLUIDSYNTH"; color: control.theme.textMain; font.pixelSize: 17; font.bold: true }
-        Label { text: "STUDIO"; color: control.theme.textSoft; font.pixelSize: 15; font.weight: Font.Light; font.family: control.theme.interfaceFont }
+        ColumnLayout {
+            spacing: 1
+            Label {
+                text: "FLUIDSYNTH STUDIO"
+                color: control.theme.textMain
+                font.pixelSize: 16
+                font.bold: true
+            }
+            Label {
+                text: "LINUX  ·  WORKSTATION MIDI"
+                color: control.theme.textMuted
+                font.pixelSize: 10
+                font.letterSpacing: 1
+            }
+        }
 
-        Label {
-            text: "LINUX"
-            color: control.theme.accent
-            font.pixelSize: 8
-            font.bold: true
-            padding: 5
-            background: Rectangle { color: control.theme.accentSoft; radius: 5; border.color: control.theme.line }
+        Rectangle {
+            Layout.preferredWidth: 1
+            Layout.preferredHeight: 38
+            color: control.theme.line
+        }
+
+        ColumnLayout {
+            Layout.preferredWidth: 205
+            spacing: 2
+            Label {
+                text: control.studio.engineRunning ? "● MOTOR ATIVO" : "● MOTOR PARADO"
+                color: control.studio.engineRunning ? control.theme.success : control.theme.danger
+                font.pixelSize: 12
+                font.bold: true
+            }
+            Label {
+                text: control.studio.status
+                color: control.theme.textMuted
+                font.pixelSize: 10
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+                HoverHandler { id: statusHover }
+                ToolTip.visible: statusHover.hovered
+                ToolTip.text: control.studio.status
+            }
         }
 
         Item { Layout.fillWidth: true }
 
-        Label {
-            text: "MIXER DE FAIXAS  ·  16 CANAIS MIDI"
-            color: control.theme.textMain
-            font.pixelSize: 13
-            font.family: control.theme.technicalFont
-            padding: 11
-            background: Rectangle { color: control.theme.surface; radius: 8; border.color: control.theme.line }
+        Frame {
+            Layout.preferredWidth: 176
+            Layout.preferredHeight: 66
+            padding: 3
+            background: Rectangle {
+                color: control.theme.surface
+                radius: 8
+                border.color: control.theme.accentBorder
+            }
+            RowLayout {
+                anchors.fill: parent
+                spacing: 4
+                StudioKnob {
+                    id: masterKnob
+                    Layout.preferredWidth: 58
+                    Layout.preferredHeight: 60
+                    theme: control.theme
+                    caption: "MASTER"
+                    from: 0
+                    to: 127
+                    value: control.studio.masterVolume * 127
+                    onMoved: control.studio.setMasterVolume(value / 127.0)
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Label {
+                        text: Math.round(masterKnob.value)
+                        color: control.theme.textMain
+                        font.pixelSize: 18
+                        font.bold: true
+                        font.family: control.theme.technicalFont
+                    }
+                    Label {
+                        text: "VU L/R não exposto"
+                        color: control.theme.textMuted
+                        font.pixelSize: 10
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                    }
+                }
+            }
         }
-
-        Item { Layout.fillWidth: true }
 
         Button {
-            text: "PANIC"
-            enabled: control.studio.engineRunning
-            font.pixelSize: 9
-            onClicked: control.studio.panic()
-            ToolTip.visible: hovered
-            ToolTip.text: "Interromper todas as notas imediatamente"
-            palette.buttonText: control.theme.dangerText
-            background: Rectangle { color: control.theme.dangerBg; radius: 7; border.color: control.theme.dangerBorder }
-        }
-
-        Label {
-            text: "●  " + control.studio.status
-            color: control.studio.engineRunning ? control.theme.success : control.theme.textMuted
+            text: "⚠ PANIC"
+            Layout.preferredWidth: 94
+            Layout.preferredHeight: 38
             font.pixelSize: 10
+            font.bold: true
+            onClicked: control.studio.panic()
+            palette.buttonText: control.theme.dangerText
+            background: Rectangle {
+                color: control.theme.dangerBg
+                radius: 6
+                border.color: parent.visualFocus ? control.theme.danger : control.theme.dangerBorder
+                border.width: parent.visualFocus ? 2 : 1
+            }
         }
 
         Button {
-            text: control.studio.engineRunning ? "■" : "▶"
-            font.pixelSize: 19
-            Layout.preferredWidth: 46
-            onClicked: control.studio.engineRunning ? control.studio.stopEngine() : control.studio.startEngine()
+            text: control.studio.engineRunning ? "PARAR MOTOR" : "INICIAR MOTOR"
+            font.pixelSize: 10
+            font.bold: true
+            Layout.preferredWidth: 112
+            Layout.preferredHeight: 38
+            onClicked: control.studio.engineRunning
+                       ? control.studio.stopEngine()
+                       : control.studio.startEngine()
             palette.buttonText: control.theme.textStrong
-            background: Rectangle { color: control.theme.surface; radius: 8; border.color: control.theme.line }
+            background: Rectangle {
+                color: control.studio.engineRunning
+                       ? control.theme.surfaceRaised : control.theme.buttonBg
+                radius: 7
+                border.color: parent.visualFocus ? control.theme.textStrong :
+                              (control.studio.engineRunning ? control.theme.line : control.theme.buttonBorder)
+                border.width: parent.visualFocus ? 2 : 1
+            }
         }
     }
 }
