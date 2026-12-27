@@ -51,6 +51,11 @@ Frame {
         border.width: root.isSelected ? 2 : 1
     }
 
+    TapHandler {
+        acceptedButtons: Qt.LeftButton
+        onTapped: root.selected()
+    }
+
     Rectangle {
         width: 4
         anchors.left: parent.left
