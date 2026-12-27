@@ -97,6 +97,7 @@ Item {
             Layout.fillHeight: true
             clip: true
             spacing: 6
+            bottomMargin: 18
             model: studio.tracks
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar {
@@ -112,7 +113,7 @@ Item {
                 required property int index
                 required property var modelData
                 width: ListView.view.width - 10
-                height: 172
+                height: 188
                 trackIndex: index
                 trackData: modelData
                 studio: root.studio
