@@ -7,7 +7,10 @@ Frame {
     required property var theme
     property string title: ""
     property string summary: ""
-    property bool expanded: false
+    property string moduleId: ""
+    property string activeModule: ""
+    readonly property bool expanded: activeModule === moduleId
+    signal sectionToggled(string moduleId)
     default property alias sectionItems: body.data
 
     padding: 9
@@ -27,7 +30,7 @@ Frame {
             Layout.fillWidth: true
             Layout.preferredHeight: 36
             padding: 2
-            onClicked: root.expanded = !root.expanded
+            onClicked: root.sectionToggled(root.moduleId)
             palette.buttonText: root.theme.textMain
             contentItem: RowLayout {
                 spacing: 7
