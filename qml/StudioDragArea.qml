@@ -4,6 +4,7 @@ MouseArea {
     id: root
 
     required property var targetControl
+    required property real sourceValue
     property string axis: "vertical"
     property bool absolutePosition: false
     property bool dialClickToPosition: false
@@ -11,6 +12,11 @@ MouseArea {
     property real maximumValue: targetControl ? targetControl.to : 1
     property real resetValue: minimumValue
     property real sensitivity: 120
+
+    // A separate interaction value keeps the source model binding intact.
+    property real currentValue: sourceValue
+    readonly property real value: currentValue
+    property bool _editing: false
 
     signal valueEdited(real value)
     signal resetRequested()
@@ -25,20 +31,52 @@ MouseArea {
     cursorShape: pressed ? Qt.ClosedHandCursor
                          : (axis === "vertical" ? Qt.SizeVerCursor : Qt.SizeHorCursor)
 
+    Timer {
+        id: sourceSyncTimer
+        interval: 220
+        repeat: false
+        onTriggered: {
+            root._editing = false
+            root.currentValue = root.sourceValue
+        }
+    }
+
+    onSourceValueChanged: {
+        if (!_editing) {
+            currentValue = sourceValue
+        } else if (Math.abs(sourceValue - currentValue) < 0.0001) {
+            _editing = false
+            sourceSyncTimer.stop()
+            currentValue = sourceValue
+        }
+    }
+
     function clampValue(value) {
         return Math.max(minimumValue, Math.min(maximumValue, value))
     }
 
-    function emitValue(value) {
+    function emitValue(value, notifyMoved) {
         if (!targetControl)
             return
         const next = clampValue(value)
-        if (Math.abs(next - Number(targetControl.value)) < 0.000001)
+        if (Math.abs(next - currentValue) < 0.000001)
             return
-        targetControl.value = next
-        if (typeof targetControl.moved === "function")
+        currentValue = next
+        _editing = true
+        sourceSyncTimer.restart()
+        if (notifyMoved !== false && typeof targetControl.moved === "function")
             targetControl.moved()
         valueEdited(next)
+    }
+
+    function finishEditing() {
+        if (Math.abs(sourceValue - currentValue) < 0.0001) {
+            _editing = false
+            sourceSyncTimer.stop()
+            currentValue = sourceValue
+        } else {
+            sourceSyncTimer.restart()
+        }
     }
 
     function coordinate(mouse) {
@@ -69,16 +107,16 @@ MouseArea {
         if (!targetControl)
             return
         _startCoordinate = coordinate(mouse)
-        _startValue = Number(targetControl.value)
+        _startValue = currentValue
         if (!(mouse.modifiers & Qt.ShiftModifier)) {
             if (dialClickToPosition)
                 applyDialPosition(mouse)
             else if (absolutePosition)
                 applyAbsolute(mouse)
         }
-        // Anchor the relative drag at the value reached by the initial click.
+        // Anchor relative movement at the value reached by the initial click.
         _startCoordinate = coordinate(mouse)
-        _startValue = Number(targetControl.value)
+        _startValue = currentValue
         if (typeof targetControl.forceActiveFocus === "function")
             targetControl.forceActiveFocus()
         mouse.accepted = true
@@ -101,10 +139,14 @@ MouseArea {
                   Math.max(1, sensitivity) * fine)
     }
 
+    onReleased: finishEditing()
+    onCanceled: finishEditing()
+
     onDoubleClicked: {
         emitValue(resetValue)
         if (targetControl && typeof targetControl.resetRequested === "function")
             targetControl.resetRequested()
+        finishEditing()
         resetRequested()
     }
 
@@ -116,13 +158,14 @@ MouseArea {
             ? Number(targetControl.stepSize) : span / 100
         const fine = (event.modifiers & Qt.ShiftModifier) ? 0.1 : 1.0
         const direction = event.angleDelta.y >= 0 ? 1 : -1
-        const nextValue = clampValue(Number(targetControl.value) +
-                                      direction * baseStep * fine)
-        targetControl.value = nextValue
-        if (typeof targetControl.wheelEdited === "function")
+        const nextValue = clampValue(currentValue + direction * baseStep * fine)
+        if (typeof targetControl.wheelEdited === "function") {
+            emitValue(nextValue, false)
             targetControl.wheelEdited(nextValue)
-        else if (typeof targetControl.moved === "function")
-            targetControl.moved()
+        } else {
+            emitValue(nextValue)
+        }
+        finishEditing()
         event.accepted = true
     }
 }
