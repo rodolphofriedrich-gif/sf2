@@ -151,4 +151,15 @@ Slider {
         }
         onOpened: exactValue.value = Math.round(control.value)
     }
+
+    WheelHandler {
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: event => {
+            const step = event.angleDelta.y > 0 ? 1 : -1
+            const multiplier = event.modifiers & Qt.ShiftModifier ? 0.2 : 1
+            control.value = Math.max(control.from, Math.min(control.to,
+                control.value + step * multiplier))
+            event.accepted = true
+        }
+    }
 }
