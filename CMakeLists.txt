@@ -15,6 +15,8 @@ qt_add_executable(fluidsynth-studio
     src/main.cpp
     src/app/StudioController.cpp
     src/app/StudioController.h
+    src/audio/AudioFxProcessor.cpp
+    src/audio/AudioFxProcessor.h
 )
 
 qt_add_qml_module(fluidsynth-studio
@@ -24,6 +26,7 @@ qt_add_qml_module(fluidsynth-studio
     QML_FILES
         qml/Main.qml
         qml/StudioKnob.qml
+        qml/AudioFxControl.qml
         qml/OnScreenKeyboard.qml
         qml/StudioFader.qml
         qml/StudioTheme.qml
@@ -60,6 +63,8 @@ if(BUILD_TESTING)
         tests/SceneValidationTests.cpp
         src/app/StudioController.cpp
         src/app/StudioController.h
+        src/audio/AudioFxProcessor.cpp
+        src/audio/AudioFxProcessor.h
     )
     target_include_directories(scene_validation_tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -67,6 +72,13 @@ if(BUILD_TESTING)
         Qt6::Test Qt6::Widgets Qt6::Quick Qt6::QuickControls2
         PkgConfig::FLUIDSYNTH PkgConfig::ALSA)
     add_test(NAME scene_validation_tests COMMAND scene_validation_tests)
+
+    qt_add_executable(audio_fx_tests
+        tests/AudioFxProcessorTests.cpp
+        src/audio/AudioFxProcessor.cpp
+        src/audio/AudioFxProcessor.h)
+    target_link_libraries(audio_fx_tests PRIVATE Qt6::Test PkgConfig::FLUIDSYNTH)
+    add_test(NAME audio_fx_processor COMMAND audio_fx_tests)
     set_tests_properties(scene_validation_tests PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
