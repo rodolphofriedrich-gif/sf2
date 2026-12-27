@@ -81,25 +81,26 @@ Item {
         anchors.fill: parent
         spacing: 7
 
-        RowLayout {
+        ColumnLayout {
             Layout.fillWidth: true
+            spacing: 2
             Label {
-                text: root.activeModule.toUpperCase() + " — " +
-                      (root.selectedTrack
-                       ? "FAIXA " + (root.selectedTrackIndex + 1) + " · " + root.selectedTrack.name
-                       : "SEM FAIXA")
+                text: root.activeModule.toUpperCase()
                 color: root.theme.textMain
                 font.pixelSize: 14
                 font.bold: true
+                Layout.fillWidth: true
+                elide: Text.ElideRight
             }
-            Item { Layout.fillWidth: true }
             Label {
                 text: root.selectedTrack
-                      ? root.selectedTrack.name + " · FAIXA " + (root.selectedTrackIndex + 1)
+                      ? "FAIXA " + (root.selectedTrackIndex + 1) + " · " + root.selectedTrack.name
                       : "SEM FAIXA"
                 color: root.theme.accent
                 font.pixelSize: 11
                 font.family: root.theme.technicalFont
+                Layout.fillWidth: true
+                elide: Text.ElideRight
             }
         }
 
