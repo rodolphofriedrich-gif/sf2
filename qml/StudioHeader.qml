@@ -94,7 +94,6 @@ ToolBar {
 
         Menu {
             id: inspectorMenu
-            popupType: Popup.Item
             width: 306
             padding: 5
             background: Rectangle {
@@ -292,7 +291,6 @@ ToolBar {
 
         Menu {
             id: trackActionsMenu
-            popupType: Popup.Item
             width: 218
             padding: 5
             background: Rectangle {
