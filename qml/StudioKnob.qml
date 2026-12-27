@@ -32,12 +32,6 @@ Dial {
     ToolTip.text: control.caption + ": " + Math.round(control.value) + control.suffix
 
     background: Item {
-        TapHandler {
-            acceptedButtons: Qt.LeftButton
-            gesturePolicy: TapHandler.WithinBounds
-            onDoubleTapped: control.resetRequested()
-        }
-
         Rectangle {
             anchors.centerIn: parent
             anchors.verticalCenterOffset: -5
@@ -87,4 +81,14 @@ Dial {
 
     Behavior on scale { NumberAnimation { duration: 90 } }
     onHoveredChanged: scale = hovered ? 1.03 : 1.0
+
+    WheelHandler {
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: event => {
+            const step = event.angleDelta.y > 0 ? 1 : -1
+            control.value = Math.max(control.from, Math.min(control.to,
+                control.value + step * (event.modifiers & Qt.ShiftModifier ? 0.2 : 1)))
+            event.accepted = true
+        }
+    }
 }
