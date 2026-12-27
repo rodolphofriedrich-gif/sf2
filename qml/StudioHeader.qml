@@ -67,9 +67,9 @@ ToolBar {
         }
 
         Button {
-            text: "INSPECTOR & TIMBRE  ▾"
+            text: "INSPECTOR · " + control.activeInspectorModule + "  ▾"
             Layout.preferredHeight: 36
-            Layout.preferredWidth: 176
+            Layout.preferredWidth: 218
             font.pixelSize: 10
             onClicked: inspectorMenu.open()
             palette.buttonText: control.theme.textMain
@@ -154,7 +154,7 @@ ToolBar {
                         font.family: control.theme.technicalFont
                     }
                     Label {
-                        text: "Nível de saída"
+                        text: "MASTER"
                         color: control.theme.textMuted
                         font.pixelSize: 10
                         wrapMode: Text.WordWrap
