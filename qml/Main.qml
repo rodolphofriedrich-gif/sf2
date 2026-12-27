@@ -167,7 +167,7 @@ ApplicationWindow {
 
     DropArea {
         anchors.fill: parent
-        z: -1
+        z: 100
         onEntered: function(drag) { drag.accept(Qt.CopyAction) }
         onDropped: function(drop) {
             for (let i = 0; i < drop.urls.length; ++i) {
