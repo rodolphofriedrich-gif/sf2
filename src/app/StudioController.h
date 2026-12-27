@@ -11,6 +11,7 @@
 #include <QSet>
 #include <alsa/asoundlib.h>
 #include <fluidsynth.h>
+#include "../audio/AudioFxProcessor.h"
 
 class QTimer;
 
@@ -38,6 +39,9 @@ class StudioController final : public QObject
     Q_PROPERTY(double chorusDepth READ chorusDepth NOTIFY effectsChanged)
     Q_PROPERTY(int chorusType READ chorusType NOTIFY effectsChanged)
     Q_PROPERTY(double masterVolume READ masterVolume NOTIFY masterVolumeChanged)
+    Q_PROPERTY(QVariantMap audioFxParameters READ audioFxParameters NOTIFY audioFxChanged)
+    Q_PROPERTY(double audioFxPeakDb READ audioFxPeakDb NOTIFY audioFxChanged)
+    Q_PROPERTY(double audioFxRmsDb READ audioFxRmsDb NOTIFY audioFxChanged)
     Q_PROPERTY(QVariantList tracks READ tracks NOTIFY tracksChanged)
 
 public:
@@ -63,6 +67,9 @@ public:
     double chorusDepth() const { return m_chorusDepth; }
     int chorusType() const { return m_chorusType; }
     double masterVolume() const { return m_masterVolume; }
+    QVariantMap audioFxParameters() const { return m_audioFx.parameters(); }
+    double audioFxPeakDb() const { return m_audioFx.peakDb(); }
+    double audioFxRmsDb() const { return m_audioFx.rmsDb(); }
     QVariantList tracks() const;
     QVariantList midiDevices() const { return m_midiDevices; }
     QVariantList recentMidiEvents() const { return m_recentMidiEvents; }
@@ -121,6 +128,8 @@ public:
     static bool isValidSceneName(const QString &name);
     static bool validateSceneObject(const QJsonObject &scene, QString *errorMessage = nullptr);
     Q_INVOKABLE void setMasterVolume(double value);
+    Q_INVOKABLE void setAudioFxParameter(const QString &name, double value);
+    Q_INVOKABLE void setAudioFxEnabled(const QString &name, bool enabled);
     Q_INVOKABLE void setEffects(bool reverb, bool chorus);
     Q_INVOKABLE void setReverbParameters(double roomSize, double damping,
                                          double width, double level);
@@ -148,6 +157,7 @@ signals:
     void scenesChanged();
     void effectsChanged();
     void masterVolumeChanged();
+    void audioFxChanged();
     void tracksChanged();
 
 private:
@@ -231,6 +241,8 @@ private:
     int m_alsaPort = -1;
     QTimer *m_midiPollTimer = nullptr;
     QTimer *m_tracksChangedTimer = nullptr;
+    QTimer *m_audioMeterTimer = nullptr;
+    AudioFxProcessor m_audioFx;
     QVariantList m_midiDevices;
     QVariantList m_recentMidiEvents;
     QHash<QString, int> m_midiChannelMap;

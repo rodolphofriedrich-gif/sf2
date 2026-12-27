@@ -54,6 +54,11 @@ StudioController::StudioController(QObject *parent)
     m_tracksChangedTimer = new QTimer(this);
     m_tracksChangedTimer->setSingleShot(true);
     m_tracksChangedTimer->setInterval(TracksChangedIntervalMs);
+
+    m_audioMeterTimer = new QTimer(this);
+    m_audioMeterTimer->setInterval(50);
+    connect(m_audioMeterTimer, &QTimer::timeout, this,
+            [this]() { emit audioFxChanged(); });
     connect(m_tracksChangedTimer, &QTimer::timeout,
             this, [this]() { emit tracksChanged(); });
 
@@ -708,8 +713,11 @@ void StudioController::startEngine()
         return;
     }
 
-    m_audio = new_fluid_audio_driver(m_settings, m_synth);
+    m_audioFx.setSynth(m_synth);
+    m_audioFx.reset();
+    m_audio = new_fluid_audio_driver2(m_settings, &AudioFxProcessor::audioCallback, &m_audioFx);
     if (!m_audio) {
+        m_audioFx.setSynth(nullptr);
         delete_fluid_synth(m_synth);
         m_synth = nullptr;
         delete_fluid_settings(m_settings);
@@ -720,6 +728,7 @@ void StudioController::startEngine()
         return;
     }
 
+    m_audioMeterTimer->start();
     fluid_synth_reverb_on(m_synth, -1, m_reverb ? 1 : 0);
     fluid_synth_chorus_on(m_synth, -1, m_chorus ? 1 : 0);
     applyEffectParameters();
@@ -738,6 +747,8 @@ void StudioController::startEngine()
 void StudioController::stopEngine()
 {
     qCInfo(lcStudioSynth) << "Encerrando motor FluidSynth";
+    if (m_audioMeterTimer)
+        m_audioMeterTimer->stop();
     closeMidiInput();
     if (m_synth) {
         for (int channel = 0; channel < 256; ++channel)
@@ -754,6 +765,8 @@ void StudioController::stopEngine()
         delete_fluid_audio_driver(m_audio);
         m_audio = nullptr;
     }
+    m_audioFx.setSynth(nullptr);
+    m_audioFx.reset();
     if (m_synth) {
         delete_fluid_synth(m_synth);
         m_synth = nullptr;
@@ -1487,6 +1500,18 @@ void StudioController::setMasterVolume(double value)
     emit masterVolumeChanged();
 }
 
+void StudioController::setAudioFxParameter(const QString &name, double value)
+{
+    m_audioFx.setParameter(name, value);
+    emit audioFxChanged();
+}
+
+void StudioController::setAudioFxEnabled(const QString &name, bool enabled)
+{
+    m_audioFx.setEnabled(name, enabled);
+    emit audioFxChanged();
+}
+
 void StudioController::setEffects(bool reverb, bool chorus)
 {
     m_reverb = reverb;
@@ -1565,7 +1590,8 @@ QStringList StudioController::scenes() const
 QJsonObject StudioController::captureScene() const
 {
     QJsonObject scene;
-    scene.insert(QStringLiteral("version"), 4);
+    scene.insert(QStringLiteral("version"), 5);
+    scene.insert(QStringLiteral("audioFx"), QJsonObject::fromVariantMap(m_audioFx.parameters()));
     scene.insert(QStringLiteral("soundFont"), m_activeSoundFont);
     scene.insert(QStringLiteral("reverb"), m_reverb);
     scene.insert(QStringLiteral("chorus"), m_chorus);
@@ -1642,7 +1668,7 @@ bool StudioController::validateSceneObject(const QJsonObject &scene, QString *er
 
     const QJsonValue versionValue = scene.value(QStringLiteral("version"));
     const int version = versionValue.isUndefined() ? 0 : versionValue.toInt(-1);
-    if (version < 0 || version > 4)
+    if (version < 0 || version > 5)
         return fail(QStringLiteral("Versão de cena não suportada."));
 
     const QJsonValue masterVolume = scene.value(QStringLiteral("masterVolume"));
@@ -1683,6 +1709,51 @@ bool StudioController::validateSceneObject(const QJsonObject &scene, QString *er
         !isRealOrMissing(scene.value(QStringLiteral("chorusDepth")), 0.0, 21.0) ||
         !isIntOrMissing(scene.value(QStringLiteral("chorusType")), 0, 1))
         return fail(QStringLiteral("Parâmetros globais de efeitos inválidos."));
+
+    const QJsonValue audioFxValue = scene.value(QStringLiteral("audioFx"));
+    if (!audioFxValue.isUndefined()) {
+        if (!audioFxValue.isObject())
+            return fail(QStringLiteral("Configuração de processamento master inválida."));
+        const QJsonObject audioFx = audioFxValue.toObject();
+        const QSet<QString> booleanKeys = {
+            QStringLiteral("eq"), QStringLiteral("filters"), QStringLiteral("gate"),
+            QStringLiteral("compressor"), QStringLiteral("drive"), QStringLiteral("delay"),
+            QStringLiteral("stereo"), QStringLiteral("limiter")
+        };
+        const QHash<QString, QPair<double, double>> numericRanges = {
+            {QStringLiteral("inputGainDb"), {-24.0, 24.0}},
+            {QStringLiteral("outputGainDb"), {-24.0, 12.0}},
+            {QStringLiteral("highPassHz"), {20.0, 1000.0}},
+            {QStringLiteral("lowPassHz"), {1000.0, 20000.0}},
+            {QStringLiteral("lowEqDb"), {-12.0, 12.0}},
+            {QStringLiteral("midEqDb"), {-12.0, 12.0}},
+            {QStringLiteral("highEqDb"), {-12.0, 12.0}},
+            {QStringLiteral("gateThresholdDb"), {-80.0, -12.0}},
+            {QStringLiteral("compressorThresholdDb"), {-48.0, 0.0}},
+            {QStringLiteral("compressorRatio"), {1.0, 20.0}},
+            {QStringLiteral("compressorAttackMs"), {0.1, 100.0}},
+            {QStringLiteral("compressorReleaseMs"), {10.0, 1000.0}},
+            {QStringLiteral("driveDb"), {0.0, 24.0}},
+            {QStringLiteral("delayTimeMs"), {1.0, 1900.0}},
+            {QStringLiteral("delayFeedback"), {0.0, 0.92}},
+            {QStringLiteral("delayMix"), {0.0, 1.0}},
+            {QStringLiteral("stereoWidth"), {0.0, 2.0}},
+            {QStringLiteral("limiterCeilingDb"), {-12.0, 0.0}}
+        };
+        for (auto it = audioFx.constBegin(); it != audioFx.constEnd(); ++it) {
+            if (booleanKeys.contains(it.key())) {
+                if (!it.value().isBool())
+                    return fail(QStringLiteral("Chave liga/desliga de efeito inválida."));
+            } else if (numericRanges.contains(it.key())) {
+                const auto range = numericRanges.value(it.key());
+                if (!it.value().isDouble() || !std::isfinite(it.value().toDouble()) ||
+                    it.value().toDouble() < range.first || it.value().toDouble() > range.second)
+                    return fail(QStringLiteral("Parâmetro de efeito fora do intervalo permitido."));
+            } else {
+                return fail(QStringLiteral("A cena contém um parâmetro de áudio desconhecido."));
+            }
+        }
+    }
 
     if (version >= 3) {
         const QJsonValue tracksValue = scene.value(QStringLiteral("tracks"));
@@ -1853,6 +1924,14 @@ void StudioController::applyScene(const QJsonObject &scene)
                         scene.value(QStringLiteral("chorusSpeed")).toDouble(0.2),
                         scene.value(QStringLiteral("chorusDepth")).toDouble(4.25),
                         scene.value(QStringLiteral("chorusType")).toInt(FLUID_CHORUS_MOD_SINE));
+
+    const QJsonObject audioFx = scene.value(QStringLiteral("audioFx")).toObject();
+    for (auto it = audioFx.constBegin(); it != audioFx.constEnd(); ++it) {
+        if (it.value().isBool())
+            setAudioFxEnabled(it.key(), it.value().toBool());
+        else if (it.value().isDouble())
+            setAudioFxParameter(it.key(), it.value().toDouble());
+    }
 
     const int version = scene.value(QStringLiteral("version")).toInt(0);
     QVector<QJsonObject> trackObjects;
