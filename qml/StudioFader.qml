@@ -116,12 +116,6 @@ Slider {
         }
     }
 
-    TapHandler {
-        acceptedButtons: Qt.LeftButton
-        gesturePolicy: TapHandler.WithinBounds
-        onDoubleTapped: valueEditor.open()
-    }
-
     Popup {
         id: valueEditor
         width: 158
