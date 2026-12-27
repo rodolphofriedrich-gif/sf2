@@ -106,6 +106,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 checkable: true
+                autoExclusive: true
                 checked: control.activeInspectorModule === text
                 onTriggered: control.inspectorModuleSelected(text)
             }
@@ -114,6 +115,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 checkable: true
+                autoExclusive: true
                 checked: control.activeInspectorModule === text
                 onTriggered: control.inspectorModuleSelected(text)
             }
@@ -122,6 +124,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 checkable: true
+                autoExclusive: true
                 checked: control.activeInspectorModule === text
                 onTriggered: control.inspectorModuleSelected(text)
             }
@@ -130,6 +133,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 checkable: true
+                autoExclusive: true
                 checked: control.activeInspectorModule === text
                 onTriggered: control.inspectorModuleSelected(text)
             }
@@ -138,6 +142,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 checkable: true
+                autoExclusive: true
                 checked: control.activeInspectorModule === text
                 onTriggered: control.inspectorModuleSelected(text)
             }
@@ -146,6 +151,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 checkable: true
+                autoExclusive: true
                 checked: control.activeInspectorModule === text
                 onTriggered: control.inspectorModuleSelected(text)
             }
@@ -154,6 +160,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 checkable: true
+                autoExclusive: true
                 checked: control.activeInspectorModule === text
                 onTriggered: control.inspectorModuleSelected(text)
             }
@@ -162,6 +169,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 checkable: true
+                autoExclusive: true
                 checked: control.activeInspectorModule === text
                 onTriggered: control.inspectorModuleSelected(text)
             }
@@ -170,6 +178,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 checkable: true
+                autoExclusive: true
                 checked: control.activeInspectorModule === text
                 onTriggered: control.inspectorModuleSelected(text)
             }
@@ -178,6 +187,7 @@ ToolBar {
                 height: 35
                 font.pixelSize: 13
                 checkable: true
+                autoExclusive: true
                 checked: control.activeInspectorModule === text
                 onTriggered: control.inspectorModuleSelected(text)
             }
