@@ -8,6 +8,7 @@ MouseArea {
     property string axis: "vertical"
     property bool absolutePosition: false
     property bool dialClickToPosition: false
+    property bool shiftCentersDial: false
     property real minimumValue: targetControl ? targetControl.from : 0
     property real maximumValue: targetControl ? targetControl.to : 1
     property real resetValue: minimumValue
@@ -108,7 +109,10 @@ MouseArea {
             return
         _startCoordinate = coordinate(mouse)
         _startValue = currentValue
-        if (!(mouse.modifiers & Qt.ShiftModifier)) {
+        if (dialClickToPosition && shiftCentersDial &&
+            (mouse.modifiers & Qt.ShiftModifier)) {
+            emitValue(minimumValue + (maximumValue - minimumValue) * 0.5)
+        } else if (!(mouse.modifiers & Qt.ShiftModifier)) {
             if (dialClickToPosition)
                 applyDialPosition(mouse)
             else if (absolutePosition)
@@ -143,9 +147,14 @@ MouseArea {
     onCanceled: finishEditing()
 
     onDoubleClicked: {
-        emitValue(resetValue)
-        if (targetControl && typeof targetControl.resetRequested === "function")
+        if (targetControl && typeof targetControl.resetRequested === "function") {
+            currentValue = clampValue(resetValue)
+            _editing = true
+            sourceSyncTimer.restart()
             targetControl.resetRequested()
+        } else {
+            emitValue(resetValue)
+        }
         finishEditing()
         resetRequested()
     }
