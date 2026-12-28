@@ -12,16 +12,17 @@ Item {
     property real stepSize: 0.01
     property int decimals: 1
 
-    implicitHeight: 48
+    implicitHeight: 54
     RowLayout {
         anchors.fill: parent
         spacing: 8
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 1
-            Label { text: root.caption; color: "#AEB5C5"; font.pixelSize: 10 }
+            Label { text: root.caption; color: "#AEB5C5"; font.pixelSize: 12 }
             Slider {
                 Layout.fillWidth: true
+                implicitHeight: 30
                 from: root.from
                 to: root.to
                 stepSize: root.stepSize
@@ -34,7 +35,7 @@ Item {
             horizontalAlignment: Text.AlignRight
             text: Number(root.studio.audioFxParameters[root.parameter] ?? root.from).toFixed(root.decimals)
             color: "#E6EAF2"
-            font.pixelSize: 10
+            font.pixelSize: 12
             font.family: "monospace"
         }
     }

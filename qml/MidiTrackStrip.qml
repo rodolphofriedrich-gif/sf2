@@ -251,8 +251,8 @@ Frame {
                     ToolButton {
                         visible: root.trackData.layers.length > 0
                         text: "✎"
-                        Layout.preferredWidth: 27
-                        Layout.preferredHeight: 29
+                        Layout.preferredWidth: 32
+                        Layout.preferredHeight: 32
                         padding: 0
                         onClicked: {
                             root.selected()
@@ -265,8 +265,8 @@ Frame {
                     ToolButton {
                         visible: root.trackData.layers.length > 0
                         text: "−"
-                        Layout.preferredWidth: 27
-                        Layout.preferredHeight: 29
+                        Layout.preferredWidth: 32
+                        Layout.preferredHeight: 32
                         padding: 0
                         font.pixelSize: 17
                         palette.buttonText: root.theme.dangerText
@@ -371,7 +371,7 @@ Frame {
                     Slider {
                         id: reverbSlider
                         Layout.fillWidth: true
-                        implicitHeight: 24
+                        implicitHeight: 30
                         from: 0
                         to: 127
                         stepSize: 1
@@ -398,8 +398,8 @@ Frame {
                             x: reverbSlider.leftPadding + reverbSlider.visualPosition *
                                (reverbSlider.availableWidth - width)
                             y: reverbSlider.topPadding + (reverbSlider.availableHeight - height) / 2
-                            width: 14
-                            height: 14
+                            width: 16
+                            height: 16
                             radius: 7
                             color: root.theme.accentLight
                             border.color: root.theme.textStrong
@@ -464,8 +464,8 @@ Frame {
                             x: chorusSlider.leftPadding + chorusSlider.visualPosition *
                                (chorusSlider.availableWidth - width)
                             y: chorusSlider.topPadding + (chorusSlider.availableHeight - height) / 2
-                            width: 14
-                            height: 14
+                            width: 16
+                            height: 16
                             radius: 7
                             color: root.theme.accentLight
                             border.color: root.theme.textStrong
@@ -509,9 +509,9 @@ Frame {
                     Button {
                         text: "M"
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 28
+                        Layout.preferredHeight: 34
                         padding: 0
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                         font.bold: true
                         onClicked: {
                             root.selected()
@@ -529,9 +529,9 @@ Frame {
                     Button {
                         text: "S"
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 28
+                        Layout.preferredHeight: 34
                         padding: 0
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                         font.bold: true
                         onClicked: {
                             root.selected()
@@ -551,7 +551,7 @@ Frame {
                 Button {
                     text: "PANIC"
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 29
+                    Layout.preferredHeight: 32
                     padding: 0
                     font.pixelSize: 10
                     font.bold: true

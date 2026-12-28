@@ -38,6 +38,7 @@ qt_add_qml_module(fluidsynth-studio
         qml/StudioHeader.qml
         qml/InspectorSection.qml
         qml/StudioInspector.qml
+        qml/MasterFxPanel.qml
         qml/InstrumentLayerPopup.qml
         qml/MidiTrackStrip.qml
         qml/MixerPage.qml

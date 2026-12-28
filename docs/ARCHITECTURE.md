@@ -68,3 +68,15 @@ O `AudioFxProcessor` é executado dentro do callback de síntese de `new_fluid_a
 Os parâmetros que podem ser alterados pela interface são publicados em `std::atomic`, evitando mutexes, alocações e chamadas de UI na thread de áudio. Os buffers do Delay são pré-alocados na construção do processador. O estado temporal dos filtros, detector de envelope e Delay pertence exclusivamente à thread de síntese. A leitura dos medidores usa valores atômicos.
 
 A cadeia atual é master estéreo. Os canais de áudio de cada faixa ainda são somados pelo FluidSynth antes do processamento externo; portanto, EQ, Gate, Compressor, Drive, Delay e largura estéreo são globais. Reverb e Chorus continuam com os envios por faixa já suportados pelo motor.
+
+
+## Organização do controlador
+
+As implementações de `StudioController` foram divididas em unidades de compilação por responsabilidade, mantendo a API Qt/QML e o estado compartilhado da classe:
+- `StudioController.cpp`: construção, ciclo de vida e utilitários comuns.
+- `StudioControllerEngine.cpp`: motor FluidSynth, SoundFonts e efeitos.
+- `StudioControllerMidi.cpp`: entrada MIDI, roteamento e eventos.
+- `StudioControllerTracks.cpp`: faixas, camadas, mixagem e presets.
+- `StudioControllerScenes.cpp`: validação, persistência, importação e exportação de cenas.
+
+O painel Master DSP também foi isolado em `MasterFxPanel.qml`; os controles reutilizáveis permanecem em componentes próprios.
