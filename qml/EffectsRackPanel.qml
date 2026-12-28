@@ -35,6 +35,19 @@ Item {
             Layout.fillWidth: true
             spacing: 9
 
+            RowLayout {
+                Layout.fillWidth: true
+                Item { Layout.fillWidth: true }
+                Button {
+                    text: "↺ Resetar efeitos"
+                    Layout.preferredHeight: 28
+                    font.pixelSize: 10
+                    onClicked: root.studio.resetEffects()
+                    ToolTip.visible: hovered
+                    ToolTip.text: "Restaurar Reverb e Chorus aos valores padrão"
+                }
+            }
+
             Frame {
                 Layout.fillWidth: true
                 padding: 8
