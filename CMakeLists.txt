@@ -14,6 +14,10 @@ pkg_check_modules(ALSA REQUIRED IMPORTED_TARGET alsa)
 qt_add_executable(fluidsynth-studio
     src/main.cpp
     src/app/StudioController.cpp
+    src/app/StudioControllerTracks.cpp
+    src/app/StudioControllerMidi.cpp
+    src/app/StudioControllerScenes.cpp
+    src/app/StudioControllerEngine.cpp
     src/app/StudioController.h
     src/audio/AudioFxProcessor.cpp
     src/audio/AudioFxProcessor.h
@@ -63,6 +67,10 @@ if(BUILD_TESTING)
     qt_add_executable(scene_validation_tests
         tests/SceneValidationTests.cpp
         src/app/StudioController.cpp
+        src/app/StudioControllerTracks.cpp
+        src/app/StudioControllerMidi.cpp
+        src/app/StudioControllerScenes.cpp
+        src/app/StudioControllerEngine.cpp
         src/app/StudioController.h
         src/audio/AudioFxProcessor.cpp
         src/audio/AudioFxProcessor.h
