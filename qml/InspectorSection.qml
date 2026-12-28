@@ -14,17 +14,14 @@ Frame {
     default property alias sectionItems: body.data
 
     padding: 10
-    implicitHeight: body.implicitHeight + topPadding + bottomPadding
     background: Rectangle {
         color: root.theme.surface
         radius: 8
-        border.color: root.theme.accentBorder
+        border.color: root.theme.line
         border.width: 1
     }
-
-    ColumnLayout {
+    contentItem: ColumnLayout {
         id: body
-        anchors.fill: parent
         spacing: 9
     }
 }
