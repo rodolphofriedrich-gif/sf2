@@ -23,8 +23,6 @@ Slider {
 
     implicitWidth: showDbScale ? 84 : 40
     implicitHeight: compact ? 94 : 180
-    // Bloqueia handlers internos do Slider para que o StudioDragArea receba o gesto.
-    enabled: false
     orientation: Qt.Vertical
     from: 0
     to: 127
