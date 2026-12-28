@@ -13,6 +13,32 @@ Item {
     property bool showKeyboard: false
     property int keyboardChannel: 0
 
+    ListModel { id: tracksMirror }
+
+    function syncTracksMirror() {
+        const data = studio.tracks
+        if (tracksMirror.count !== data.length) {
+            tracksMirror.clear()
+            for (let i = 0; i < data.length; ++i)
+                tracksMirror.append(data[i])
+            return
+        }
+        for (let i = 0; i < data.length; ++i) {
+            const t = data[i]
+            tracksMirror.setProperty(i, "id", t.id)
+            tracksMirror.setProperty(i, "name", t.name)
+            tracksMirror.setProperty(i, "midiChannel", t.midiChannel)
+            tracksMirror.setProperty(i, "volume", t.volume)
+            tracksMirror.setProperty(i, "pan", t.pan)
+            tracksMirror.setProperty(i, "muted", t.muted)
+            tracksMirror.setProperty(i, "solo", t.solo)
+            tracksMirror.setProperty(i, "reverbSend", t.reverbSend)
+            tracksMirror.setProperty(i, "chorusSend", t.chorusSend)
+            tracksMirror.setProperty(i, "layerCount", t.layerCount)
+            tracksMirror.setProperty(i, "layers", t.layers)
+        }
+    }
+
     function selectTrack(index) {
         if (index < 0 || index >= studio.tracks.length)
             return
@@ -50,6 +76,7 @@ Item {
     Connections {
         target: root.studio
         function onTracksChanged() {
+            root.syncTracksMirror()
             if (root.studio.tracks.length === 0) {
                 root.selectedTrackIndex = -1
                 root.selectedLayerIndex = 0
@@ -64,6 +91,7 @@ Item {
     }
 
     Component.onCompleted: {
+        syncTracksMirror()
         if (studio.tracks.length > 0)
             selectTrack(Math.max(0, selectedTrackIndex))
     }
@@ -88,7 +116,6 @@ Item {
                 font.family: appWindow.theme.technicalFont
             }
             Item { Layout.fillWidth: true }
-
         }
 
         ListView {
@@ -98,7 +125,7 @@ Item {
             clip: true
             spacing: 6
             bottomMargin: 18
-            model: studio.tracks
+            model: tracksMirror
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar {
                 policy: ScrollBar.AsNeeded
@@ -111,11 +138,34 @@ Item {
 
             delegate: MidiTrackStrip {
                 required property int index
-                required property var modelData
+                required property int id
+                required property string name
+                required property int midiChannel
+                required property real volume
+                required property real pan
+                required property bool muted
+                required property bool solo
+                required property int reverbSend
+                required property int chorusSend
+                required property int layerCount
+                required property var layers
+
                 width: ListView.view.width - 10
                 height: 172
                 trackIndex: index
-                trackData: modelData
+                trackData: ({
+                    "id": id,
+                    "name": name,
+                    "midiChannel": midiChannel,
+                    "volume": volume,
+                    "pan": pan,
+                    "muted": muted,
+                    "solo": solo,
+                    "reverbSend": reverbSend,
+                    "chorusSend": chorusSend,
+                    "layerCount": layerCount,
+                    "layers": layers
+                })
                 studio: root.studio
                 theme: root.theme
                 isSelected: root.selectedTrackIndex === index
