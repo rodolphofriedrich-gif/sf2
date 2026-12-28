@@ -175,14 +175,7 @@ Item {
             bottomMargin: 18
             model: tracksMirror
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar {
-                policy: ScrollBar.AsNeeded
-                width: 8
-                contentItem: Rectangle {
-                    radius: 4
-                    color: parent.pressed ? appWindow.accent : appWindow.theme.lineSoft
-                }
-            }
+            ScrollBar.vertical: StudioScrollBar { theme: appWindow.theme }
 
             delegate: MidiTrackStrip {
                 required property int index
