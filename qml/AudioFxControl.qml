@@ -13,6 +13,10 @@ Item {
     property int decimals: 1
 
     implicitHeight: 54
+    Layout.fillWidth: true
+    Layout.minimumHeight: 54
+    Layout.preferredHeight: 54
+
     RowLayout {
         anchors.fill: parent
         spacing: 8
@@ -21,17 +25,25 @@ Item {
             spacing: 1
             Label { text: root.caption; color: "#AEB5C5"; font.pixelSize: 12 }
             Slider {
+                id: slider
                 Layout.fillWidth: true
-                implicitHeight: 30
+                Layout.preferredHeight: 18
+                implicitHeight: 18
                 from: root.from
                 to: root.to
                 stepSize: root.stepSize
-                value: Number(root.studio.audioFxParameters[root.parameter] ?? root.from)
+                Binding {
+                    target: slider
+                    property: "value"
+                    value: Number(root.studio.audioFxParameters[root.parameter] ?? root.from)
+                    when: !slider.pressed
+                }
                 onMoved: root.studio.setAudioFxParameter(root.parameter, value)
             }
         }
         Label {
             Layout.preferredWidth: 54
+            Layout.alignment: Qt.AlignVCenter
             horizontalAlignment: Text.AlignRight
             text: Number(root.studio.audioFxParameters[root.parameter] ?? root.from).toFixed(root.decimals)
             color: "#E6EAF2"
