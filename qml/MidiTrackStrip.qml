@@ -256,13 +256,31 @@ Frame {
                         padding: 0
                         onClicked: {
                             root.selected()
-                            root.replaceInstrument(root.trackIndex,
-                                Math.max(0, Math.min(root.activeLayerIndex,
-                                    root.trackData.layers.length - 1)),
-                                root.activeLayer.soundFont)
+                            instrumentPopup.open()
                         }
                         ToolTip.visible: hovered
-                        ToolTip.text: "Trocar preset da camada selecionada"
+                        ToolTip.text: "Editar camada selecionada"
+                    }
+
+                    ToolButton {
+                        visible: root.trackData.layers.length > 0
+                        text: "−"
+                        Layout.preferredWidth: 27
+                        Layout.preferredHeight: 29
+                        padding: 0
+                        font.pixelSize: 17
+                        palette.buttonText: root.theme.dangerText
+                        background: Rectangle {
+                            color: root.theme.dangerBg
+                            radius: 5
+                            border.color: root.theme.dangerBorder
+                        }
+                        onClicked: {
+                            root.selected()
+                            removeLayerDialog.open()
+                        }
+                        ToolTip.visible: hovered
+                        ToolTip.text: "Remover a camada selecionada"
                     }
                 }
 
@@ -317,11 +335,10 @@ Frame {
                     from: 0
                     to: 100
                     sourceValue: root.trackData.pan * 100
-                    onMoved: {
+                    onValueEdited: editedValue => {
                         root.selected()
-                        root.studio.setTrackPan(root.trackIndex, value / 100.0)
+                        root.studio.setTrackPan(root.trackIndex, editedValue / 100.0)
                     }
-                    onWheelEdited: editedValue => root.studio.setTrackPan(root.trackIndex, editedValue / 100.0)
                     onResetRequested: root.studio.setTrackPan(root.trackIndex, 0.5)
                 }
                 Label {
@@ -398,6 +415,7 @@ Frame {
                             minimumValue: 0
                             maximumValue: 127
                             resetValue: 40
+                            onValueEdited: editedValue => root.studio.setTrackReverbSend(root.trackIndex, Math.round(editedValue))
                         }
                         ToolTip.visible: hovered && pressed
                         ToolTip.text: "Reverb da faixa: " + Math.round(value) +
@@ -463,6 +481,7 @@ Frame {
                             minimumValue: 0
                             maximumValue: 127
                             resetValue: 0
+                            onValueEdited: editedValue => root.studio.setTrackChorusSend(root.trackIndex, Math.round(editedValue))
                         }
                         ToolTip.visible: hovered && pressed
                         ToolTip.text: "Chorus da faixa: " + Math.round(value) +
@@ -575,9 +594,9 @@ Frame {
                     theme: root.theme
                     caption: root.trackData.name
                     sourceValue: root.trackData.volume * 127
-                    onMoved: {
+                    onValueEdited: editedValue => {
                         root.selected()
-                        root.studio.setTrackVolume(root.trackIndex, value / 127.0)
+                        root.studio.setTrackVolume(root.trackIndex, editedValue / 127.0)
                     }
                     onResetRequested: root.studio.setTrackVolume(root.trackIndex, 102 / 127.0)
                 }
@@ -593,13 +612,31 @@ Frame {
         }
     }
 
+    Dialog {
+        id: removeLayerDialog
+        title: "Remover instrumento"
+        modal: true
+        anchors.centerIn: Overlay.overlay
+        standardButtons: Dialog.Yes | Dialog.No
+        Label {
+            width: 300
+            wrapMode: Text.WordWrap
+            text: "Remover \"" + String(root.activeLayer.preset || "esta camada") +
+                  "\" da " + root.trackData.name + "? Esta ação não pode ser desfeita."
+            color: root.theme.textMain
+        }
+        onAccepted: {
+            root.studio.removeLayer(root.trackIndex, root.activeLayerIndex)
+        }
+    }
+
     InstrumentLayerPopup {
         id: instrumentPopup
         studio: root.studio
         theme: root.theme
         trackIndex: root.trackIndex
         trackName: root.trackData.name
-        layerIndex: -1
+        layerIndex: Math.max(0, Math.min(root.activeLayerIndex, root.trackData.layers.length - 1))
         trackData: root.trackData
         onRequestReplacePreset: (trackIndex, layerIndex, soundFont) =>
             root.replaceInstrument(trackIndex, layerIndex, soundFont)
