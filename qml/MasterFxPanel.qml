@@ -17,7 +17,7 @@ Item {
                         visible: root.active
                         title: "MASTER DSP · PROCESSAMENTO"
                         moduleId: "Master DSP · Processamento"
-                        activeModule: root.activeModule
+                        activeModule: root.active ? "Master DSP · Processamento" : ""
                         
                         summary: "EQ · filtros · dinâmica · delay · estéreo · limiter"
     
