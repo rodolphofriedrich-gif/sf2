@@ -9,7 +9,7 @@ Dial {
     property real resetValue: 50
     property var theme: null
     signal resetRequested()
-    signal wheelEdited(real editedValue)
+    signal valueEdited(real editedValue)
 
     readonly property color _outerBg:      control.theme ? control.theme.knobOuterBg : "#151520"
     readonly property color _outerBorder:  control.theme ? control.theme.knobOuterBorder : "#3D3D56"
@@ -147,6 +147,12 @@ Dial {
         sensitivity: 135
         dialClickToPosition: true
         shiftCentersDial: control.caption === "PAN"
+    }
+
+    Connections {
+        target: dragArea
+        function onValueEdited(editedValue) { control.valueEdited(editedValue) }
+        function onResetRequested() { control.resetRequested() }
     }
 
     onValueChanged: dialArc.requestPaint()
