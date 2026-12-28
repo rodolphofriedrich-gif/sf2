@@ -54,8 +54,6 @@ Frame {
         border.width: root.isSelected ? 1.5 : 1
     }
 
-    // A faixa não captura eventos globais: cada controle recebe diretamente
-    // o ponteiro. A seleção ocorre pelos controles e pela identificação.
     Rectangle {
         width: 4
         anchors.left: parent.left
@@ -373,16 +371,13 @@ Frame {
                     Label { text: "REV"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 25 }
                     Slider {
                         id: reverbSlider
+                        enabled: false
                         Layout.fillWidth: true
                         implicitHeight: 30
                         from: 0
                         to: 127
                         stepSize: 1
                         value: reverbDrag.value
-                        onMoved: {
-                            root.selected()
-                            root.studio.setTrackReverbSend(root.trackIndex, Math.round(value))
-                        }
                         background: Rectangle {
                             x: reverbSlider.leftPadding
                             y: reverbSlider.topPadding + (reverbSlider.availableHeight - height) / 2
@@ -409,6 +404,7 @@ Frame {
                         }
                         StudioDragArea {
                             id: reverbDrag
+                            enabled: true
                             anchors.fill: parent
                             z: 10
                             targetControl: reverbSlider
@@ -442,16 +438,13 @@ Frame {
                     Label { text: "CHO"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 25 }
                     Slider {
                         id: chorusSlider
+                        enabled: false
                         Layout.fillWidth: true
                         implicitHeight: 24
                         from: 0
                         to: 127
                         stepSize: 1
                         value: chorusDrag.value
-                        onMoved: {
-                            root.selected()
-                            root.studio.setTrackChorusSend(root.trackIndex, Math.round(value))
-                        }
                         background: Rectangle {
                             x: chorusSlider.leftPadding
                             y: chorusSlider.topPadding + (chorusSlider.availableHeight - height) / 2
@@ -478,6 +471,7 @@ Frame {
                         }
                         StudioDragArea {
                             id: chorusDrag
+                            enabled: true
                             anchors.fill: parent
                             z: 10
                             targetControl: chorusSlider
