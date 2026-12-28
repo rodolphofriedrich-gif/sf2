@@ -80,6 +80,16 @@ Item {
                         border.color: root.theme.buttonBorder
                     }
                 }
+                Button {
+                    text: "↺ Resetar"
+                    font.pixelSize: 10
+                    Layout.preferredHeight: 29
+                    enabled: root.hasLayer
+                    onClicked: root.studio.resetLayerParameters(
+                        root.selectedTrackIndex, root.selectedLayerIndex)
+                    ToolTip.visible: hovered
+                    ToolTip.text: "Restaurar mixagem, zona de teclado e parâmetros do instrumento selecionado"
+                }
             }
 
             ComboBox {
