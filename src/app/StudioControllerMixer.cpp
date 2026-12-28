@@ -322,6 +322,82 @@ void StudioController::resetMixer()
     setStatus(QStringLiteral("Mixer restaurado aos valores padrão"));
 }
 
+void StudioController::resetLayerEnvelope(int trackIndex, int layerIndex)
+{
+    if (!validLayerIndex(trackIndex, layerIndex))
+        return;
+    InstrumentLayer &layer = m_tracks[trackIndex].layers[layerIndex];
+    layer.ampAttackScale = 1.0;
+    layer.ampDecayScale = 1.0;
+    layer.ampSustainDb = 0.0;
+    layer.ampReleaseScale = 1.0;
+    applyLayerSynthesis(layer);
+    scheduleTracksChanged();
+    setStatus(QStringLiteral("Envelope restaurado aos valores padrão"));
+}
+
+void StudioController::resetLayerFilter(int trackIndex, int layerIndex)
+{
+    if (!validLayerIndex(trackIndex, layerIndex))
+        return;
+    InstrumentLayer &layer = m_tracks[trackIndex].layers[layerIndex];
+    layer.filterAttackScale = 1.0;
+    layer.filterDecayScale = 1.0;
+    layer.filterSustainPercent = 100.0;
+    layer.filterReleaseScale = 1.0;
+    layer.filterCutoffHz = 20000.0;
+    layer.filterResonanceCb = 0.0;
+    layer.filterEnvAmountCents = 0.0;
+    applyLayerSynthesis(layer);
+    scheduleTracksChanged();
+    setStatus(QStringLiteral("Filtro restaurado aos valores padrão"));
+}
+
+void StudioController::resetLayerLfo(int trackIndex, int layerIndex)
+{
+    if (!validLayerIndex(trackIndex, layerIndex))
+        return;
+    InstrumentLayer &layer = m_tracks[trackIndex].layers[layerIndex];
+    layer.vibratoRateScale = 1.0;
+    layer.vibratoDepthCents = 0.0;
+    applyLayerSynthesis(layer);
+    scheduleTracksChanged();
+    setStatus(QStringLiteral("LFO restaurado aos valores padrão"));
+}
+
+void StudioController::resetLayerParameters(int trackIndex, int layerIndex)
+{
+    if (!validLayerIndex(trackIndex, layerIndex))
+        return;
+    InstrumentLayer &layer = m_tracks[trackIndex].layers[layerIndex];
+    layer.volume = 1.0;
+    layer.pan = 0.5;
+    layer.muted = false;
+    layer.solo = false;
+    layer.lowKey = 0;
+    layer.highKey = 127;
+    layer.reverbSend = ReverbTrimNeutral;
+    layer.chorusSend = 0;
+    layer.ampAttackScale = 1.0;
+    layer.ampDecayScale = 1.0;
+    layer.ampSustainDb = 0.0;
+    layer.ampReleaseScale = 1.0;
+    layer.filterAttackScale = 1.0;
+    layer.filterDecayScale = 1.0;
+    layer.filterSustainPercent = 100.0;
+    layer.filterReleaseScale = 1.0;
+    layer.filterCutoffHz = 20000.0;
+    layer.filterResonanceCb = 0.0;
+    layer.filterEnvAmountCents = 0.0;
+    layer.vibratoRateScale = 1.0;
+    layer.vibratoDepthCents = 0.0;
+    layer.transposeSemitones = 0.0;
+    layer.fineTuneCents = 0.0;
+    applyLayerSynthesis(layer);
+    applyTrackMix(trackIndex);
+    setStatus(QStringLiteral("Configurações da camada restauradas aos valores padrão"));
+}
+
 void StudioController::setLayerVolume(int trackIndex, int layerIndex, double value)
 {
     if (!validLayerIndex(trackIndex, layerIndex))
