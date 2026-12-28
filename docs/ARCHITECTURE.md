@@ -37,6 +37,12 @@ A divisão atual é por unidade de compilação: os módulos ainda compartilham 
 
 Os parâmetros editáveis são publicados por `std::atomic`; os buffers do Delay são pré-alocados. O estado temporal dos filtros, envelopes e Delay pertence à thread de síntese. O processamento EQ, Gate, Compressor, Drive, Delay, largura estéreo e Limiter é global no master; Reverb e Chorus mantêm os envios por faixa.
 
+### Persistência da última sessão
+
+O `StudioController` mantém uma sessão automática em `QStandardPaths::AppDataLocation/last-session.json`. O arquivo é gravado de forma atômica com debounce após alterações no mixer, camadas, SoundFonts, parâmetros de síntese, master, efeitos, roteamento MIDI e seleção de módulo/faixa/camada.
+
+Na abertura normal, o aplicativo inicia sua instância FluidSynth, recarrega os SoundFonts dos caminhos salvos, aplica o snapshot da sessão e tenta restabelecer as rotas MIDI por nome de dispositivo. Se um arquivo SoundFont não existir mais, a restauração continua com os arquivos disponíveis. Argumentos explícitos de linha de comando (`--soundfont`, `--scene` ou arquivos posicionais) prevalecem sobre a restauração automática.
+
 ### MIDI, faixas e camadas
 
 - O mixer suporta até 16 faixas.
