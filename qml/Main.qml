@@ -470,14 +470,7 @@ ApplicationWindow {
                            String(item.bank).indexOf(query) !== -1 ||
                            String(item.program).indexOf(query) !== -1
                 })
-                ScrollBar.vertical: ScrollBar {
-                    policy: ScrollBar.AsNeeded
-                    width: 10
-                    contentItem: Rectangle {
-                        radius: 5
-                        color: parent.pressed ? window.accent : window.theme.lineSoft
-                    }
-                }
+                ScrollBar.vertical: StudioScrollBar { theme: window.theme }
                 Keys.onReturnPressed: {
                     if (currentIndex >= 0 && currentIndex < count) {
                         const item = currentItem ? currentItem.modelData : null
