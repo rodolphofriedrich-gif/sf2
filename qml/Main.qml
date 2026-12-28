@@ -99,8 +99,6 @@ ApplicationWindow {
     }
 
     function openPresetDialog() {
-        // Abre primeiro o seletor interno do aplicativo. O carregamento de
-        // SoundFont fica exclusivamente no botão do próprio diálogo.
         var selected = window.currentPresetSoundFont
         if (studio.soundFonts.indexOf(selected) < 0)
             selected = studio.activeSoundFont
@@ -128,6 +126,13 @@ ApplicationWindow {
             studio.selectPreset(window.currentPresetTrack,
                                 window.currentPresetSoundFont,
                                 presetIndex)
+            // Seleciona automaticamente a camada recém-adicionada (última).
+            const trackIndex = window.currentPresetTrack
+            if (trackIndex >= 0 && trackIndex < studio.tracks.length) {
+                const count = studio.tracks[trackIndex].layers.length
+                if (count > 0)
+                    mixerPage.selectedLayerIndex = count - 1
+            }
         }
         presetDialog.close()
     }
@@ -202,7 +207,7 @@ ApplicationWindow {
         anchors.centerIn: parent
         contentItem: ColumnLayout {
             spacing: 8
-            Label { text: "FluidSynth Studio Linux 0.4.0"; color: window.textMain; font.pixelSize: 18; font.bold: true }
+            Label { text: "FluidSynth Studio Linux " + Qt.application.version; color: window.textMain; font.pixelSize: 18; font.bold: true }
             Label {
                 Layout.fillWidth: true
                 text: "Workstation MIDI para instrumentos SoundFont, construída com Qt 6, QML e FluidSynth."
