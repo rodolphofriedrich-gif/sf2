@@ -37,6 +37,7 @@ qt_add_qml_module(fluidsynth-studio
         qml/StudioFader.qml
         qml/StudioDragArea.qml
         qml/StudioTheme.qml
+        qml/StudioScrollBar.qml
         qml/StudioHeader.qml
         qml/InspectorSection.qml
         qml/StudioInspector.qml
