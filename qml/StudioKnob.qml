@@ -152,7 +152,6 @@ Dial {
     Connections {
         target: dragArea
         function onValueEdited(editedValue) { control.valueEdited(editedValue) }
-        function onResetRequested() { control.resetRequested() }
     }
 
     onValueChanged: dialArc.requestPaint()

@@ -20,7 +20,6 @@ MouseArea {
     property bool _editing: false
 
     signal valueEdited(real value)
-    signal resetRequested()
 
     property real _startCoordinate: 0
     property real _startValue: 0
@@ -56,7 +55,7 @@ MouseArea {
         return Math.max(minimumValue, Math.min(maximumValue, value))
     }
 
-    function emitValue(value, notifyMoved) {
+    function emitValue(value) {
         if (!targetControl)
             return
         const next = clampValue(value)
@@ -154,7 +153,6 @@ MouseArea {
             emitValue(resetValue)
         }
         finishEditing()
-        resetRequested()
     }
 
     onWheel: event => {
@@ -166,7 +164,7 @@ MouseArea {
         const fine = (event.modifiers & Qt.ShiftModifier) ? 0.1 : 1.0
         const direction = event.angleDelta.y >= 0 ? 1 : -1
         const nextValue = clampValue(currentValue + direction * baseStep * fine)
-        emitValue(nextValue, false)
+        emitValue(nextValue)
         finishEditing()
         event.accepted = true
     }
