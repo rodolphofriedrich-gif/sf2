@@ -21,8 +21,21 @@ Item {
         const data = studio.tracks
         if (tracksMirror.count !== data.length) {
             tracksMirror.clear()
-            for (let i = 0; i < data.length; ++i)
-                tracksMirror.append(data[i])
+            for (let i = 0; i < data.length; ++i) {
+                const t = data[i]
+                tracksMirror.append({
+                    "id": t.id,
+                    "name": t.name,
+                    "midiChannel": t.midiChannel,
+                    "volume": t.volume,
+                    "pan": t.pan,
+                    "muted": t.muted,
+                    "solo": t.solo,
+                    "reverbSend": t.reverbSend,
+                    "chorusSend": t.chorusSend,
+                    "layerCount": t.layerCount
+                })
+            }
             return
         }
         for (let i = 0; i < data.length; ++i) {
@@ -37,7 +50,6 @@ Item {
             tracksMirror.setProperty(i, "reverbSend", t.reverbSend)
             tracksMirror.setProperty(i, "chorusSend", t.chorusSend)
             tracksMirror.setProperty(i, "layerCount", t.layerCount)
-            tracksMirror.setProperty(i, "layers", t.layers)
         }
     }
 
@@ -199,8 +211,7 @@ Item {
                     "solo": solo,
                     "reverbSend": reverbSend,
                     "chorusSend": chorusSend,
-                    "layerCount": layerCount,
-                    "layers": layers
+                    "layerCount": layerCount
                 })
                 studio: root.studio
                 theme: root.theme
