@@ -27,9 +27,34 @@ Frame {
     readonly property bool latestEventMatchesTrack: studio.recentMidiEvents.length > 0 &&
         (trackData.midiChannel === -1 ||
          Number(studio.recentMidiEvents[0].channel) === trackData.midiChannel + 1)
-    readonly property var activeLayer: root.trackData.layers.length > 0
-        ? root.trackData.layers[Math.max(0, Math.min(root.activeLayerIndex,
-                                      root.trackData.layers.length - 1))] : ({})
+
+    // Normaliza root.trackData.layers (que pode ser QQmlListModel OU array JS)
+    // para um array JS. Assim podemos usar .length, .map() e indexação [i]
+    // sem erros de "Property ... is not a function".
+    // A leitura de .count / .length / .get() dentro do bloco registra as
+    // dependências reativas corretas no motor QML.
+    readonly property var layerList: {
+        var layers = root.trackData.layers;
+        if (!layers)
+            return [];
+        var count = (typeof layers.count === "number")
+                    ? layers.count
+                    : (layers.length || 0);
+        var result = [];
+        if (typeof layers.get === "function") {
+            for (var i = 0; i < count; i++)
+                result.push(layers.get(i));
+        } else {
+            for (var j = 0; j < count; j++)
+                result.push(layers[j]);
+        }
+        return result;
+    }
+
+    readonly property var activeLayer: root.layerList.length > 0
+        ? root.layerList[Math.max(0, Math.min(root.activeLayerIndex,
+                                              root.layerList.length - 1))]
+        : ({})
     property bool midiActivityPulse: false
 
     onLatestEventSignatureChanged: {
@@ -192,12 +217,13 @@ Frame {
                     spacing: 4
                     ComboBox {
                         id: layerSelector
-                        visible: root.trackData.layers.length > 0
+                        visible: root.layerList.length > 0
                         Layout.fillWidth: true
                         Layout.preferredHeight: 30
-                        model: root.trackData.layers.map(function(layer) { return layer.preset })
+                        // layerList é um array JS → .map() funciona normalmente
+                        model: root.layerList.map(function(layer) { return layer.preset })
                         currentIndex: Math.max(0, Math.min(root.activeLayerIndex,
-                            Math.max(0, root.trackData.layers.length - 1)))
+                            Math.max(0, root.layerList.length - 1)))
                         font.pixelSize: 10
                         onActivated: {
                             root.selected()
@@ -209,14 +235,14 @@ Frame {
                             radius: 5
                             border.color: layerSelector.visualFocus ? root.theme.accent : root.theme.line
                         }
-                        ToolTip.visible: hovered && root.trackData.layers.length > 0
-                        ToolTip.text: root.trackData.layers.length > 0
+                        ToolTip.visible: hovered && root.layerList.length > 0
+                        ToolTip.text: root.layerList.length > 0
                                       ? String(root.activeLayer.preset || "") + " · " +
                                         String(root.activeLayer.soundFont || "") : ""
                     }
 
                     Button {
-                        visible: root.trackData.layers.length === 0
+                        visible: root.layerList.length === 0
                         Layout.fillWidth: true
                         Layout.preferredHeight: 30
                         text: "+ Adicionar instrumento"
@@ -235,7 +261,7 @@ Frame {
                     }
 
                     Button {
-                        visible: root.trackData.layers.length > 0
+                        visible: root.layerList.length > 0
                         text: "+"
                         Layout.preferredWidth: 29
                         Layout.preferredHeight: 30
@@ -255,7 +281,7 @@ Frame {
                     }
 
                     ToolButton {
-                        visible: root.trackData.layers.length > 0
+                        visible: root.layerList.length > 0
                         text: "✎"
                         Layout.preferredWidth: 27
                         Layout.preferredHeight: 29
@@ -264,7 +290,7 @@ Frame {
                             root.selected()
                             root.replaceInstrument(root.trackIndex,
                                 Math.max(0, Math.min(root.activeLayerIndex,
-                                    root.trackData.layers.length - 1)),
+                                    root.layerList.length - 1)),
                                 root.activeLayer.soundFont)
                         }
                         ToolTip.visible: hovered
@@ -273,20 +299,20 @@ Frame {
                 }
 
                 Label {
-                    visible: root.trackData.layers.length > 0
-                    text: root.trackData.layers.length > 0
+                    visible: root.layerList.length > 0
+                    text: root.layerList.length > 0
                           ? String(root.activeLayer.soundFont || "") : ""
                     color: root.theme.textMuted
                     font.pixelSize: 10
                     elide: Text.ElideMiddle
                     Layout.fillWidth: true
                     ToolTip.visible: fontHover.hovered
-                    ToolTip.text: root.trackData.layers.length > 0
+                    ToolTip.text: root.layerList.length > 0
                                   ? String(root.activeLayer.soundFont || "") : ""
                     HoverHandler { id: fontHover }
                 }
                 Label {
-                    visible: root.trackData.layers.length === 0
+                    visible: root.layerList.length === 0
                     text: "SEM INSTRUMENTO"
                     color: root.theme.textMuted
                     font.pixelSize: 10
