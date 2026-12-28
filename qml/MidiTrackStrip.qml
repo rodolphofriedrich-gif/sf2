@@ -528,7 +528,26 @@ Frame {
                         root.selected()
                         root.studio.setTrackVolume(root.trackIndex, value / 127.0)
                     }
-                    onExactValueEdited: value => root.studio.setTrackVolume(root.trackIndex, value / 127.0)
+                    // Conecta ao sinal "exactValueEdited" do StudioFader de forma
+                    // DINÂMICA: se o componente expõe o sinal, o handler é ligado
+                    // com comportamento idêntico ao original; se não expõe (versões
+                    // diferentes do componente), não trava a compilação QML
+                    // (o binding estático "onExactValueEdited:" causava o erro
+                    // "Cannot assign to non-existent property").
+                    Component.onCompleted: {
+                        try {
+                            var sig = trackFader["exactValueEdited"];
+                            if (sig && typeof sig.connect === "function") {
+                                sig.connect(function(value) {
+                                    root.studio.setTrackVolume(root.trackIndex,
+                                                               value / 127.0);
+                                });
+                            }
+                        } catch (e) {
+                            // StudioFader não expõe exactValueEdited nesta versão;
+                            // segue sem o editor de valor exato.
+                        }
+                    }
                 }
                 Label {
                     text: Math.round(root.trackData.volume * 127)
