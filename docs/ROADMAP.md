@@ -14,6 +14,8 @@
 - [x] Cadeia DSP master em tempo real: EQ, filtros HP/LP, Gate, Compressor, Drive, Delay estéreo, largura, ganho e Limiter.
 - [x] Medidores Peak/RMS do master.
 - [x] Cenas schema v5, validação, migração, salvamento atômico, importação/exportação e persistência do rack DSP.
+- [x] Salvamento automático da última sessão e restauração de SoundFonts, instrumentos, mixagem, efeitos, rotas MIDI e seleção visual.
+- [x] Botões de reset por área de configuração, sem remover SoundFonts, faixas, camadas ou cenas.
 - [x] Separação do controlador em unidades de compilação por domínio e extração dos painéis QML do Inspector.
 - [x] Remoção de telas QML antigas não utilizadas.
 - [x] Diretrizes de interação documentadas e alvos de controles ampliados.
@@ -27,7 +29,7 @@
 - [ ] Substituir polling ALSA por QSocketNotifier após validação em diferentes hardwares.
 - [ ] Migrar faixas para QAbstractListModel após medir atualizações e custo de renderização.
 - [ ] Carregamento assíncrono de SoundFonts com sincronização segura com a thread de áudio.
-- [ ] Preferências persistentes e seleção de saída/taxa/buffer pela interface.
+- [ ] Preferências de dispositivo de áudio, taxa de amostragem e buffer pela interface. A última sessão já persiste o estado musical e o processamento, mas não altera o backend global do sistema.
 
 ## Recursos musicais e áudio
 
