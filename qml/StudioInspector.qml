@@ -26,36 +26,6 @@ Item {
 
     signal selectLayerRequested(int index)
 
-    function repaintSelectedLayerGraphs() {
-        Qt.callLater(function() {
-            ampEnvelopeGraph.requestPaint()
-            filterGraph.requestPaint()
-            filterEnvelopeGraph.requestPaint()
-        })
-    }
-
-    onSelectedTrackIndexChanged: {
-        appWindow.currentPresetTrack = selectedTrackIndex
-        if (soundFontChoice.length === 0)
-            soundFontChoice = studio.activeSoundFont
-        repaintSelectedLayerGraphs()
-    }
-    onSelectedLayerIndexChanged: repaintSelectedLayerGraphs()
-
-    Connections {
-        target: root.studio
-        function onTracksChanged() {
-            ampEnvelopeGraph.requestPaint()
-            filterGraph.requestPaint()
-            filterEnvelopeGraph.requestPaint()
-        }
-    }
-
-    function displayPan(value) {
-        return value < 0.48 ? "L " + Math.round((0.5 - value) * 200) :
-               (value > 0.52 ? "R " + Math.round((value - 0.5) * 200) : "Center (0)")
-    }
-
     function scrollToActiveModule() {
         for (let i = 0; i < sections.children.length; ++i) {
             const section = sections.children[i]

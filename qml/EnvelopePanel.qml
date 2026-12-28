@@ -20,6 +20,16 @@ Item {
     visible: activeModule === moduleId
     implicitHeight: section.implicitHeight
 
+    function repaintEnvelope() {
+        Qt.callLater(function() { ampEnvelopeGraph.requestPaint() })
+    }
+    onSelectedTrackIndexChanged: repaintEnvelope()
+    onSelectedLayerIndexChanged: repaintEnvelope()
+    Connections {
+        target: root.studio
+        function onTracksChanged() { root.repaintEnvelope() }
+    }
+
     function openAddInstrument() {
         if (selectedTrackIndex < 0)
             return

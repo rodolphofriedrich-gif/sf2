@@ -20,6 +20,19 @@ Item {
     visible: activeModule === moduleId
     implicitHeight: section.implicitHeight
 
+    function repaintFilterGraphs() {
+        Qt.callLater(function() {
+            filterGraph.requestPaint()
+            filterEnvelopeGraph.requestPaint()
+        })
+    }
+    onSelectedTrackIndexChanged: repaintFilterGraphs()
+    onSelectedLayerIndexChanged: repaintFilterGraphs()
+    Connections {
+        target: root.studio
+        function onTracksChanged() { root.repaintFilterGraphs() }
+    }
+
     function openAddInstrument() {
         if (selectedTrackIndex < 0)
             return
