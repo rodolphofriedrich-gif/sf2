@@ -16,7 +16,7 @@ ApplicationWindow {
     property var controller: studio
 
     property string selectedScene: ""
-    property string activeInspectorModule: "Instrumento & Timbre"
+    property string activeInspectorModule: studio.lastInspectorModule
     property int currentPresetTrack: 0
     property int currentPresetLayerIndex: -1
     property bool currentPresetReplace: false
@@ -25,6 +25,14 @@ ApplicationWindow {
     property string sceneToRename: ""
     property string sceneToDuplicate: ""
     property var sceneNames: studio.scenes
+    property bool uiInitialized: false
+
+    onActiveInspectorModuleChanged: {
+        if (uiInitialized)
+            studio.saveUiState(activeInspectorModule,
+                               mixerPage.selectedTrackIndex,
+                               mixerPage.selectedLayerIndex)
+    }
     readonly property color panel: theme.surface
     readonly property color panelRaised: theme.surfaceRaised
     readonly property color line: theme.line
@@ -168,7 +176,13 @@ ApplicationWindow {
                 window.currentPresetTrack = Math.max(0, Math.min(window.currentPresetTrack,
                                                                  studio.tracks.length - 1))
         }
+        function onSessionUiStateChanged() {
+            window.activeInspectorModule = studio.lastInspectorModule
+            mixerPage.restoreSavedUiState()
+        }
     }
+
+    Component.onCompleted: uiInitialized = true
 
     DropArea {
         anchors.fill: parent
