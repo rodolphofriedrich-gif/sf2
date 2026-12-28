@@ -7,6 +7,7 @@ Item {
     required property var studio
     required property var theme
     property bool active: false
+    readonly property string moduleId: "Master DSP · Processamento"
 
     implicitHeight: section.implicitHeight
 
