@@ -14,7 +14,6 @@ MouseArea {
     property real resetValue: minimumValue
     property real sensitivity: 120
 
-    // A separate interaction value keeps the source model binding intact.
     property real currentValue: sourceValue
     readonly property real value: currentValue
     property bool _editing: false
@@ -31,22 +30,11 @@ MouseArea {
     cursorShape: pressed ? Qt.ClosedHandCursor
                          : (axis === "vertical" ? Qt.SizeVerCursor : Qt.SizeHorCursor)
 
-    Timer {
-        id: sourceSyncTimer
-        interval: 220
-        repeat: false
-        onTriggered: {
-            root._editing = false
-            root.currentValue = root.sourceValue
-        }
-    }
-
     onSourceValueChanged: {
-        if (!_editing) {
+        if (!pressed && !_editing) {
             currentValue = sourceValue
         } else if (Math.abs(sourceValue - currentValue) < 0.0001) {
             _editing = false
-            sourceSyncTimer.stop()
             currentValue = sourceValue
         }
     }
@@ -63,18 +51,12 @@ MouseArea {
             return
         currentValue = next
         _editing = true
-        sourceSyncTimer.restart()
         valueEdited(next)
     }
 
     function finishEditing() {
-        if (Math.abs(sourceValue - currentValue) < 0.0001) {
-            _editing = false
-            sourceSyncTimer.stop()
-            currentValue = sourceValue
-        } else {
-            sourceSyncTimer.restart()
-        }
+        _editing = false
+        currentValue = sourceValue
     }
 
     function coordinate(mouse) {
@@ -115,7 +97,6 @@ MouseArea {
             else if (absolutePosition)
                 applyAbsolute(mouse)
         }
-        // Anchor relative movement at the value reached by the initial click.
         _startCoordinate = coordinate(mouse)
         _startValue = currentValue
         if (typeof targetControl.forceActiveFocus === "function")
@@ -147,12 +128,10 @@ MouseArea {
         if (targetControl && typeof targetControl.resetRequested === "function") {
             currentValue = clampValue(resetValue)
             _editing = true
-            sourceSyncTimer.restart()
             targetControl.resetRequested()
         } else {
             emitValue(resetValue)
         }
-        finishEditing()
     }
 
     onWheel: event => {
