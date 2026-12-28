@@ -25,6 +25,18 @@ Item {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 10
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Item { Layout.fillWidth: true }
+                                Button {
+                                    text: "↺ Resetar processamento"
+                                    Layout.preferredHeight: 28
+                                    font.pixelSize: 10
+                                    onClicked: root.studio.resetAudioFx()
+                                    ToolTip.visible: hovered
+                                    ToolTip.text: "Restaurar todos os parâmetros DSP master aos valores padrão"
+                                }
+                            }
                             Label {
                                 text: "CADEIA MASTER · PROCESSAMENTO REAL EM TEMPO DE ÁUDIO"
                                 color: root.theme.sectionHeader
