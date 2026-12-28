@@ -27,9 +27,34 @@ Frame {
     readonly property bool latestEventMatchesTrack: studio.recentMidiEvents.length > 0 &&
         (trackData.midiChannel === -1 ||
          Number(studio.recentMidiEvents[0].channel) === trackData.midiChannel + 1)
-    readonly property var activeLayer: root.trackData.layers.length > 0
-        ? root.trackData.layers[Math.max(0, Math.min(root.activeLayerIndex,
-                                      root.trackData.layers.length - 1))] : ({})
+
+    // Normaliza root.trackData.layers (que pode ser QQmlListModel OU array JS)
+    // para um array JS. Assim podemos usar .length, .map() e indexação [i]
+    // sem erros de "Property ... is not a function".
+    // A leitura de .count / .length / .get() dentro do bloco registra as
+    // dependências reativas corretas no motor QML.
+    readonly property var layerList: {
+        var layers = root.trackData.layers;
+        if (!layers)
+            return [];
+        var count = (typeof layers.count === "number")
+                    ? layers.count
+                    : (layers.length || 0);
+        var result = [];
+        if (typeof layers.get === "function") {
+            for (var i = 0; i < count; i++)
+                result.push(layers.get(i));
+        } else {
+            for (var j = 0; j < count; j++)
+                result.push(layers[j]);
+        }
+        return result;
+    }
+
+    readonly property var activeLayer: root.layerList.length > 0
+        ? root.layerList[Math.max(0, Math.min(root.activeLayerIndex,
+                                              root.layerList.length - 1))]
+        : ({})
     property bool midiActivityPulse: false
 
     onLatestEventSignatureChanged: {
@@ -50,8 +75,16 @@ Frame {
     background: Rectangle {
         color: root.isSelected ? root.theme.surfaceSelected : root.theme.surface
         radius: 8
-        border.color: root.isSelected ? root.theme.accent : root.theme.line
-        border.width: root.isSelected ? 1.5 : 1
+        border.color: root.isSelected ? root.theme.lineStrong : root.theme.line
+        border.width: 1
+    }
+
+    // O handler do cartão mantém apenas o grab passivo de toque; Dial e Slider
+    // conservam o grab exclusivo durante o arraste.
+    TapHandler {
+        acceptedButtons: Qt.LeftButton
+        gesturePolicy: TapHandler.WithinBounds
+        onTapped: root.selected()
     }
 
     Rectangle {
@@ -154,7 +187,7 @@ Frame {
                 Layout.preferredWidth: 92
                 Layout.minimumWidth: 82
                 Layout.preferredHeight: 30
-                font.pixelSize: 11
+                font.pixelSize: 10
                 model: ["Todos", "MIDI 1", "MIDI 2", "MIDI 3", "MIDI 4", "MIDI 5", "MIDI 6", "MIDI 7",
                         "MIDI 8", "MIDI 9", "MIDI 10", "MIDI 11", "MIDI 12", "MIDI 13", "MIDI 14",
                         "MIDI 15", "MIDI 16"]
@@ -184,13 +217,14 @@ Frame {
                     spacing: 4
                     ComboBox {
                         id: layerSelector
-                        visible: root.trackData.layers.length > 0
+                        visible: root.layerList.length > 0
                         Layout.fillWidth: true
                         Layout.preferredHeight: 30
-                        model: root.trackData.layers.map(function(layer) { return layer.preset })
+                        // layerList é um array JS → .map() funciona normalmente
+                        model: root.layerList.map(function(layer) { return layer.preset })
                         currentIndex: Math.max(0, Math.min(root.activeLayerIndex,
-                            Math.max(0, root.trackData.layers.length - 1)))
-                        font.pixelSize: 11
+                            Math.max(0, root.layerList.length - 1)))
+                        font.pixelSize: 10
                         onActivated: {
                             root.selected()
                             root.layerSelected(currentIndex)
@@ -201,18 +235,18 @@ Frame {
                             radius: 5
                             border.color: layerSelector.visualFocus ? root.theme.accent : root.theme.line
                         }
-                        ToolTip.visible: hovered && root.trackData.layers.length > 0
-                        ToolTip.text: root.trackData.layers.length > 0
+                        ToolTip.visible: hovered && root.layerList.length > 0
+                        ToolTip.text: root.layerList.length > 0
                                       ? String(root.activeLayer.preset || "") + " · " +
                                         String(root.activeLayer.soundFont || "") : ""
                     }
 
                     Button {
-                        visible: root.trackData.layers.length === 0
+                        visible: root.layerList.length === 0
                         Layout.fillWidth: true
                         Layout.preferredHeight: 30
                         text: "+ Adicionar instrumento"
-                        font.pixelSize: 11
+                        font.pixelSize: 10
                         onClicked: {
                             root.selected()
                             root.assignInstrument(root.trackIndex, root.studio.activeSoundFont)
@@ -227,7 +261,7 @@ Frame {
                     }
 
                     Button {
-                        visible: root.trackData.layers.length > 0
+                        visible: root.layerList.length > 0
                         text: "+"
                         Layout.preferredWidth: 29
                         Layout.preferredHeight: 30
@@ -247,60 +281,41 @@ Frame {
                     }
 
                     ToolButton {
-                        visible: root.trackData.layers.length > 0
+                        visible: root.layerList.length > 0
                         text: "✎"
-                        Layout.preferredWidth: 32
-                        Layout.preferredHeight: 32
+                        Layout.preferredWidth: 27
+                        Layout.preferredHeight: 29
                         padding: 0
                         onClicked: {
                             root.selected()
-                            instrumentPopup.open()
+                            root.replaceInstrument(root.trackIndex,
+                                Math.max(0, Math.min(root.activeLayerIndex,
+                                    root.layerList.length - 1)),
+                                root.activeLayer.soundFont)
                         }
                         ToolTip.visible: hovered
-                        ToolTip.text: "Editar camada selecionada"
-                    }
-
-                    ToolButton {
-                        visible: root.trackData.layers.length > 0
-                        text: "−"
-                        Layout.preferredWidth: 32
-                        Layout.preferredHeight: 32
-                        padding: 0
-                        font.pixelSize: 17
-                        palette.buttonText: root.theme.dangerText
-                        background: Rectangle {
-                            color: root.theme.dangerBg
-                            radius: 5
-                            border.color: root.theme.dangerBorder
-                        }
-                        onClicked: {
-                            root.selected()
-                            removeLayerDialog.open()
-                        }
-                        ToolTip.visible: hovered
-                        ToolTip.text: "Remover a camada selecionada"
+                        ToolTip.text: "Trocar preset da camada selecionada"
                     }
                 }
 
                 Label {
-                    visible: root.trackData.layers.length > 0
-                    text: root.trackData.layers.length > 0
+                    visible: root.layerList.length > 0
+                    text: root.layerList.length > 0
                           ? String(root.activeLayer.soundFont || "") : ""
                     color: root.theme.textMuted
-                    font.pixelSize: 11
+                    font.pixelSize: 10
                     elide: Text.ElideMiddle
                     Layout.fillWidth: true
                     ToolTip.visible: fontHover.hovered
-                    ToolTip.text: root.trackData.layers.length > 0
+                    ToolTip.text: root.layerList.length > 0
                                   ? String(root.activeLayer.soundFont || "") : ""
                     HoverHandler { id: fontHover }
                 }
                 Label {
-                    visible: root.trackData.layers.length === 0
+                    visible: root.layerList.length === 0
                     text: "SEM INSTRUMENTO"
                     color: root.theme.textMuted
-                    font.pixelSize: 11
-                    horizontalAlignment: Text.AlignHCenter
+                    font.pixelSize: 10
                     Layout.fillWidth: true
                 }
             }
@@ -332,15 +347,12 @@ Frame {
                     theme: root.theme
                     from: 0
                     to: 100
-                    sourceValue: root.trackData.pan * 100
-                    onValueEdited: editedValue => {
+                    value: root.trackData.pan * 100
+                    onMoved: {
                         root.selected()
-                        root.studio.setTrackPan(root.trackIndex, editedValue / 100.0)
+                        root.studio.setTrackPan(root.trackIndex, value / 100.0)
                     }
-                    onResetRequested: {
-                        root.selected()
-                        root.studio.setTrackPan(root.trackIndex, 0.5)
-                    }
+                    onResetRequested: root.studio.setTrackPan(root.trackIndex, 0.5)
                 }
                 Label {
                     text: root.trackData.pan < 0.48
@@ -361,142 +373,58 @@ Frame {
                 Label {
                     text: "ENVIOS"
                     color: root.theme.textMuted
-                    font.pixelSize: 11
+                    font.pixelSize: 10
                     font.bold: true
                     font.letterSpacing: 1
                 }
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 3
-                    Label { text: "REV"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 25 }
+                    Label { text: "REV"; color: root.theme.textMuted; font.pixelSize: 10; Layout.preferredWidth: 25 }
                     Slider {
                         id: reverbSlider
-                        enabled: false
                         Layout.fillWidth: true
-                        implicitHeight: 30
+                        implicitHeight: 18
                         from: 0
                         to: 127
-                        stepSize: 1
-                        value: reverbDrag.value
-                        background: Rectangle {
-                            x: reverbSlider.leftPadding
-                            y: reverbSlider.topPadding + (reverbSlider.availableHeight - height) / 2
-                            width: reverbSlider.availableWidth
-                            height: 4
-                            radius: 2
-                            color: root.theme.surfaceDeep
-                            Rectangle {
-                                width: parent.width * reverbSlider.visualPosition
-                                height: parent.height
-                                radius: 2
-                                color: root.theme.accent
-                            }
-                        }
-                        handle: Rectangle {
-                            x: reverbSlider.leftPadding + reverbSlider.visualPosition *
-                               (reverbSlider.availableWidth - width)
-                            y: reverbSlider.topPadding + (reverbSlider.availableHeight - height) / 2
-                            width: 16
-                            height: 16
-                            radius: 7
-                            color: root.theme.accentLight
-                            border.color: root.theme.textStrong
-                        }
-                        StudioDragArea {
-                            id: reverbDrag
-                            enabled: true
-                            anchors.fill: parent
-                            z: 10
-                            targetControl: reverbSlider
-                            sourceValue: root.trackData.reverbSend
-                            axis: "horizontal"
-                            absolutePosition: true
-                            minimumValue: 0
-                            maximumValue: 127
-                            resetValue: 40
-                            onValueEdited: editedValue => {
-                                root.selected()
-                                root.studio.setTrackReverbSend(root.trackIndex, Math.round(editedValue))
-                            }
+                        value: root.trackData.reverbSend
+                        onMoved: {
+                            root.selected()
+                            root.studio.setTrackReverbSend(root.trackIndex, Math.round(value))
                         }
                         ToolTip.visible: hovered && pressed
-                        ToolTip.text: "Reverb da faixa: " + Math.round(value) +
-                                      " · duplo clique restaura 40"
+                        ToolTip.text: "Reverb da faixa: " + Math.round(value)
                     }
                     Label {
                         text: Math.round(root.trackData.reverbSend)
                         color: root.theme.textMain
-                        font.pixelSize: 11
+                        font.pixelSize: 10
                         font.family: root.theme.technicalFont
-                        Layout.preferredWidth: 26
-                        horizontalAlignment: Text.AlignRight
                     }
                 }
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 3
-                    Label { text: "CHO"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 25 }
+                    Label { text: "CHO"; color: root.theme.textMuted; font.pixelSize: 10; Layout.preferredWidth: 25 }
                     Slider {
                         id: chorusSlider
-                        enabled: false
                         Layout.fillWidth: true
-                        implicitHeight: 24
+                        implicitHeight: 18
                         from: 0
                         to: 127
-                        stepSize: 1
-                        value: chorusDrag.value
-                        background: Rectangle {
-                            x: chorusSlider.leftPadding
-                            y: chorusSlider.topPadding + (chorusSlider.availableHeight - height) / 2
-                            width: chorusSlider.availableWidth
-                            height: 4
-                            radius: 2
-                            color: root.theme.surfaceDeep
-                            Rectangle {
-                                width: parent.width * chorusSlider.visualPosition
-                                height: parent.height
-                                radius: 2
-                                color: root.theme.accent
-                            }
-                        }
-                        handle: Rectangle {
-                            x: chorusSlider.leftPadding + chorusSlider.visualPosition *
-                               (chorusSlider.availableWidth - width)
-                            y: chorusSlider.topPadding + (chorusSlider.availableHeight - height) / 2
-                            width: 16
-                            height: 16
-                            radius: 7
-                            color: root.theme.accentLight
-                            border.color: root.theme.textStrong
-                        }
-                        StudioDragArea {
-                            id: chorusDrag
-                            enabled: true
-                            anchors.fill: parent
-                            z: 10
-                            targetControl: chorusSlider
-                            sourceValue: root.trackData.chorusSend
-                            axis: "horizontal"
-                            absolutePosition: true
-                            minimumValue: 0
-                            maximumValue: 127
-                            resetValue: 0
-                            onValueEdited: editedValue => {
-                                root.selected()
-                                root.studio.setTrackChorusSend(root.trackIndex, Math.round(editedValue))
-                            }
+                        value: root.trackData.chorusSend
+                        onMoved: {
+                            root.selected()
+                            root.studio.setTrackChorusSend(root.trackIndex, Math.round(value))
                         }
                         ToolTip.visible: hovered && pressed
-                        ToolTip.text: "Chorus da faixa: " + Math.round(value) +
-                                      " · duplo clique restaura 0"
+                        ToolTip.text: "Chorus da faixa: " + Math.round(value)
                     }
                     Label {
                         text: Math.round(root.trackData.chorusSend)
                         color: root.theme.textMain
-                        font.pixelSize: 11
+                        font.pixelSize: 10
                         font.family: root.theme.technicalFont
-                        Layout.preferredWidth: 26
-                        horizontalAlignment: Text.AlignRight
                     }
                 }
             }
@@ -512,9 +440,9 @@ Frame {
                     Button {
                         text: "M"
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 34
+                        Layout.preferredHeight: 28
                         padding: 0
-                        font.pixelSize: 12
+                        font.pixelSize: 11
                         font.bold: true
                         onClicked: {
                             root.selected()
@@ -532,9 +460,9 @@ Frame {
                     Button {
                         text: "S"
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 34
+                        Layout.preferredHeight: 28
                         padding: 0
-                        font.pixelSize: 12
+                        font.pixelSize: 11
                         font.bold: true
                         onClicked: {
                             root.selected()
@@ -554,9 +482,9 @@ Frame {
                 Button {
                     text: "PANIC"
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 32
+                    Layout.preferredHeight: 29
                     padding: 0
-                    font.pixelSize: 11
+                    font.pixelSize: 10
                     font.bold: true
                     onClicked: {
                         root.selected()
@@ -580,31 +508,27 @@ Frame {
                 Label {
                     text: "VOLUME"
                     color: root.theme.textMuted
-                    font.pixelSize: 11
+                    font.pixelSize: 10
                     font.bold: true
                     Layout.alignment: Qt.AlignHCenter
                 }
                 StudioFader {
                     id: trackFader
                     Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: 84
-                    Layout.minimumWidth: 84
+                    Layout.preferredWidth: 76
+                    Layout.minimumWidth: 76
                     Layout.preferredHeight: 77
                     Layout.maximumHeight: 77
                     compact: true
                     showDbScale: true
-                    defaultValue: 102
                     theme: root.theme
                     caption: root.trackData.name
-                    sourceValue: root.trackData.volume * 127
-                    onValueEdited: editedValue => {
+                    value: root.trackData.volume * 127
+                    onMoved: {
                         root.selected()
-                        root.studio.setTrackVolume(root.trackIndex, editedValue / 127.0)
+                        root.studio.setTrackVolume(root.trackIndex, value / 127.0)
                     }
-                    onResetRequested: {
-                        root.selected()
-                        root.studio.setTrackVolume(root.trackIndex, 102 / 127.0)
-                    }
+                    onExactValueEdited: value => root.studio.setTrackVolume(root.trackIndex, value / 127.0)
                 }
                 Label {
                     text: Math.round(root.trackData.volume * 127)
@@ -618,34 +542,13 @@ Frame {
         }
     }
 
-    Dialog {
-        id: removeLayerDialog
-        title: "Remover instrumento"
-        modal: true
-        anchors.centerIn: Overlay.overlay
-        standardButtons: Dialog.Yes | Dialog.No
-        Label {
-            width: 300
-            wrapMode: Text.WordWrap
-            text: "Remover \"" + String(root.activeLayer.preset || "esta camada") +
-                  "\" da " + root.trackData.name + "? Esta ação não pode ser desfeita."
-            color: root.theme.textMain
-        }
-        onAccepted: {
-            const nextLayerIndex = Math.max(0, Math.min(
-                root.activeLayerIndex, root.trackData.layers.length - 2))
-            root.studio.removeLayer(root.trackIndex, root.activeLayerIndex)
-            root.layerSelected(nextLayerIndex)
-        }
-    }
-
     InstrumentLayerPopup {
         id: instrumentPopup
         studio: root.studio
         theme: root.theme
         trackIndex: root.trackIndex
         trackName: root.trackData.name
-        layerIndex: Math.max(0, Math.min(root.activeLayerIndex, root.trackData.layers.length - 1))
+        layerIndex: -1
         trackData: root.trackData
         onRequestReplacePreset: (trackIndex, layerIndex, soundFont) =>
             root.replaceInstrument(trackIndex, layerIndex, soundFont)
