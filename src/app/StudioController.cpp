@@ -212,7 +212,7 @@ void StudioController::restoreSessionDocument(const QJsonObject &session)
                                 ? module : QStringLiteral("Instrumento & Timbre");
     m_lastSelectedTrackIndex = std::clamp(
         ui.value(QStringLiteral("selectedTrack")).toInt(0),
-        0, std::max(0, m_tracks.size() - 1));
+        0, std::max(0, static_cast<int>(m_tracks.size()) - 1));
     const int layerCount = m_tracks.isEmpty()
                                ? 0 : m_tracks.at(m_lastSelectedTrackIndex).layers.size();
     m_lastSelectedLayerIndex = layerCount > 0
