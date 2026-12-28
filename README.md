@@ -59,6 +59,8 @@ CC7 e CC10 recebidos do controlador atualizam o volume e o pan das faixas que re
 ## Outros recursos
 
 - Instância própria do FluidSynth, isolada das outras aplicações.
+- Salvamento automático da última sessão e restauração na próxima abertura, incluindo SoundFonts carregados, instrumentos/camadas, mixagem, efeitos, rotas MIDI e módulo do Inspector selecionado.
+- Botões de reset por área: mixer, camada de instrumento, envelope, filtro, LFO, Reverb/Chorus, DSP master, volume MASTER e roteamento MIDI.
 - Carregamento de SoundFonts SF2/SF3 e seleção de presets.
 - Teclado virtual de duas oitavas para testar instrumentos.
 - Detecção automática de conexão e remoção de portas MIDI pelo ALSA System Announce.
@@ -96,7 +98,7 @@ O `StudioController` ainda concentra o estado do motor, MIDI, mixagem e cenas. A
 - MIDI Learn, playback de arquivos MIDI, MIDI Clock/MTC e render WAV no aplicativo ainda não estão implementados.
 - A cadeia DSP externa (EQ, filtros, Gate, Compressor, Drive, Delay, estéreo e Limiter) atua no master estéreo; processamento independente por faixa ainda não existe.
 - O medidor L/R do Master e os medidores RMS/Peak por faixa continuam pendentes. Os medidores Peak/RMS atuais são do master estéreo.
-- Preferências persistentes, seleção de saída/taxa/buffer pela interface, atalhos configuráveis e tradução completa PT/EN ainda não estão implementados.
+- A seleção de dispositivo de saída, taxa de amostragem e buffer pela interface, atalhos configuráveis e tradução completa PT/EN ainda não estão implementados. A última sessão salva a configuração de instrumentos e processamento, mas mantém o backend de áudio padrão do sistema.
 
 O aplicativo não altera a instalação global do FluidSynth nem as configurações de áudio/MIDI do sistema, Qsynth ou REAPER.
 
