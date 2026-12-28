@@ -67,7 +67,7 @@ Item {
             contentHeight: sections.implicitHeight
             boundsBehavior: Flickable.StopAtBounds
             interactive: true
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; width: 8 }
+            ScrollBar.vertical: StudioScrollBar { theme: root.theme }
 
             Column {
                 id: sections
@@ -233,7 +233,7 @@ Item {
                         ListView {
                             id: presetResults
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 300
+                            Layout.preferredHeight: 340
                             clip: true
                             spacing: 2
                             model: {
@@ -255,7 +255,7 @@ Item {
                                            String(item.program).indexOf(query) !== -1
                                 })
                             }
-                            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; width: 7 }
+                            ScrollBar.vertical: StudioScrollBar { theme: root.theme }
                             delegate: Button {
                                 required property var modelData
                                 width: ListView.view.width - 8
