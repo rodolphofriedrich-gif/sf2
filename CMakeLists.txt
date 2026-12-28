@@ -38,6 +38,14 @@ qt_add_qml_module(fluidsynth-studio
         qml/StudioHeader.qml
         qml/InspectorSection.qml
         qml/StudioInspector.qml
+        qml/InstrumentEditorPanel.qml
+        qml/EnvelopePanel.qml
+        qml/FilterPanel.qml
+        qml/LfoPanel.qml
+        qml/EffectsRackPanel.qml
+        qml/ScenesPanel.qml
+        qml/AudioMidiPanel.qml
+        qml/StudioSettingsPanel.qml
         qml/MasterFxPanel.qml
         qml/InstrumentLayerPopup.qml
         qml/MidiTrackStrip.qml
