@@ -44,6 +44,19 @@ Item {
             Layout.fillWidth: true
             spacing: 7
             RowLayout {
+                visible: root.hasLayer
+                Layout.fillWidth: true
+                Item { Layout.fillWidth: true }
+                Button {
+                    text: "↺ Reset LFO"
+                    Layout.preferredHeight: 28
+                    font.pixelSize: 10
+                    onClicked: root.studio.resetLayerLfo(root.selectedTrackIndex, root.selectedLayerIndex)
+                    ToolTip.visible: hovered
+                    ToolTip.text: "Restaurar somente os parâmetros deste painel"
+                }
+            }
+            RowLayout {
                 visible: root.selectedTrack !== null && root.selectedTrack.layers.length > 1
                 Layout.fillWidth: true
                 Label {
