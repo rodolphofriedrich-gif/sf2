@@ -84,11 +84,21 @@ void StudioController::startEngine()
                   .arg(QString::fromLatin1(fluid_version_str()))
                   .arg(m_midiInputRunning ? "ALSA habilitado" : "indisponível"));
     emit engineRunningChanged();
+
+    if (m_hasPendingSession && !m_restoringSession) {
+        const QJsonObject session = m_pendingSessionDocument;
+        restoreSessionDocument(session);
+    }
 }
 
 void StudioController::stopEngine()
 {
     qCInfo(lcStudioSynth) << "Encerrando motor FluidSynth";
+    if (m_synth) {
+        if (m_sessionSaveTimer)
+            m_sessionSaveTimer->stop();
+        saveLastSession();
+    }
     if (m_audioMeterTimer)
         m_audioMeterTimer->stop();
     closeMidiInput();
@@ -184,6 +194,7 @@ bool StudioController::loadSoundFont(const QString &path)
 
     refreshPresets();
     emit soundFontsChanged();
+    scheduleSessionSave();
     qCInfo(lcStudioSynth) << "SoundFont carregado:" << canonicalPath;
     setStatus("SoundFont carregado: " + m_activeSoundFont);
     return true;
@@ -198,6 +209,7 @@ void StudioController::activateSoundFont(const QString &name)
     m_activeSoundFont = m_soundFonts.at(index);
     refreshPresets();
     emit soundFontsChanged();
+    scheduleSessionSave();
     setStatus("SoundFont ativo: " + m_activeSoundFont);
 }
 
@@ -252,18 +264,21 @@ void StudioController::setMasterVolume(double value)
     if (m_synth)
         fluid_synth_set_gain(m_synth, static_cast<float>(m_masterVolume));
     emit masterVolumeChanged();
+    scheduleSessionSave();
 }
 
 void StudioController::setAudioFxParameter(const QString &name, double value)
 {
     m_audioFx.setParameter(name, value);
     emit audioFxChanged();
+    scheduleSessionSave();
 }
 
 void StudioController::setAudioFxEnabled(const QString &name, bool enabled)
 {
     m_audioFx.setEnabled(name, enabled);
     emit audioFxChanged();
+    scheduleSessionSave();
 }
 
 void StudioController::setEffects(bool reverb, bool chorus)
@@ -275,6 +290,39 @@ void StudioController::setEffects(bool reverb, bool chorus)
         fluid_synth_chorus_on(m_synth, -1, chorus ? 1 : 0);
     }
     emit effectsChanged();
+    scheduleSessionSave();
+}
+
+void StudioController::resetEffects()
+{
+    m_reverb = true;
+    m_chorus = true;
+    m_reverbRoomSize = 0.2;
+    m_reverbDamping = 0.0;
+    m_reverbWidth = 100.0;
+    m_reverbLevel = 0.9;
+    m_chorusVoices = 3;
+    m_chorusLevel = 0.6;
+    m_chorusSpeed = 0.2;
+    m_chorusDepth = 4.25;
+    m_chorusType = FLUID_CHORUS_MOD_SINE;
+
+    if (m_synth) {
+        fluid_synth_reverb_on(m_synth, -1, 1);
+        fluid_synth_chorus_on(m_synth, -1, 1);
+    }
+    applyEffectParameters();
+    emit effectsChanged();
+    scheduleSessionSave();
+    setStatus(QStringLiteral("Reverb e Chorus restaurados aos valores padrão"));
+}
+
+void StudioController::resetAudioFx()
+{
+    m_audioFx.resetParameters();
+    emit audioFxChanged();
+    scheduleSessionSave();
+    setStatus(QStringLiteral("Processamento master restaurado aos valores padrão"));
 }
 
 void StudioController::applyEffectParameters()
@@ -307,6 +355,7 @@ void StudioController::setReverbParameters(double roomSize, double damping,
     m_reverbLevel = std::clamp(level, 0.0, 1.0);
     applyEffectParameters();
     emit effectsChanged();
+    scheduleSessionSave();
 }
 
 void StudioController::setChorusParameters(int voices, double level, double speed,
@@ -322,4 +371,5 @@ void StudioController::setChorusParameters(int voices, double level, double spee
     m_chorusType = std::clamp(type, 0, 1);
     applyEffectParameters();
     emit effectsChanged();
+    scheduleSessionSave();
 }
