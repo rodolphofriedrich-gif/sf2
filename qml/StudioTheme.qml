@@ -30,6 +30,9 @@ QtObject {
     readonly property color accentLight:      "#C4B5FD"
     readonly property color sectionHeader:    "#C4B5FD"
     readonly property color warning:          "#FBBF24"
+    readonly property color scrollbarThumb:   "#B79AFF"
+    readonly property color scrollbarHover:   "#D5C4FF"
+    readonly property color scrollbarPressed: "#9D6BFF"
 
     // Estados semânticos
     readonly property color success:          "#34D399"
