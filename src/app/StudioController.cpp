@@ -280,6 +280,8 @@ bool StudioController::restoreLastSession()
 
 void StudioController::saveUiState(const QString &module, int trackIndex, int layerIndex)
 {
+    if (m_restoringSession)
+        return;
     if (!module.isEmpty())
         m_lastInspectorModule = module;
     m_lastSelectedTrackIndex = std::max(0, trackIndex);
