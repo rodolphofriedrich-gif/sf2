@@ -74,7 +74,12 @@ Popup {
                 implicitHeight: 22
                 from: 0
                 to: 1
-                value: root.layerData.volume === undefined ? 1 : root.layerData.volume
+                Binding {
+                    target: layerVolume
+                    property: "value"
+                    value: root.layerData.volume === undefined ? 1 : root.layerData.volume
+                    when: !layerVolume.pressed
+                }
                 onMoved: root.studio.setLayerVolume(root.trackIndex, root.layerIndex, value)
                 handle: Rectangle {
                     width: 14
@@ -105,7 +110,12 @@ Popup {
                 implicitHeight: 22
                 from: 0
                 to: 1
-                value: root.layerData.pan === undefined ? 0.5 : root.layerData.pan
+                Binding {
+                    target: layerPan
+                    property: "value"
+                    value: root.layerData.pan === undefined ? 0.5 : root.layerData.pan
+                    when: !layerPan.pressed
+                }
                 onMoved: root.studio.setLayerPan(root.trackIndex, root.layerIndex, value)
                 handle: Rectangle {
                     width: 14
@@ -139,7 +149,12 @@ Popup {
                 id: lowKey
                 from: 0
                 to: highKey.value
-                value: root.layerData.lowKey === undefined ? 0 : root.layerData.lowKey
+                Binding {
+                    target: lowKey
+                    property: "value"
+                    value: root.layerData.lowKey === undefined ? 0 : root.layerData.lowKey
+                    when: !lowKey.activeFocus
+                }
                 onValueModified: root.studio.setLayerKeyRange(root.trackIndex, root.layerIndex,
                                                                value, highKey.value)
             }
@@ -148,7 +163,12 @@ Popup {
                 id: highKey
                 from: lowKey.value
                 to: 127
-                value: root.layerData.highKey === undefined ? 127 : root.layerData.highKey
+                Binding {
+                    target: highKey
+                    property: "value"
+                    value: root.layerData.highKey === undefined ? 127 : root.layerData.highKey
+                    when: !highKey.activeFocus
+                }
                 onValueModified: root.studio.setLayerKeyRange(root.trackIndex, root.layerIndex,
                                                                lowKey.value, value)
             }
@@ -166,7 +186,12 @@ Popup {
                 implicitHeight: 22
                 from: 0
                 to: 127
-                value: root.layerData.reverbSend === undefined ? 64 : root.layerData.reverbSend
+                Binding {
+                    target: reverbTrim
+                    property: "value"
+                    value: root.layerData.reverbSend === undefined ? 64 : root.layerData.reverbSend
+                    when: !reverbTrim.pressed
+                }
                 onMoved: root.studio.setLayerReverbSend(root.trackIndex, root.layerIndex, Math.round(value))
                 handle: Rectangle {
                     width: 14
@@ -195,7 +220,12 @@ Popup {
                 implicitHeight: 22
                 from: 0
                 to: 127
-                value: root.layerData.chorusSend === undefined ? 0 : root.layerData.chorusSend
+                Binding {
+                    target: chorusTrim
+                    property: "value"
+                    value: root.layerData.chorusSend === undefined ? 0 : root.layerData.chorusSend
+                    when: !chorusTrim.pressed
+                }
                 onMoved: root.studio.setLayerChorusSend(root.trackIndex, root.layerIndex, Math.round(value))
                 handle: Rectangle {
                     width: 14
