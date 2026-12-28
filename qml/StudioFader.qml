@@ -128,7 +128,6 @@ Slider {
         minimumValue: control.from
         maximumValue: control.to
         resetValue: control.defaultValue
-        onResetRequested: control.resetRequested()
     }
 
     Connections {
