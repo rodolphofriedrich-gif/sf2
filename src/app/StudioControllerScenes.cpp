@@ -22,6 +22,7 @@
 
 
 Q_DECLARE_LOGGING_CATEGORY(lcStudioScenes)
+namespace { constexpr int ReverbTrimNeutral = 64; }
 
 QString StudioController::scenesDirectory() const
 {
