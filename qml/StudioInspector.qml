@@ -66,8 +66,8 @@ Item {
             contentWidth: width
             contentHeight: sections.implicitHeight
             boundsBehavior: Flickable.StopAtBounds
-            interactive: false
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AlwaysOff }
+            interactive: true
+            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; width: 8 }
 
             Column {
                 id: sections
