@@ -11,6 +11,7 @@ Slider {
     property var theme: null
     property bool showDbScale: false
     signal resetRequested()
+    signal valueEdited(real editedValue)
 
     readonly property color _trackBg:      control.theme ? control.theme.faderTrackBg : "#121218"
     readonly property color _trackBorder:  control.theme ? control.theme.faderTrackBorder : "#3D3D56"
@@ -128,5 +129,10 @@ Slider {
         maximumValue: control.to
         resetValue: control.defaultValue
         onResetRequested: control.resetRequested()
+    }
+
+    Connections {
+        target: dragArea
+        function onValueEdited(editedValue) { control.valueEdited(editedValue) }
     }
 }
