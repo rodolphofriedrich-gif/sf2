@@ -28,7 +28,7 @@ Item {
                             Label {
                                 text: "CADEIA MASTER · PROCESSAMENTO REAL EM TEMPO DE ÁUDIO"
                                 color: root.theme.sectionHeader
-                                font.pixelSize: 10
+                                font.pixelSize: 11
                                 font.bold: true
                             }
                             GridLayout {
@@ -57,7 +57,7 @@ Item {
                                     }
                                 }
                             }
-                            Label { text: "GANHO E FILTROS"; color: root.theme.sectionHeader; font.pixelSize: 10; font.bold: true }
+                            Label { text: "GANHO E FILTROS"; color: root.theme.sectionHeader; font.pixelSize: 11; font.bold: true }
                             GridLayout {
                                 Layout.fillWidth: true; columns: 2; columnSpacing: 14; rowSpacing: 4
                                 AudioFxControl { studio: root.studio; parameter: "inputGainDb"; caption: "Input gain (dB)"; from: -24; to: 24; stepSize: 0.5 }
@@ -65,14 +65,14 @@ Item {
                                 AudioFxControl { studio: root.studio; parameter: "highPassHz"; caption: "High-pass (Hz)"; from: 20; to: 1000; stepSize: 5; decimals: 0 }
                                 AudioFxControl { studio: root.studio; parameter: "lowPassHz"; caption: "Low-pass (Hz)"; from: 1000; to: 20000; stepSize: 100; decimals: 0 }
                             }
-                            Label { text: "EQUALIZADOR · 3 BANDAS"; color: root.theme.sectionHeader; font.pixelSize: 10; font.bold: true }
+                            Label { text: "EQUALIZADOR · 3 BANDAS"; color: root.theme.sectionHeader; font.pixelSize: 11; font.bold: true }
                             GridLayout {
                                 Layout.fillWidth: true; columns: 3; columnSpacing: 10
                                 AudioFxControl { studio: root.studio; parameter: "lowEqDb"; caption: "Low (dB)"; from: -12; to: 12; stepSize: 0.5 }
                                 AudioFxControl { studio: root.studio; parameter: "midEqDb"; caption: "Mid (dB)"; from: -12; to: 12; stepSize: 0.5 }
                                 AudioFxControl { studio: root.studio; parameter: "highEqDb"; caption: "High (dB)"; from: -12; to: 12; stepSize: 0.5 }
                             }
-                            Label { text: "DINÂMICA E SATURAÇÃO"; color: root.theme.sectionHeader; font.pixelSize: 10; font.bold: true }
+                            Label { text: "DINÂMICA E SATURAÇÃO"; color: root.theme.sectionHeader; font.pixelSize: 11; font.bold: true }
                             GridLayout {
                                 Layout.fillWidth: true; columns: 2; columnSpacing: 14
                                 AudioFxControl { studio: root.studio; parameter: "gateThresholdDb"; caption: "Gate threshold (dB)"; from: -80; to: -12; stepSize: 1 }
@@ -82,7 +82,7 @@ Item {
                                 AudioFxControl { studio: root.studio; parameter: "compressorReleaseMs"; caption: "Release (ms)"; from: 10; to: 1000; stepSize: 5 }
                                 AudioFxControl { studio: root.studio; parameter: "driveDb"; caption: "Drive (dB)"; from: 0; to: 24; stepSize: 0.5 }
                             }
-                            Label { text: "TEMPO, ESTÉREO E SAÍDA"; color: root.theme.sectionHeader; font.pixelSize: 10; font.bold: true }
+                            Label { text: "TEMPO, ESTÉREO E SAÍDA"; color: root.theme.sectionHeader; font.pixelSize: 11; font.bold: true }
                             GridLayout {
                                 Layout.fillWidth: true; columns: 2; columnSpacing: 14
                                 AudioFxControl { studio: root.studio; parameter: "delayTimeMs"; caption: "Delay time (ms)"; from: 1; to: 1900; stepSize: 1; decimals: 0 }
@@ -97,7 +97,7 @@ Item {
                             }
                             Label {
                                 text: "Reverb e Chorus permanecem no FluidSynth. Esta cadeia atua no master estéreo; processamento independente por faixa exige barramentos separados."
-                                color: root.theme.textMuted; font.pixelSize: 10; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                color: root.theme.textMuted; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true
                             }
                         }
                     }
