@@ -29,27 +29,16 @@ Frame {
         (trackData.midiChannel === -1 ||
          Number(studio.recentMidiEvents[0].channel) === trackData.midiChannel + 1)
 
-    // Normaliza root.trackData.layers (que pode ser QQmlListModel OU array JS)
-    // para um array JS. Assim podemos usar .length, .map() e indexação [i]
-    // sem erros de "Property ... is not a function".
-    // A leitura de .count / .length / .get() dentro do bloco registra as
-    // dependências reativas corretas no motor QML.
+    // As camadas permanecem no QVariantList do controlador C++.
+    // Não as copiamos para o ListModel das faixas, que não suporta listas
+    // aninhadas como roles. A leitura direta mantém a atualização reativa
+    // pelo sinal tracksChanged do StudioController.
     readonly property var layerList: {
-        var layers = root.trackData.layers;
-        if (!layers)
+        var tracks = root.studio.tracks;
+        if (!tracks || root.trackIndex < 0 || root.trackIndex >= tracks.length)
             return [];
-        var count = (typeof layers.count === "number")
-                    ? layers.count
-                    : (layers.length || 0);
-        var result = [];
-        if (typeof layers.get === "function") {
-            for (var i = 0; i < count; i++)
-                result.push(layers.get(i));
-        } else {
-            for (var j = 0; j < count; j++)
-                result.push(layers[j]);
-        }
-        return result;
+        var layers = tracks[root.trackIndex].layers;
+        return layers || [];
     }
 
     readonly property var activeLayer: root.layerList.length > 0
