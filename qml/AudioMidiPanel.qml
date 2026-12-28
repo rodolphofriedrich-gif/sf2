@@ -46,6 +46,14 @@ Item {
                                     enabled: studio.engineRunning
                                     onClicked: studio.refreshMidiDevices()
                                 }
+                                Button {
+                                    text: "↺ Resetar rotas"
+                                    font.pixelSize: 10
+                                    enabled: studio.midiDevices.length > 0
+                                    onClicked: studio.resetMidiRouting()
+                                    ToolTip.visible: hovered
+                                    ToolTip.text: "Remover canais forçados; dispositivos passam a seguir o canal MIDI recebido"
+                                }
                             }
                             Repeater {
                                 model: studio.midiDevices
