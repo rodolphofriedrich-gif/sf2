@@ -264,14 +264,12 @@ void StudioController::setMidiDeviceChannel(const QString &deviceId, int channel
 
 void StudioController::resetMidiRouting()
 {
-    for (auto it = m_midiChannelMap.begin(); it != m_midiChannelMap.end(); ++it)
-        it.value() = -1;
-    for (QVariant &deviceValue : m_midiDevices) {
-        QVariantMap device = deviceValue.toMap();
-        device.insert(QStringLiteral("channel"), -1);
-        deviceValue = device;
+    const QStringList deviceIds = m_midiChannelMap.keys();
+    for (const QString &deviceId : deviceIds) {
+        if (m_midiChannelMap.value(deviceId, -1) != -1)
+            setMidiDeviceChannel(deviceId, -1);
     }
-    emit midiDevicesChanged();
+    refreshMidiDevices();
     scheduleSessionSave();
     setStatus(QStringLiteral("Roteamento MIDI restaurado: todos os dispositivos seguem o canal recebido"));
 }
