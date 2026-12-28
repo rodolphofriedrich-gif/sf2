@@ -151,7 +151,7 @@ Item {
                                 Layout.preferredHeight: 100
                                 clip: true
                                 model: studio.recentMidiEvents
-                                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; width: 7 }
+                                ScrollBar.vertical: StudioScrollBar { theme: root.theme }
                                 delegate: RowLayout {
                                     required property var modelData
                                     width: ListView.view.width - 8
