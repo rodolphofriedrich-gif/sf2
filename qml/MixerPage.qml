@@ -164,7 +164,7 @@ Item {
             ComboBox {
                 Layout.preferredWidth: 105
                 Layout.preferredHeight: 30
-                font.pixelSize: 10
+                font.pixelSize: 11
                 model: ["Canal 1","Canal 2","Canal 3","Canal 4","Canal 5","Canal 6","Canal 7","Canal 8",
                         "Canal 9","Canal 10","Canal 11","Canal 12","Canal 13","Canal 14","Canal 15","Canal 16"]
                 currentIndex: root.keyboardChannel

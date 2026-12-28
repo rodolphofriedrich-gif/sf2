@@ -36,7 +36,7 @@ ToolBar {
             Label {
                 text: "LINUX  ·  WORKSTATION MIDI"
                 color: control.theme.textMuted
-                font.pixelSize: 10
+                font.pixelSize: 11
                 font.letterSpacing: 1
             }
         }
@@ -65,7 +65,7 @@ ToolBar {
                          ? "SoundFont ativo: " + control.studio.activeSoundFont
                          : "Nenhum instrumento ativo")
                 color: control.theme.textMuted
-                font.pixelSize: 10
+                font.pixelSize: 11
                 elide: Text.ElideRight
                 Layout.fillWidth: true
                 HoverHandler { id: statusHover }
@@ -80,7 +80,7 @@ ToolBar {
             text: "INSPECTOR · " + control.activeInspectorModule + "  ▾"
             Layout.preferredHeight: 36
             Layout.preferredWidth: 260
-            font.pixelSize: 10
+            font.pixelSize: 11
             onClicked: inspectorMenu.popup(inspectorButton, 0, inspectorButton.height + 6)
             palette.buttonText: control.theme.textMain
             background: Rectangle {
@@ -279,7 +279,7 @@ ToolBar {
             text: "AÇÕES  ▾"
             Layout.preferredHeight: 36
             Layout.preferredWidth: 92
-            font.pixelSize: 10
+            font.pixelSize: 11
             onClicked: trackActionsMenu.popup(actionsButton, 0, actionsButton.height + 6)
             palette.buttonText: control.theme.textMain
             background: Rectangle {
@@ -403,7 +403,7 @@ ToolBar {
                     Label {
                         text: "NÍVEL DE SAÍDA"
                         color: control.theme.textMuted
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                         wrapMode: Text.WordWrap
                         Layout.fillWidth: true
                     }
@@ -416,7 +416,7 @@ ToolBar {
             text: "⚠ PANIC"
             Layout.preferredWidth: 94
             Layout.preferredHeight: 38
-            font.pixelSize: 10
+            font.pixelSize: 11
             font.bold: true
             onClicked: control.studio.panic()
             palette.buttonText: control.theme.dangerText
@@ -431,7 +431,7 @@ ToolBar {
         Button {
             Layout.alignment: Qt.AlignVCenter
             text: control.studio.engineRunning ? "PARAR MOTOR" : "INICIAR MOTOR"
-            font.pixelSize: 10
+            font.pixelSize: 11
             font.bold: true
             Layout.preferredWidth: 112
             Layout.preferredHeight: 38

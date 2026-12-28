@@ -156,7 +156,7 @@ Frame {
                 Layout.preferredWidth: 92
                 Layout.minimumWidth: 82
                 Layout.preferredHeight: 30
-                font.pixelSize: 10
+                font.pixelSize: 11
                 model: ["Todos", "MIDI 1", "MIDI 2", "MIDI 3", "MIDI 4", "MIDI 5", "MIDI 6", "MIDI 7",
                         "MIDI 8", "MIDI 9", "MIDI 10", "MIDI 11", "MIDI 12", "MIDI 13", "MIDI 14",
                         "MIDI 15", "MIDI 16"]
@@ -192,7 +192,7 @@ Frame {
                         model: root.trackData.layers.map(function(layer) { return layer.preset })
                         currentIndex: Math.max(0, Math.min(root.activeLayerIndex,
                             Math.max(0, root.trackData.layers.length - 1)))
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                         onActivated: {
                             root.selected()
                             root.layerSelected(currentIndex)
@@ -214,7 +214,7 @@ Frame {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 30
                         text: "+ Adicionar instrumento"
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                         onClicked: {
                             root.selected()
                             root.assignInstrument(root.trackIndex, root.studio.activeSoundFont)
@@ -289,7 +289,7 @@ Frame {
                     text: root.trackData.layers.length > 0
                           ? String(root.activeLayer.soundFont || "") : ""
                     color: root.theme.textMuted
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     elide: Text.ElideMiddle
                     Layout.fillWidth: true
                     ToolTip.visible: fontHover.hovered
@@ -360,14 +360,14 @@ Frame {
                 Label {
                     text: "ENVIOS"
                     color: root.theme.textMuted
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     font.bold: true
                     font.letterSpacing: 1
                 }
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 3
-                    Label { text: "REV"; color: root.theme.textMuted; font.pixelSize: 10; Layout.preferredWidth: 25 }
+                    Label { text: "REV"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 25 }
                     Slider {
                         id: reverbSlider
                         Layout.fillWidth: true
@@ -433,7 +433,7 @@ Frame {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 3
-                    Label { text: "CHO"; color: root.theme.textMuted; font.pixelSize: 10; Layout.preferredWidth: 25 }
+                    Label { text: "CHO"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 25 }
                     Slider {
                         id: chorusSlider
                         Layout.fillWidth: true
@@ -553,7 +553,7 @@ Frame {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 32
                     padding: 0
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     font.bold: true
                     onClicked: {
                         root.selected()
@@ -577,7 +577,7 @@ Frame {
                 Label {
                     text: "VOLUME"
                     color: root.theme.textMuted
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     font.bold: true
                     Layout.alignment: Qt.AlignHCenter
                 }

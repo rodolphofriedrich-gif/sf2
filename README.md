@@ -107,3 +107,8 @@ O motor usa o callback `new_fluid_audio_driver2()` do FluidSynth para renderizar
 A cadeia master inclui EQ de três bandas, filtros passa-altas e passa-baixas, Noise Gate, compressor, saturação/Drive, Delay estéreo, largura estéreo, ganho de entrada/saída, limiter de pico e medidores Peak/RMS. Reverb e Chorus continuam usando os processadores nativos do FluidSynth. Os parâmetros DSP são armazenados nas cenas (schema v5).
 
 Nesta etapa, os processadores externos atuam no master estéreo. O processamento independente por faixa ou instrumento depende de barramentos de áudio separados e permanece fora deste primeiro estágio.
+
+
+## Diretrizes de interação e acessibilidade
+
+Os controles principais usam áreas de interação ampliadas, valores visíveis e ajustes incrementais. Os critérios de tamanho de alvo, legibilidade e orientação dos sliders estão documentados em [docs/INTERACTION_GUIDELINES.md](docs/INTERACTION_GUIDELINES.md).
