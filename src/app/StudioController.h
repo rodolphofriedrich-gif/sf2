@@ -19,6 +19,9 @@ class StudioController final : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
+    Q_PROPERTY(QString lastInspectorModule READ lastInspectorModule NOTIFY sessionUiStateChanged)
+    Q_PROPERTY(int lastSelectedTrackIndex READ lastSelectedTrackIndex NOTIFY sessionUiStateChanged)
+    Q_PROPERTY(int lastSelectedLayerIndex READ lastSelectedLayerIndex NOTIFY sessionUiStateChanged)
     Q_PROPERTY(bool engineRunning READ engineRunning NOTIFY engineRunningChanged)
     Q_PROPERTY(bool midiInputRunning READ midiInputRunning NOTIFY midiInputRunningChanged)
     Q_PROPERTY(QVariantList midiDevices READ midiDevices NOTIFY midiDevicesChanged)
@@ -49,6 +52,9 @@ public:
     ~StudioController() override;
 
     QString status() const { return m_status; }
+    QString lastInspectorModule() const { return m_lastInspectorModule; }
+    int lastSelectedTrackIndex() const { return m_lastSelectedTrackIndex; }
+    int lastSelectedLayerIndex() const { return m_lastSelectedLayerIndex; }
     bool engineRunning() const { return m_synth != nullptr; }
     bool midiInputRunning() const { return m_midiInputRunning; }
     QStringList soundFonts() const { return m_soundFonts; }
@@ -75,6 +81,8 @@ public:
     QVariantList recentMidiEvents() const { return m_recentMidiEvents; }
 
     Q_INVOKABLE void startEngine();
+    Q_INVOKABLE bool restoreLastSession();
+    Q_INVOKABLE void saveUiState(const QString &module, int trackIndex, int layerIndex);
     Q_INVOKABLE void stopEngine();
     Q_INVOKABLE void refreshMidiDevices();
     Q_INVOKABLE void connectMidiDevice(const QString &deviceId);
@@ -103,6 +111,10 @@ public:
     Q_INVOKABLE void setTrackChorusSend(int trackIndex, int value);
     Q_INVOKABLE void panicTrack(int trackIndex);
     Q_INVOKABLE void resetMixer();
+    Q_INVOKABLE void resetLayerParameters(int trackIndex, int layerIndex);
+    Q_INVOKABLE void resetLayerEnvelope(int trackIndex, int layerIndex);
+    Q_INVOKABLE void resetLayerFilter(int trackIndex, int layerIndex);
+    Q_INVOKABLE void resetLayerLfo(int trackIndex, int layerIndex);
 
     Q_INVOKABLE void removeLayer(int trackIndex, int layerIndex);
     Q_INVOKABLE void setLayerVolume(int trackIndex, int layerIndex, double value);
@@ -131,6 +143,9 @@ public:
     Q_INVOKABLE void setAudioFxParameter(const QString &name, double value);
     Q_INVOKABLE void setAudioFxEnabled(const QString &name, bool enabled);
     Q_INVOKABLE void setEffects(bool reverb, bool chorus);
+    Q_INVOKABLE void resetEffects();
+    Q_INVOKABLE void resetAudioFx();
+    Q_INVOKABLE void resetMidiRouting();
     Q_INVOKABLE void setReverbParameters(double roomSize, double damping,
                                          double width, double level);
     Q_INVOKABLE void setChorusParameters(int voices, double level, double speed,
@@ -159,6 +174,7 @@ signals:
     void masterVolumeChanged();
     void audioFxChanged();
     void tracksChanged();
+    void sessionUiStateChanged();
 
 private:
     struct InstrumentLayer {
@@ -216,6 +232,11 @@ private:
     void pollMidiInput();
     int allocateSynthChannel() const;
     void scheduleTracksChanged();
+    void scheduleSessionSave();
+    void saveLastSession();
+    QJsonObject captureLastSession() const;
+    void restoreSessionDocument(const QJsonObject &session);
+    QString lastSessionFilePath() const;
     bool validTrackIndex(int trackIndex) const;
     bool validLayerIndex(int trackIndex, int layerIndex) const;
     QString uniqueTrackName(const QString &baseName, int ignoreTrackIndex = -1) const;
@@ -242,6 +263,7 @@ private:
     QTimer *m_midiPollTimer = nullptr;
     QTimer *m_tracksChangedTimer = nullptr;
     QTimer *m_audioMeterTimer = nullptr;
+    QTimer *m_sessionSaveTimer = nullptr;
     AudioFxProcessor m_audioFx;
     QVariantList m_midiDevices;
     QVariantList m_recentMidiEvents;
@@ -255,6 +277,12 @@ private:
     QList<int> m_soundFontIds;
     QStringList m_presets;
     QString m_activeSoundFont;
+    QString m_lastInspectorModule = QStringLiteral("Instrumento & Timbre");
+    int m_lastSelectedTrackIndex = 0;
+    int m_lastSelectedLayerIndex = 0;
+    QJsonObject m_pendingSessionDocument;
+    bool m_hasPendingSession = false;
+    bool m_restoringSession = false;
     bool m_reverb = true;
     bool m_chorus = true;
     double m_reverbRoomSize = 0.2;
