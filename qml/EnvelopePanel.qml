@@ -44,9 +44,9 @@ Item {
         id: section
         width: root.width
         theme: root.theme
-        visible: root.activeModule === moduleId
+        visible: root.activeModule === root.moduleId
         title: "ENVELOPE · AMP ADSR"
-        moduleId: moduleId
+        moduleId: root.moduleId
         activeModule: root.activeModule
         summary: root.hasLayer ? "Envelope do SoundFont" : "Selecione uma camada"
 
