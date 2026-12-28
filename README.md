@@ -74,15 +74,15 @@ CC7 e CC10 recebidos do controlador atualizam o volume e o pan das faixas que re
 
 ## Cenas e compatibilidade
 
-O schema atual é a versão 4 e salva faixas, canais de entrada, camadas, parâmetros de síntese por camada e ajustes globais dos efeitos nativos.
+O schema atual é a versão 5 e salva faixas, canais de entrada, camadas, parâmetros de síntese por camada e parâmetros da cadeia DSP master.
 
-Cenas anteriores (sem versão e schemas 1, 2 e 3) continuam compatíveis. Os controles novos recebem valores neutros ao migrar, preservando a mixagem original.
+Cenas anteriores (sem versão e schemas 1 a 4) continuam compatíveis. Os controles novos recebem valores neutros ao migrar, preservando a mixagem original.
 
 O formato e as regras estão em [docs/TRACK_MIXER.md](docs/TRACK_MIXER.md).
 
 ## Organização da interface
 
-A interface usa Qt Quick/QML e tema escuro grafite/violeta. O workspace elimina a sidebar e divide a área em Track Stack vertical à esquerda (aproximadamente 44%) e Inspector/Rack à direita (aproximadamente 56%). As faixas usam duas linhas para evitar sobreposição. O Inspector permite manter vários módulos abertos e reúne instrumentos, envelopes, filtro, vibrato, efeitos nativos, cenas, SoundFonts/presets, áudio/MIDI e configurações. O Master e Panic global ficam no cabeçalho; teclado virtual e atividade MIDI recente ficam no rodapé.
+A interface usa Qt Quick/QML e tema escuro grafite/violeta. O workspace elimina a sidebar e divide a área em Track Stack vertical à esquerda (aproximadamente 44%) e Inspector/Rack à direita (aproximadamente 56%). As faixas usam duas linhas para evitar sobreposição. O Inspector seleciona um módulo por vez e reúne instrumentos, envelopes, filtro, vibrato, efeitos, cenas, SoundFonts/presets, áudio/MIDI e configurações. O Master e Panic global ficam no cabeçalho; teclado virtual e atividade MIDI recente ficam no rodapé.
 
 O `StudioController` ainda concentra o estado do motor, MIDI, mixagem e cenas. A extração em serviços menores permanece planejada, mas não é feita junto desta mudança para reduzir o risco de regressões no áudio em tempo real.
 
@@ -93,8 +93,9 @@ O `StudioController` ainda concentra o estado do motor, MIDI, mixagem e cenas. A
 - Não há medidores RMS/Peak reais por faixa nem medidor L/R do Master; a interface não recebe esses níveis do caminho de áudio.
 - Seleção de dispositivo de saída, taxa de amostragem e buffer ainda não estão expostos no Inspector.
 - O filtro atualmente é o low-pass nativo do SoundFont; high-pass, band-pass e notch não estão disponíveis neste caminho.
-- Delay, EQ, Drive, Compressor, MIDI Learn, playback de arquivos MIDI, MIDI Clock/MTC e render WAV no aplicativo ainda não estão implementados.
-- O VU L/R do Master e os medidores RMS/Peak por faixa continuam pendentes: o driver de áudio atual não publica amostras/níveis à interface.
+- MIDI Learn, playback de arquivos MIDI, MIDI Clock/MTC e render WAV no aplicativo ainda não estão implementados.
+- A cadeia DSP externa (EQ, filtros, Gate, Compressor, Drive, Delay, estéreo e Limiter) atua no master estéreo; processamento independente por faixa ainda não existe.
+- O medidor L/R do Master e os medidores RMS/Peak por faixa continuam pendentes. Os medidores Peak/RMS atuais são do master estéreo.
 - Preferências persistentes, seleção de saída/taxa/buffer pela interface, atalhos configuráveis e tradução completa PT/EN ainda não estão implementados.
 
 O aplicativo não altera a instalação global do FluidSynth nem as configurações de áudio/MIDI do sistema, Qsynth ou REAPER.

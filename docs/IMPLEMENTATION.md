@@ -1,4 +1,6 @@
-# Implementação funcional v0.2.0
+# Implementação funcional v0.2.0 — registro histórico
+
+> **Nota:** este arquivo registra o estado histórico da entrega v0.2.0. Não representa a lista atual de recursos ou limitações. Para o estado atual, consulte [README.md](../README.md), [ARCHITECTURE.md](ARCHITECTURE.md) e [ROADMAP.md](ROADMAP.md).
 
 ## Implementado nesta entrega
 - Inicialização e encerramento de uma instância FluidSynth própria do aplicativo.
