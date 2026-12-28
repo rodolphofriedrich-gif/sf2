@@ -626,7 +626,10 @@ Frame {
             color: root.theme.textMain
         }
         onAccepted: {
+            const nextLayerIndex = Math.max(0, Math.min(
+                root.activeLayerIndex, root.trackData.layers.length - 2))
             root.studio.removeLayer(root.trackIndex, root.activeLayerIndex)
+            root.layerSelected(nextLayerIndex)
         }
     }
 
