@@ -56,6 +56,10 @@ int main(int argc, char *argv[])
             if (!sceneName.isEmpty())
                 studio.loadScene(sceneName);
         });
+    } else {
+        QTimer::singleShot(0, &studio, [&studio]() {
+            studio.restoreLastSession();
+        });
     }
     return app.exec();
 }
