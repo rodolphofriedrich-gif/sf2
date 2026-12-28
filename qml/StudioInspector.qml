@@ -39,16 +39,6 @@ Item {
     onActiveModuleChanged: Qt.callLater(scrollToActiveModule)
     Component.onCompleted: Qt.callLater(scrollToActiveModule)
 
-    function openAddInstrument() {
-        if (selectedTrackIndex < 0)
-            return
-        appWindow.currentPresetTrack = selectedTrackIndex
-        appWindow.currentPresetLayerIndex = -1
-        appWindow.currentPresetReplace = false
-        appWindow.currentPresetSoundFont = studio.activeSoundFont
-        appWindow.openPresetDialog()
-    }
-
     ColumnLayout {
         anchors.fill: parent
         spacing: 7
