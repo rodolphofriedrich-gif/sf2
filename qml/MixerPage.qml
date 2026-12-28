@@ -196,7 +196,6 @@ Item {
                 required property int reverbSend
                 required property int chorusSend
                 required property int layerCount
-                required property var layers
 
                 width: ListView.view.width - 10
                 height: 172
