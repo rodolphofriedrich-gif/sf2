@@ -226,13 +226,17 @@ void StudioController::restoreSessionDocument(const QJsonObject &session)
     for (const QJsonValue &value : session.value(QStringLiteral("midiRoutes")).toArray()) {
         const QJsonObject saved = value.toObject();
         const QString savedName = saved.value(QStringLiteral("name")).toString();
-        QString deviceId = saved.value(QStringLiteral("id")).toString();
-        for (const QVariant &deviceValue : m_midiDevices) {
-            const QVariantMap device = deviceValue.toMap();
-            if (!savedName.isEmpty() && device.value(QStringLiteral("name")).toString() == savedName) {
-                deviceId = device.value(QStringLiteral("id")).toString();
-                break;
+        QString deviceId;
+        if (!savedName.isEmpty()) {
+            for (const QVariant &deviceValue : m_midiDevices) {
+                const QVariantMap device = deviceValue.toMap();
+                if (device.value(QStringLiteral("name")).toString() == savedName) {
+                    deviceId = device.value(QStringLiteral("id")).toString();
+                    break;
+                }
             }
+        } else {
+            deviceId = saved.value(QStringLiteral("id")).toString();
         }
         if (!deviceId.isEmpty() && m_midiChannelMap.contains(deviceId)) {
             setMidiDeviceChannel(deviceId, saved.value(QStringLiteral("channel")).toInt(-1));
