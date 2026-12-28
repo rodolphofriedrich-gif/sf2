@@ -25,7 +25,7 @@ Para gerar o pacote Debian:
 cpack --config build/CPackConfig.cmake -G DEB
 ```
 
-## Modelo do mixer — versão 0.4.0
+## Modelo do mixer — versão 0.4.1
 
 O mixer agora trabalha com **faixas**, e não mais com um canal MIDI fixo por strip.
 
