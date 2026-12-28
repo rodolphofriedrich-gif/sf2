@@ -54,7 +54,7 @@ Item {
                                 clip: true
                                 spacing: 3
                                 model: appWindow.sceneNames
-                                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; width: 7 }
+                                ScrollBar.vertical: StudioScrollBar { theme: root.theme }
                                 delegate: Frame {
                                     required property string modelData
                                     width: ListView.view.width - 8
