@@ -26,18 +26,10 @@ Item {
 
     signal selectLayerRequested(int index)
 
-    function scrollToActiveModule() {
-        for (let i = 0; i < sections.children.length; ++i) {
-            const section = sections.children[i]
-            if (section.moduleId === activeModule) {
-                inspectorScroll.contentY = Math.max(0, section.y - 4)
-                return
-            }
-        }
-    }
-
-    onActiveModuleChanged: Qt.callLater(scrollToActiveModule)
-    Component.onCompleted: Qt.callLater(scrollToActiveModule)
+    // O Inspector é um painel fixo: trocar de módulo não deve deslocar
+    // o conteúdo como se fosse uma lista de seções.
+    onActiveModuleChanged: inspectorScroll.contentY = 0
+    Component.onCompleted: inspectorScroll.contentY = 0
 
     ColumnLayout {
         anchors.fill: parent
@@ -74,14 +66,8 @@ Item {
             contentWidth: width
             contentHeight: sections.implicitHeight
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar {
-                policy: ScrollBar.AsNeeded
-                width: 8
-                contentItem: Rectangle {
-                    radius: 4
-                    color: parent.pressed ? root.theme.accent : root.theme.lineSoft
-                }
-            }
+            interactive: false
+            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AlwaysOff }
 
             Column {
                 id: sections
