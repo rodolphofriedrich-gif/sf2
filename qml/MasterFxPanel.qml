@@ -9,6 +9,7 @@ Item {
     property bool active: false
     readonly property string moduleId: "Master DSP · Processamento"
 
+    visible: root.active
     implicitHeight: section.implicitHeight
 
                     InspectorSection {
