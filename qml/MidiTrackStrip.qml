@@ -339,7 +339,10 @@ Frame {
                         root.selected()
                         root.studio.setTrackPan(root.trackIndex, editedValue / 100.0)
                     }
-                    onResetRequested: root.studio.setTrackPan(root.trackIndex, 0.5)
+                    onResetRequested: {
+                        root.selected()
+                        root.studio.setTrackPan(root.trackIndex, 0.5)
+                    }
                 }
                 Label {
                     text: root.trackData.pan < 0.48
@@ -415,7 +418,10 @@ Frame {
                             minimumValue: 0
                             maximumValue: 127
                             resetValue: 40
-                            onValueEdited: editedValue => root.studio.setTrackReverbSend(root.trackIndex, Math.round(editedValue))
+                            onValueEdited: editedValue => {
+                                root.selected()
+                                root.studio.setTrackReverbSend(root.trackIndex, Math.round(editedValue))
+                            }
                         }
                         ToolTip.visible: hovered && pressed
                         ToolTip.text: "Reverb da faixa: " + Math.round(value) +
@@ -481,7 +487,10 @@ Frame {
                             minimumValue: 0
                             maximumValue: 127
                             resetValue: 0
-                            onValueEdited: editedValue => root.studio.setTrackChorusSend(root.trackIndex, Math.round(editedValue))
+                            onValueEdited: editedValue => {
+                                root.selected()
+                                root.studio.setTrackChorusSend(root.trackIndex, Math.round(editedValue))
+                            }
                         }
                         ToolTip.visible: hovered && pressed
                         ToolTip.text: "Chorus da faixa: " + Math.round(value) +
@@ -598,7 +607,10 @@ Frame {
                         root.selected()
                         root.studio.setTrackVolume(root.trackIndex, editedValue / 127.0)
                     }
-                    onResetRequested: root.studio.setTrackVolume(root.trackIndex, 102 / 127.0)
+                    onResetRequested: {
+                        root.selected()
+                        root.studio.setTrackVolume(root.trackIndex, 102 / 127.0)
+                    }
                 }
                 Label {
                     text: Math.round(root.trackData.volume * 127)
