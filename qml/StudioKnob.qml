@@ -23,8 +23,6 @@ Dial {
 
     implicitWidth: 60
     implicitHeight: 69
-    // Desabilita handlers internos do Dial que competem com o StudioDragArea.
-    enabled: false
     hoverEnabled: true
     activeFocusOnTab: true
     inputMode: Dial.Vertical
