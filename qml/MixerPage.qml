@@ -8,8 +8,10 @@ Item {
     required property var studio
     required property var theme
 
-    property int selectedTrackIndex: studio.tracks.length > 0 ? 0 : -1
-    property int selectedLayerIndex: 0
+    property int selectedTrackIndex: studio.tracks.length > 0
+                                     ? Math.max(0, Math.min(studio.lastSelectedTrackIndex,
+                                                            studio.tracks.length - 1)) : -1
+    property int selectedLayerIndex: studio.lastSelectedLayerIndex
     property bool showKeyboard: false
     property int keyboardChannel: 0
 
@@ -37,6 +39,30 @@ Item {
             tracksMirror.setProperty(i, "layerCount", t.layerCount)
             tracksMirror.setProperty(i, "layers", t.layers)
         }
+    }
+
+    function restoreSavedUiState() {
+        if (studio.tracks.length === 0) {
+            selectedTrackIndex = -1
+            selectedLayerIndex = 0
+            return
+        }
+        selectedTrackIndex = Math.max(0, Math.min(studio.lastSelectedTrackIndex,
+                                                  studio.tracks.length - 1))
+        const layers = studio.tracks[selectedTrackIndex].layers
+        selectedLayerIndex = layers.length > 0
+                             ? Math.max(0, Math.min(studio.lastSelectedLayerIndex, layers.length - 1))
+                             : 0
+        appWindow.currentPresetTrack = selectedTrackIndex
+    }
+
+    onSelectedTrackIndexChanged: {
+        if (studio.engineRunning)
+            studio.saveUiState(appWindow.activeInspectorModule, selectedTrackIndex, selectedLayerIndex)
+    }
+    onSelectedLayerIndexChanged: {
+        if (studio.engineRunning)
+            studio.saveUiState(appWindow.activeInspectorModule, selectedTrackIndex, selectedLayerIndex)
     }
 
     function selectTrack(index) {
@@ -88,12 +114,13 @@ Item {
                     root.selectedLayerIndex, Math.max(0, layers.length - 1)))
             }
         }
+        function onSessionUiStateChanged() { root.restoreSavedUiState() }
     }
 
     Component.onCompleted: {
         syncTracksMirror()
         if (studio.tracks.length > 0)
-            selectTrack(Math.max(0, selectedTrackIndex))
+            restoreSavedUiState()
     }
 
     ColumnLayout {
@@ -108,6 +135,15 @@ Item {
                 color: appWindow.textMain
                 font.pixelSize: 17
                 font.bold: true
+            }
+            Button {
+                text: "↺ Reset mix"
+                Layout.preferredHeight: 27
+                font.pixelSize: 10
+                onClicked: studio.resetMixer()
+                palette.buttonText: appWindow.textMain
+                ToolTip.visible: hovered
+                ToolTip.text: "Restaurar volumes, pan, mute, solo e envios de todas as faixas e camadas"
             }
             Label {
                 text: studio.tracks.length + " / 16"
