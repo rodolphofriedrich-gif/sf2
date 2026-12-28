@@ -494,7 +494,7 @@ ApplicationWindow {
                         Label {
                             text: "B:" + modelData.bank + "  P:" + modelData.program
                             color: window.theme.sectionHeader
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                             font.family: window.theme.technicalFont
                             padding: 5
                             background: Rectangle {
