@@ -65,8 +65,6 @@ MouseArea {
         currentValue = next
         _editing = true
         sourceSyncTimer.restart()
-        if (notifyMoved !== false && typeof targetControl.moved === "function")
-            targetControl.moved()
         valueEdited(next)
     }
 
@@ -168,12 +166,7 @@ MouseArea {
         const fine = (event.modifiers & Qt.ShiftModifier) ? 0.1 : 1.0
         const direction = event.angleDelta.y >= 0 ? 1 : -1
         const nextValue = clampValue(currentValue + direction * baseStep * fine)
-        if (typeof targetControl.wheelEdited === "function") {
-            emitValue(nextValue, false)
-            targetControl.wheelEdited(nextValue)
-        } else {
-            emitValue(nextValue)
-        }
+        emitValue(nextValue, false)
         finishEditing()
         event.accepted = true
     }
