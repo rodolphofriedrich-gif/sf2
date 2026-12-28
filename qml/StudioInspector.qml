@@ -233,7 +233,7 @@ Item {
                         ListView {
                             id: presetResults
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 178
+                            Layout.preferredHeight: 300
                             clip: true
                             spacing: 2
                             model: {
