@@ -347,12 +347,15 @@ Frame {
                     theme: root.theme
                     from: 0
                     to: 100
-                    value: root.trackData.pan * 100
-                    onMoved: {
+                    sourceValue: root.trackData.pan * 100
+                    onValueEdited: editedValue => {
                         root.selected()
-                        root.studio.setTrackPan(root.trackIndex, value / 100.0)
+                        root.studio.setTrackPan(root.trackIndex, editedValue / 100.0)
                     }
-                    onResetRequested: root.studio.setTrackPan(root.trackIndex, 0.5)
+                    onResetRequested: {
+                        root.selected()
+                        root.studio.setTrackPan(root.trackIndex, 0.5)
+                    }
                 }
                 Label {
                     text: root.trackData.pan < 0.48
@@ -523,30 +526,15 @@ Frame {
                     showDbScale: true
                     theme: root.theme
                     caption: root.trackData.name
-                    value: root.trackData.volume * 127
-                    onMoved: {
+                    defaultValue: 102
+                    sourceValue: root.trackData.volume * 127
+                    onValueEdited: editedValue => {
                         root.selected()
-                        root.studio.setTrackVolume(root.trackIndex, value / 127.0)
+                        root.studio.setTrackVolume(root.trackIndex, editedValue / 127.0)
                     }
-                    // Conecta ao sinal "exactValueEdited" do StudioFader de forma
-                    // DINÂMICA: se o componente expõe o sinal, o handler é ligado
-                    // com comportamento idêntico ao original; se não expõe (versões
-                    // diferentes do componente), não trava a compilação QML
-                    // (o binding estático "onExactValueEdited:" causava o erro
-                    // "Cannot assign to non-existent property").
-                    Component.onCompleted: {
-                        try {
-                            var sig = trackFader["exactValueEdited"];
-                            if (sig && typeof sig.connect === "function") {
-                                sig.connect(function(value) {
-                                    root.studio.setTrackVolume(root.trackIndex,
-                                                               value / 127.0);
-                                });
-                            }
-                        } catch (e) {
-                            // StudioFader não expõe exactValueEdited nesta versão;
-                            // segue sem o editor de valor exato.
-                        }
+                    onResetRequested: {
+                        root.selected()
+                        root.studio.setTrackVolume(root.trackIndex, 102 / 127.0)
                     }
                 }
                 Label {
