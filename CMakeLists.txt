@@ -15,8 +15,10 @@ qt_add_executable(fluidsynth-studio
     src/main.cpp
     src/app/StudioController.cpp
     src/app/StudioControllerTracks.cpp
+    src/app/StudioControllerMixer.cpp
     src/app/StudioControllerMidi.cpp
     src/app/StudioControllerScenes.cpp
+    src/app/StudioControllerSceneValidation.cpp
     src/app/StudioControllerEngine.cpp
     src/app/StudioController.h
     src/audio/AudioFxProcessor.cpp
@@ -77,8 +79,10 @@ if(BUILD_TESTING)
         tests/SceneValidationTests.cpp
         src/app/StudioController.cpp
         src/app/StudioControllerTracks.cpp
+        src/app/StudioControllerMixer.cpp
         src/app/StudioControllerMidi.cpp
         src/app/StudioControllerScenes.cpp
+        src/app/StudioControllerSceneValidation.cpp
         src/app/StudioControllerEngine.cpp
         src/app/StudioController.h
         src/audio/AudioFxProcessor.cpp
