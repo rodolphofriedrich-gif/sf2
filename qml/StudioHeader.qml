@@ -408,6 +408,16 @@ ToolBar {
                         Layout.fillWidth: true
                     }
                 }
+                ToolButton {
+                    text: "↺"
+                    Layout.preferredWidth: 25
+                    Layout.preferredHeight: 26
+                    padding: 0
+                    font.pixelSize: 15
+                    onClicked: control.studio.setMasterVolume(0.7)
+                    ToolTip.visible: hovered
+                    ToolTip.text: "Resetar volume MASTER para 0,7"
+                }
             }
         }
 
