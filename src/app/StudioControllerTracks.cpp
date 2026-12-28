@@ -21,6 +21,8 @@
 #include <iterator>
 
 
+Q_DECLARE_LOGGING_CATEGORY(lcStudioSynth)
+
 namespace { constexpr int ReverbTrimNeutral = 64; }
 
 bool StudioController::validTrackIndex(int trackIndex) const
