@@ -11,6 +11,7 @@ Frame {
     property bool isSelected: false
     property int activeLayerIndex: 0
     property bool editingName: false
+    property int pendingRemovalLayerIndex: -1
 
     signal assignInstrument(int trackIndex, string soundFont)
     signal replaceInstrument(int trackIndex, int layerIndex, string soundFont)
@@ -281,20 +282,39 @@ Frame {
                     }
 
                     ToolButton {
+                        id: layerActionsButton
                         visible: root.layerList.length > 0
-                        text: "✎"
+                        text: "⋯"
                         Layout.preferredWidth: 27
                         Layout.preferredHeight: 29
                         padding: 0
-                        onClicked: {
-                            root.selected()
-                            root.replaceInstrument(root.trackIndex,
-                                Math.max(0, Math.min(root.activeLayerIndex,
-                                    root.layerList.length - 1)),
-                                root.activeLayer.soundFont)
-                        }
+                        font.pixelSize: 16
+                        onClicked: layerActionsMenu.popup()
                         ToolTip.visible: hovered
-                        ToolTip.text: "Trocar preset da camada selecionada"
+                        ToolTip.text: "Ações do instrumento selecionado"
+
+                        Menu {
+                            id: layerActionsMenu
+                            MenuItem {
+                                text: "Trocar preset"
+                                onTriggered: {
+                                    root.selected()
+                                    root.replaceInstrument(root.trackIndex,
+                                        Math.max(0, Math.min(root.activeLayerIndex,
+                                            root.layerList.length - 1)),
+                                        root.activeLayer.soundFont)
+                                }
+                            }
+                            MenuItem {
+                                text: "Remover instrumento desta faixa"
+                                onTriggered: {
+                                    root.selected()
+                                    root.pendingRemovalLayerIndex = Math.max(0,
+                                        Math.min(root.activeLayerIndex, root.layerList.length - 1))
+                                    removeLayerDialog.open()
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -549,15 +569,29 @@ Frame {
         }
     }
 
-    InstrumentLayerPopup {
-        id: instrumentPopup
-        studio: root.studio
-        theme: root.theme
-        trackIndex: root.trackIndex
-        trackName: root.trackData.name
-        layerIndex: -1
-        trackData: root.trackData
-        onRequestReplacePreset: (trackIndex, layerIndex, soundFont) =>
-            root.replaceInstrument(trackIndex, layerIndex, soundFont)
+    Dialog {
+        id: removeLayerDialog
+        modal: true
+        title: "Remover instrumento"
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        width: 360
+        anchors.centerIn: Overlay.overlay
+        onAccepted: {
+            const layerIndex = root.pendingRemovalLayerIndex
+            root.pendingRemovalLayerIndex = -1
+            if (layerIndex >= 0 && layerIndex < root.layerList.length)
+                root.studio.removeLayer(root.trackIndex, layerIndex)
+        }
+        onRejected: root.pendingRemovalLayerIndex = -1
+        contentItem: Label {
+            color: root.theme.textMain
+            wrapMode: Text.WordWrap
+            text: root.pendingRemovalLayerIndex >= 0 &&
+                  root.pendingRemovalLayerIndex < root.layerList.length
+                  ? "Remover \"" +
+                    String(root.layerList[root.pendingRemovalLayerIndex].preset || "este instrumento") +
+                    "\" da faixa " + root.trackData.name + "?"
+                  : "Deseja remover o instrumento selecionado desta faixa?"
+        }
     }
 }
