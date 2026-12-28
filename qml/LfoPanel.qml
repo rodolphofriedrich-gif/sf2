@@ -34,9 +34,9 @@ Item {
         id: section
         width: root.width
         theme: root.theme
-        visible: root.activeModule === moduleId
+        visible: root.activeModule === root.moduleId
         title: "LFO · VIBRATO"
-        moduleId: moduleId
+        moduleId: root.moduleId
         activeModule: root.activeModule
         summary: root.hasLayer ? "Pitch modulation SF2" : "Sem instrumento"
 
