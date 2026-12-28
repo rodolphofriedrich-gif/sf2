@@ -209,6 +209,7 @@ void StudioController::connectMidiDevice(const QString &deviceId)
 
     m_connectedMidiSources.insert(deviceId);
     refreshMidiDevices();
+    scheduleSessionSave();
     setStatus("Controlador MIDI conectado");
 }
 
@@ -235,6 +236,7 @@ void StudioController::disconnectMidiDevice(const QString &deviceId)
     }
     m_connectedMidiSources.remove(deviceId);
     refreshMidiDevices();
+    scheduleSessionSave();
     setStatus("Controlador MIDI desconectado");
 }
 
@@ -254,9 +256,24 @@ void StudioController::setMidiDeviceChannel(const QString &deviceId, int channel
     }
     m_midiChannelMap.insert(deviceId, channel);
     refreshMidiDevices();
+    scheduleSessionSave();
     setStatus(channel < 0
                   ? QStringLiteral("Controlador seguirá os canais MIDI enviados pelo dispositivo")
                   : QString("Controlador direcionado ao canal MIDI %1").arg(channel + 1));
+}
+
+void StudioController::resetMidiRouting()
+{
+    for (auto it = m_midiChannelMap.begin(); it != m_midiChannelMap.end(); ++it)
+        it.value() = -1;
+    for (QVariant &deviceValue : m_midiDevices) {
+        QVariantMap device = deviceValue.toMap();
+        device.insert(QStringLiteral("channel"), -1);
+        deviceValue = device;
+    }
+    emit midiDevicesChanged();
+    scheduleSessionSave();
+    setStatus(QStringLiteral("Roteamento MIDI restaurado: todos os dispositivos seguem o canal recebido"));
 }
 
 void StudioController::pollMidiInput()
