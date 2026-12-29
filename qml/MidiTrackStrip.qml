@@ -514,9 +514,9 @@ Frame {
             }
 
             ColumnLayout {
-                Layout.preferredWidth: 82
-                Layout.minimumWidth: 78
-                spacing: 0
+                Layout.preferredWidth: 88
+                Layout.minimumWidth: 88
+                spacing: 2
                 Label {
                     text: "VOLUME"
                     color: root.theme.textMuted
@@ -529,8 +529,8 @@ Frame {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.preferredWidth: 76
                     Layout.minimumWidth: 76
-                    Layout.preferredHeight: 77
-                    Layout.maximumHeight: 77
+                    Layout.preferredHeight: 88
+                    Layout.maximumHeight: 88
                     compact: true
                     showDbScale: true
                     theme: root.theme

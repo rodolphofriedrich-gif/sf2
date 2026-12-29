@@ -190,8 +190,8 @@ Item {
                 required property int chorusSend
                 required property int layerCount
 
-                width: ListView.view.width - 10
-                height: 172
+                width: ListView.view.width - 26
+                height: 205
                 trackIndex: index
                 trackData: ({
                     "id": id,

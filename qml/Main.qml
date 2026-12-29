@@ -82,9 +82,9 @@ ApplicationWindow {
 
         Frame {
             Layout.fillHeight: true
-            Layout.preferredWidth: Math.max(520, window.width * 0.56)
-            Layout.minimumWidth: 520
-            Layout.maximumWidth: window.width * 0.60
+            Layout.preferredWidth: Math.max(500, window.width * 0.52)
+            Layout.minimumWidth: 500
+            Layout.maximumWidth: window.width * 0.55
             padding: 9
             background: Rectangle {
                 color: window.theme.canvasBg
