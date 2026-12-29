@@ -11,6 +11,7 @@ Frame {
     property bool isSelected: false
     property int activeLayerIndex: 0
     property bool editingName: false
+    property int pendingRemovalLayerIndex: -1
 
     signal assignInstrument(int trackIndex, string soundFont)
     signal replaceInstrument(int trackIndex, int layerIndex, string soundFont)
@@ -28,27 +29,16 @@ Frame {
         (trackData.midiChannel === -1 ||
          Number(studio.recentMidiEvents[0].channel) === trackData.midiChannel + 1)
 
-    // Normaliza root.trackData.layers (que pode ser QQmlListModel OU array JS)
-    // para um array JS. Assim podemos usar .length, .map() e indexação [i]
-    // sem erros de "Property ... is not a function".
-    // A leitura de .count / .length / .get() dentro do bloco registra as
-    // dependências reativas corretas no motor QML.
+    // As camadas permanecem no QVariantList do controlador C++.
+    // Não as copiamos para o ListModel das faixas, que não suporta listas
+    // aninhadas como roles. A leitura direta mantém a atualização reativa
+    // pelo sinal tracksChanged do StudioController.
     readonly property var layerList: {
-        var layers = root.trackData.layers;
-        if (!layers)
+        var tracks = root.studio.tracks;
+        if (!tracks || root.trackIndex < 0 || root.trackIndex >= tracks.length)
             return [];
-        var count = (typeof layers.count === "number")
-                    ? layers.count
-                    : (layers.length || 0);
-        var result = [];
-        if (typeof layers.get === "function") {
-            for (var i = 0; i < count; i++)
-                result.push(layers.get(i));
-        } else {
-            for (var j = 0; j < count; j++)
-                result.push(layers[j]);
-        }
-        return result;
+        var layers = tracks[root.trackIndex].layers;
+        return layers || [];
     }
 
     readonly property var activeLayer: root.layerList.length > 0
@@ -281,20 +271,39 @@ Frame {
                     }
 
                     ToolButton {
+                        id: layerActionsButton
                         visible: root.layerList.length > 0
-                        text: "✎"
+                        text: "⋯"
                         Layout.preferredWidth: 27
                         Layout.preferredHeight: 29
                         padding: 0
-                        onClicked: {
-                            root.selected()
-                            root.replaceInstrument(root.trackIndex,
-                                Math.max(0, Math.min(root.activeLayerIndex,
-                                    root.layerList.length - 1)),
-                                root.activeLayer.soundFont)
-                        }
+                        font.pixelSize: 16
+                        onClicked: layerActionsMenu.popup()
                         ToolTip.visible: hovered
-                        ToolTip.text: "Trocar preset da camada selecionada"
+                        ToolTip.text: "Ações do instrumento selecionado"
+
+                        Menu {
+                            id: layerActionsMenu
+                            MenuItem {
+                                text: "Trocar preset"
+                                onTriggered: {
+                                    root.selected()
+                                    root.replaceInstrument(root.trackIndex,
+                                        Math.max(0, Math.min(root.activeLayerIndex,
+                                            root.layerList.length - 1)),
+                                        root.activeLayer.soundFont)
+                                }
+                            }
+                            MenuItem {
+                                text: "Remover instrumento desta faixa"
+                                onTriggered: {
+                                    root.selected()
+                                    root.pendingRemovalLayerIndex = Math.max(0,
+                                        Math.min(root.activeLayerIndex, root.layerList.length - 1))
+                                    removeLayerDialog.open()
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -347,12 +356,15 @@ Frame {
                     theme: root.theme
                     from: 0
                     to: 100
-                    value: root.trackData.pan * 100
-                    onMoved: {
+                    sourceValue: root.trackData.pan * 100
+                    onValueEdited: editedValue => {
                         root.selected()
-                        root.studio.setTrackPan(root.trackIndex, value / 100.0)
+                        root.studio.setTrackPan(root.trackIndex, editedValue / 100.0)
                     }
-                    onResetRequested: root.studio.setTrackPan(root.trackIndex, 0.5)
+                    onResetRequested: {
+                        root.selected()
+                        root.studio.setTrackPan(root.trackIndex, 0.5)
+                    }
                 }
                 Label {
                     text: root.trackData.pan < 0.48
@@ -523,12 +535,16 @@ Frame {
                     showDbScale: true
                     theme: root.theme
                     caption: root.trackData.name
-                    value: root.trackData.volume * 127
-                    onMoved: {
+                    defaultValue: 102
+                    sourceValue: root.trackData.volume * 127
+                    onValueEdited: editedValue => {
                         root.selected()
-                        root.studio.setTrackVolume(root.trackIndex, value / 127.0)
+                        root.studio.setTrackVolume(root.trackIndex, editedValue / 127.0)
                     }
-                    onExactValueEdited: value => root.studio.setTrackVolume(root.trackIndex, value / 127.0)
+                    onResetRequested: {
+                        root.selected()
+                        root.studio.setTrackVolume(root.trackIndex, 102 / 127.0)
+                    }
                 }
                 Label {
                     text: Math.round(root.trackData.volume * 127)
@@ -542,15 +558,29 @@ Frame {
         }
     }
 
-    InstrumentLayerPopup {
-        id: instrumentPopup
-        studio: root.studio
-        theme: root.theme
-        trackIndex: root.trackIndex
-        trackName: root.trackData.name
-        layerIndex: -1
-        trackData: root.trackData
-        onRequestReplacePreset: (trackIndex, layerIndex, soundFont) =>
-            root.replaceInstrument(trackIndex, layerIndex, soundFont)
+    Dialog {
+        id: removeLayerDialog
+        modal: true
+        title: "Remover instrumento"
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        width: 360
+        anchors.centerIn: Overlay.overlay
+        onAccepted: {
+            const layerIndex = root.pendingRemovalLayerIndex
+            root.pendingRemovalLayerIndex = -1
+            if (layerIndex >= 0 && layerIndex < root.layerList.length)
+                root.studio.removeLayer(root.trackIndex, layerIndex)
+        }
+        onRejected: root.pendingRemovalLayerIndex = -1
+        contentItem: Label {
+            color: root.theme.textMain
+            wrapMode: Text.WordWrap
+            text: root.pendingRemovalLayerIndex >= 0 &&
+                  root.pendingRemovalLayerIndex < root.layerList.length
+                  ? "Remover \"" +
+                    String(root.layerList[root.pendingRemovalLayerIndex].preset || "este instrumento") +
+                    "\" da faixa " + root.trackData.name + "?"
+                  : "Deseja remover o instrumento selecionado desta faixa?"
+        }
     }
 }

@@ -231,6 +231,28 @@ private slots:
         invalidEffectV4.insert(QStringLiteral("chorusType"), 2);
         QVERIFY(!StudioController::validateSceneObject(invalidEffectV4, &error));
 
+        QJsonObject currentV5 = currentV4;
+        currentV5.insert(QStringLiteral("version"), 5);
+        currentV5.insert(QStringLiteral("audioFx"), QJsonObject{
+            {QStringLiteral("eq"), true},
+            {QStringLiteral("limiter"), true},
+            {QStringLiteral("driveDb"), 4.5},
+            {QStringLiteral("limiterCeilingDb"), -1.2}
+        });
+        QVERIFY2(StudioController::validateSceneObject(currentV5, &error), qPrintable(error));
+
+        QJsonObject unknownAudioFx = currentV5;
+        QJsonObject unknownParameters = currentV5.value(QStringLiteral("audioFx")).toObject();
+        unknownParameters.insert(QStringLiteral("unknownEffect"), true);
+        unknownAudioFx.insert(QStringLiteral("audioFx"), unknownParameters);
+        QVERIFY(!StudioController::validateSceneObject(unknownAudioFx, &error));
+
+        QJsonObject outOfRangeAudioFx = currentV5;
+        QJsonObject outOfRangeParameters = currentV5.value(QStringLiteral("audioFx")).toObject();
+        outOfRangeParameters.insert(QStringLiteral("limiterCeilingDb"), 2.0);
+        outOfRangeAudioFx.insert(QStringLiteral("audioFx"), outOfRangeParameters);
+        QVERIFY(!StudioController::validateSceneObject(outOfRangeAudioFx, &error));
+
         QJsonObject invalidTrack = track;
         invalidTrack.insert(QStringLiteral("midiChannel"), 16);
         QJsonObject invalid = current;

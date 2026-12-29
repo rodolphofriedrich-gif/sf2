@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(FluidSynthStudioLinux VERSION 0.4.0 LANGUAGES CXX)
+project(FluidSynthStudioLinux VERSION 0.4.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -14,7 +14,15 @@ pkg_check_modules(ALSA REQUIRED IMPORTED_TARGET alsa)
 qt_add_executable(fluidsynth-studio
     src/main.cpp
     src/app/StudioController.cpp
+    src/app/StudioControllerTracks.cpp
+    src/app/StudioControllerMixer.cpp
+    src/app/StudioControllerMidi.cpp
+    src/app/StudioControllerScenes.cpp
+    src/app/StudioControllerSceneValidation.cpp
+    src/app/StudioControllerEngine.cpp
     src/app/StudioController.h
+    src/audio/AudioFxProcessor.cpp
+    src/audio/AudioFxProcessor.h
 )
 
 qt_add_qml_module(fluidsynth-studio
@@ -24,12 +32,24 @@ qt_add_qml_module(fluidsynth-studio
     QML_FILES
         qml/Main.qml
         qml/StudioKnob.qml
+        qml/AudioFxControl.qml
         qml/OnScreenKeyboard.qml
         qml/StudioFader.qml
+        qml/StudioDragArea.qml
         qml/StudioTheme.qml
+        qml/StudioScrollBar.qml
         qml/StudioHeader.qml
         qml/InspectorSection.qml
         qml/StudioInspector.qml
+        qml/InstrumentEditorPanel.qml
+        qml/EnvelopePanel.qml
+        qml/FilterPanel.qml
+        qml/LfoPanel.qml
+        qml/EffectsRackPanel.qml
+        qml/ScenesPanel.qml
+        qml/AudioMidiPanel.qml
+        qml/StudioSettingsPanel.qml
+        qml/MasterFxPanel.qml
         qml/InstrumentLayerPopup.qml
         qml/MidiTrackStrip.qml
         qml/MixerPage.qml
@@ -59,7 +79,15 @@ if(BUILD_TESTING)
     qt_add_executable(scene_validation_tests
         tests/SceneValidationTests.cpp
         src/app/StudioController.cpp
+        src/app/StudioControllerTracks.cpp
+        src/app/StudioControllerMixer.cpp
+        src/app/StudioControllerMidi.cpp
+        src/app/StudioControllerScenes.cpp
+        src/app/StudioControllerSceneValidation.cpp
+        src/app/StudioControllerEngine.cpp
         src/app/StudioController.h
+        src/audio/AudioFxProcessor.cpp
+        src/audio/AudioFxProcessor.h
     )
     target_include_directories(scene_validation_tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -67,6 +95,13 @@ if(BUILD_TESTING)
         Qt6::Test Qt6::Widgets Qt6::Quick Qt6::QuickControls2
         PkgConfig::FLUIDSYNTH PkgConfig::ALSA)
     add_test(NAME scene_validation_tests COMMAND scene_validation_tests)
+
+    qt_add_executable(audio_fx_tests
+        tests/AudioFxProcessorTests.cpp
+        src/audio/AudioFxProcessor.cpp
+        src/audio/AudioFxProcessor.h)
+    target_link_libraries(audio_fx_tests PRIVATE Qt6::Test PkgConfig::FLUIDSYNTH)
+    add_test(NAME audio_fx_processor COMMAND audio_fx_tests)
     set_tests_properties(scene_validation_tests PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 

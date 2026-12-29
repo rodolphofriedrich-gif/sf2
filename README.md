@@ -25,7 +25,7 @@ Para gerar o pacote Debian:
 cpack --config build/CPackConfig.cmake -G DEB
 ```
 
-## Modelo do mixer — versão 0.4.0
+## Modelo do mixer — versão 0.4.1
 
 O mixer agora trabalha com **faixas**, e não mais com um canal MIDI fixo por strip.
 
@@ -59,6 +59,8 @@ CC7 e CC10 recebidos do controlador atualizam o volume e o pan das faixas que re
 ## Outros recursos
 
 - Instância própria do FluidSynth, isolada das outras aplicações.
+- Salvamento automático da última sessão e restauração na próxima abertura, incluindo SoundFonts carregados, instrumentos/camadas, mixagem, efeitos, rotas MIDI e módulo do Inspector selecionado.
+- Botões de reset por área: mixer, camada de instrumento, envelope, filtro, LFO, Reverb/Chorus, DSP master, volume MASTER e roteamento MIDI.
 - Carregamento de SoundFonts SF2/SF3 e seleção de presets.
 - Teclado virtual de duas oitavas para testar instrumentos.
 - Detecção automática de conexão e remoção de portas MIDI pelo ALSA System Announce.
@@ -74,15 +76,15 @@ CC7 e CC10 recebidos do controlador atualizam o volume e o pan das faixas que re
 
 ## Cenas e compatibilidade
 
-O schema atual é a versão 4 e salva faixas, canais de entrada, camadas, parâmetros de síntese por camada e ajustes globais dos efeitos nativos.
+O schema atual é a versão 5 e salva faixas, canais de entrada, camadas, parâmetros de síntese por camada e parâmetros da cadeia DSP master.
 
-Cenas anteriores (sem versão e schemas 1, 2 e 3) continuam compatíveis. Os controles novos recebem valores neutros ao migrar, preservando a mixagem original.
+Cenas anteriores (sem versão e schemas 1 a 4) continuam compatíveis. Os controles novos recebem valores neutros ao migrar, preservando a mixagem original.
 
 O formato e as regras estão em [docs/TRACK_MIXER.md](docs/TRACK_MIXER.md).
 
 ## Organização da interface
 
-A interface usa Qt Quick/QML e tema escuro grafite/violeta. O workspace elimina a sidebar e divide a área em Track Stack vertical à esquerda (aproximadamente 44%) e Inspector/Rack à direita (aproximadamente 56%). As faixas usam duas linhas para evitar sobreposição. O Inspector permite manter vários módulos abertos e reúne instrumentos, envelopes, filtro, vibrato, efeitos nativos, cenas, SoundFonts/presets, áudio/MIDI e configurações. O Master e Panic global ficam no cabeçalho; teclado virtual e atividade MIDI recente ficam no rodapé.
+A interface usa Qt Quick/QML e tema escuro grafite/violeta. O workspace elimina a sidebar e divide a área em Track Stack vertical à esquerda (aproximadamente 44%) e Inspector/Rack à direita (aproximadamente 56%). As faixas usam duas linhas para evitar sobreposição. O Inspector seleciona um módulo por vez e reúne instrumentos, envelopes, filtro, vibrato, efeitos, cenas, SoundFonts/presets, áudio/MIDI e configurações. O Master e Panic global ficam no cabeçalho; teclado virtual e atividade MIDI recente ficam no rodapé.
 
 O `StudioController` ainda concentra o estado do motor, MIDI, mixagem e cenas. A extração em serviços menores permanece planejada, mas não é feita junto desta mudança para reduzir o risco de regressões no áudio em tempo real.
 
@@ -93,8 +95,23 @@ O `StudioController` ainda concentra o estado do motor, MIDI, mixagem e cenas. A
 - Não há medidores RMS/Peak reais por faixa nem medidor L/R do Master; a interface não recebe esses níveis do caminho de áudio.
 - Seleção de dispositivo de saída, taxa de amostragem e buffer ainda não estão expostos no Inspector.
 - O filtro atualmente é o low-pass nativo do SoundFont; high-pass, band-pass e notch não estão disponíveis neste caminho.
-- Delay, EQ, Drive, Compressor, MIDI Learn, playback de arquivos MIDI, MIDI Clock/MTC e render WAV no aplicativo ainda não estão implementados.
-- O VU L/R do Master e os medidores RMS/Peak por faixa continuam pendentes: o driver de áudio atual não publica amostras/níveis à interface.
-- Preferências persistentes, seleção de saída/taxa/buffer pela interface, atalhos configuráveis e tradução completa PT/EN ainda não estão implementados.
+- MIDI Learn, playback de arquivos MIDI, MIDI Clock/MTC e render WAV no aplicativo ainda não estão implementados.
+- A cadeia DSP externa (EQ, filtros, Gate, Compressor, Drive, Delay, estéreo e Limiter) atua no master estéreo; processamento independente por faixa ainda não existe.
+- O medidor L/R do Master e os medidores RMS/Peak por faixa continuam pendentes. Os medidores Peak/RMS atuais são do master estéreo.
+- A seleção de dispositivo de saída, taxa de amostragem e buffer pela interface, atalhos configuráveis e tradução completa PT/EN ainda não estão implementados. A última sessão salva a configuração de instrumentos e processamento, mas mantém o backend de áudio padrão do sistema.
 
 O aplicativo não altera a instalação global do FluidSynth nem as configurações de áudio/MIDI do sistema, Qsynth ou REAPER.
+
+
+## Processamento de áudio master
+
+O motor usa o callback `new_fluid_audio_driver2()` do FluidSynth para renderizar o sintetizador e aplicar uma cadeia DSP no fluxo estéreo antes de enviá-lo ao backend de áudio configurado no sistema. Isso mantém o backend de saída existente e não altera as configurações globais do PipeWire, PulseAudio ou ALSA.
+
+A cadeia master inclui EQ de três bandas, filtros passa-altas e passa-baixas, Noise Gate, compressor, saturação/Drive, Delay estéreo, largura estéreo, ganho de entrada/saída, limiter de pico e medidores Peak/RMS. Reverb e Chorus continuam usando os processadores nativos do FluidSynth. Os parâmetros DSP são armazenados nas cenas (schema v5).
+
+Nesta etapa, os processadores externos atuam no master estéreo. O processamento independente por faixa ou instrumento depende de barramentos de áudio separados e permanece fora deste primeiro estágio.
+
+
+## Diretrizes de interação e acessibilidade
+
+Os controles principais usam áreas de interação ampliadas, valores visíveis e ajustes incrementais. Os critérios de tamanho de alvo, legibilidade e orientação dos sliders estão documentados em [docs/INTERACTION_GUIDELINES.md](docs/INTERACTION_GUIDELINES.md).

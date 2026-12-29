@@ -11,10 +11,12 @@ ApplicationWindow {
     visible: true
     title: "FluidSynth Studio Linux"
     color: window.theme.background
+    palette.highlight: window.theme.accent
     property QtObject theme: StudioTheme {}
     property var controller: studio
 
     property string selectedScene: ""
+    property string activeInspectorModule: studio.lastInspectorModule
     property int currentPresetTrack: 0
     property int currentPresetLayerIndex: -1
     property bool currentPresetReplace: false
@@ -23,6 +25,14 @@ ApplicationWindow {
     property string sceneToRename: ""
     property string sceneToDuplicate: ""
     property var sceneNames: studio.scenes
+    property bool uiInitialized: false
+
+    onActiveInspectorModuleChanged: {
+        if (uiInitialized)
+            studio.saveUiState(activeInspectorModule,
+                               mixerPage.selectedTrackIndex,
+                               mixerPage.selectedLayerIndex)
+    }
     readonly property color panel: theme.surface
     readonly property color panelRaised: theme.surfaceRaised
     readonly property color line: theme.line
@@ -32,7 +42,18 @@ ApplicationWindow {
     readonly property color accent: theme.accent
     readonly property color success: theme.success
 
-    header: StudioHeader { studio: window.controller; theme: window.theme }
+    header: StudioHeader {
+        studio: window.controller
+        theme: window.theme
+        selectedTrackIndex: mixerPage.selectedTrackIndex
+        trackCount: window.controller.tracks.length
+        activeInspectorModule: window.activeInspectorModule
+        onInspectorModuleSelected: moduleId => window.activeInspectorModule = moduleId
+        onResetMixRequested: studio.resetMixer()
+        onDuplicateTrackRequested: mixerPage.duplicateSelectedTrack()
+        onRemoveTrackRequested: mixerPage.removeSelectedTrack()
+        onAddTrackRequested: mixerPage.addTrack()
+    }
 
     RowLayout {
         anchors.fill: parent
@@ -78,14 +99,14 @@ ApplicationWindow {
                 theme: window.theme
                 selectedTrackIndex: mixerPage.selectedTrackIndex
                 selectedLayerIndex: mixerPage.selectedLayerIndex
+                activeModule: window.activeInspectorModule
+                onModuleChangeRequested: moduleId => window.activeInspectorModule = moduleId
                 onSelectLayerRequested: index => mixerPage.selectedLayerIndex = index
             }
         }
     }
 
     function openPresetDialog() {
-        // Abre primeiro o seletor interno do aplicativo. O carregamento de
-        // SoundFont fica exclusivamente no botão do próprio diálogo.
         var selected = window.currentPresetSoundFont
         if (studio.soundFonts.indexOf(selected) < 0)
             selected = studio.activeSoundFont
@@ -113,6 +134,13 @@ ApplicationWindow {
             studio.selectPreset(window.currentPresetTrack,
                                 window.currentPresetSoundFont,
                                 presetIndex)
+            // Seleciona automaticamente a camada recém-adicionada (última).
+            const trackIndex = window.currentPresetTrack
+            if (trackIndex >= 0 && trackIndex < studio.tracks.length) {
+                const count = studio.tracks[trackIndex].layers.length
+                if (count > 0)
+                    mixerPage.selectedLayerIndex = count - 1
+            }
         }
         presetDialog.close()
     }
@@ -148,7 +176,13 @@ ApplicationWindow {
                 window.currentPresetTrack = Math.max(0, Math.min(window.currentPresetTrack,
                                                                  studio.tracks.length - 1))
         }
+        function onSessionUiStateChanged() {
+            window.activeInspectorModule = studio.lastInspectorModule
+            mixerPage.restoreSavedUiState()
+        }
     }
+
+    Component.onCompleted: uiInitialized = true
 
     DropArea {
         anchors.fill: parent
@@ -187,7 +221,7 @@ ApplicationWindow {
         anchors.centerIn: parent
         contentItem: ColumnLayout {
             spacing: 8
-            Label { text: "FluidSynth Studio Linux 0.4.0"; color: window.textMain; font.pixelSize: 18; font.bold: true }
+            Label { text: "FluidSynth Studio Linux " + Qt.application.version; color: window.textMain; font.pixelSize: 18; font.bold: true }
             Label {
                 Layout.fillWidth: true
                 text: "Workstation MIDI para instrumentos SoundFont, construída com Qt 6, QML e FluidSynth."
@@ -436,14 +470,7 @@ ApplicationWindow {
                            String(item.bank).indexOf(query) !== -1 ||
                            String(item.program).indexOf(query) !== -1
                 })
-                ScrollBar.vertical: ScrollBar {
-                    policy: ScrollBar.AsNeeded
-                    width: 10
-                    contentItem: Rectangle {
-                        radius: 5
-                        color: parent.pressed ? window.accent : window.theme.lineSoft
-                    }
-                }
+                ScrollBar.vertical: StudioScrollBar { theme: window.theme }
                 Keys.onReturnPressed: {
                     if (currentIndex >= 0 && currentIndex < count) {
                         const item = currentItem ? currentItem.modelData : null
@@ -479,7 +506,7 @@ ApplicationWindow {
                         Label {
                             text: "B:" + modelData.bank + "  P:" + modelData.program
                             color: window.theme.sectionHeader
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                             font.family: window.theme.technicalFont
                             padding: 5
                             background: Rectangle {

@@ -14,7 +14,7 @@
     <binary>fluidsynth-studio</binary>
   </provides>
   <releases>
-    <release version="0.4.0" date="2026-12-26">
+    <release version="0.4.1" date="2026-12-27">
       <description><p>Introduz faixas independentes, roteamento de canais MIDI por faixa, camadas com mixagem própria e migração automática de cenas legadas.</p></description>
     </release>
     <release version="0.3.0" date="2026-12-25">

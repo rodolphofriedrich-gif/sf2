@@ -13,7 +13,7 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
     QCoreApplication::setApplicationName(QStringLiteral("FluidSynth Studio Linux"));
     QCoreApplication::setOrganizationName(QStringLiteral("SF Studio"));
-    QCoreApplication::setApplicationVersion(QStringLiteral("0.4.0"));
+    QCoreApplication::setApplicationVersion(QStringLiteral("0.4.1"));
 
     QCommandLineParser parser;
     parser.setApplicationDescription(QStringLiteral("Workstation SoundFont MIDI para Linux"));
@@ -55,6 +55,10 @@ int main(int argc, char *argv[])
                 studio.loadSoundFont(path);
             if (!sceneName.isEmpty())
                 studio.loadScene(sceneName);
+        });
+    } else {
+        QTimer::singleShot(0, &studio, [&studio]() {
+            studio.restoreLastSession();
         });
     }
     return app.exec();

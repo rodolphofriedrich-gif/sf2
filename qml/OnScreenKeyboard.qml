@@ -13,7 +13,7 @@ Item {
     readonly property var blackAfterWhite: [0, 1, 3, 4, 5]
     readonly property real whiteKeyWidth: Math.max(1, (width - (whiteNotes.length - 1) * keyGap) / whiteNotes.length)
 
-    implicitHeight: 92
+    implicitHeight: 72
 
     Repeater {
         model: root.whiteNotes

@@ -1,61 +1,69 @@
 # Arquitetura do FluidSynth Studio Linux
 
-## Camadas
+## Estrutura atual
 
-### Interface (Qt Quick / QML)
-Responsável por apresentação, navegação, acessibilidade e interação. A interface não chama a API FluidSynth diretamente.
+Aplicativo desktop Qt 6/QML. A interface conversa com `StudioController`; somente o controlador acessa ALSA e a API FluidSynth. O processamento master está isolado em `AudioFxProcessor`.
 
-A interface é organizada em componentes reutilizáveis:
+### Interface QML
 
-- `Main.qml`: janela principal, navegação entre telas e diálogos globais.
-- `StudioTheme.qml`: paleta, tipografia e tokens visuais compartilhados.
-- `StudioHeader.qml`: cabeçalho e estado do motor.
-- `StudioNavigation.qml`: navegação lateral.
-- `MixerPage.qml`, `SoundFontsPage.qml`, `EffectsPage.qml`, `TimbrePage.qml`, `ScenesPage.qml`, `AudioMidiPage.qml` e `SettingsPage.qml`: telas independentes.
-- `MidiChannelStrip.qml`: faixa reutilizável de canal MIDI.
-- `StudioKnob.qml` e `StudioFader.qml`: controles visuais reutilizáveis.
+- `Main.qml`: janela principal, estado global e diálogos.
+- `StudioHeader.qml`: estado do motor, master e menus de ações.
+- `MixerPage.qml` e `MidiTrackStrip.qml`: mixer, faixas e camadas.
+- `StudioInspector.qml`: composição dos painéis e seleção do módulo.
+- `InstrumentEditorPanel.qml`, `EnvelopePanel.qml`, `FilterPanel.qml`, `LfoPanel.qml`: instrumentos e edição de timbre.
+- `EffectsRackPanel.qml`, `MasterFxPanel.qml`, `ScenesPanel.qml`, `AudioMidiPanel.qml`, `StudioSettingsPanel.qml`: efeitos, cenas, roteamento e configurações.
+- `StudioKnob.qml`, `StudioFader.qml`, `StudioDragArea.qml`: controles de interação reutilizáveis.
+- `AudioFxControl.qml`, `InstrumentLayerPopup.qml`, `InspectorSection.qml`, `StudioTheme.qml`, `OnScreenKeyboard.qml`: componentes de apoio.
 
-As telas recebem explicitamente `appWindow`, `studio` e `theme`. A janela principal mantém o estado compartilhado e expõe funções para abrir diálogos, evitando referências diretas a IDs de componentes que estão fora do escopo da tela.
+As telas recebem dependências por propriedades explícitas. IDs locais não devem ser acessados de outros componentes.
 
-### Aplicação e casos de uso
-Coordena ações como carregar SoundFont, selecionar preset, conectar MIDI e alterar parâmetros. Expõe modelos e propriedades para QML.
+### Controlador C++
 
-### Domínio
-Representa canais, partes, instrumentos, SoundFonts, presets, roteamento e configurações sem depender de Qt ou FluidSynth sempre que possível.
+`StudioController` continua sendo a fachada Qt/QML e mantém o estado de faixas, camadas, MIDI, SoundFonts e cenas. Para reduzir o arquivo monolítico sem alterar a API pública, as implementações foram distribuídas por responsabilidade:
 
-### Adaptadores
-- **FluidSynthAdapter:** encapsula criação, configuração, eventos e destruição do sintetizador.
-- **MidiBackend:** descoberta, conexão e recebimento de eventos MIDI.
-- **AudioConfiguration:** enumera e valida opções de driver, dispositivo e buffer.
+- `StudioController.cpp`: construção, ciclo de vida e utilitários comuns.
+- `StudioControllerEngine.cpp`: ciclo de vida do FluidSynth, SoundFonts, presets globais e efeitos nativos.
+- `StudioControllerMidi.cpp`: descoberta/conexão ALSA, roteamento e eventos MIDI.
+- `StudioControllerTracks.cpp`: criação/remoção/duplicação de faixas, presets e camadas.
+- `StudioControllerMixer.cpp`: estado de mixagem, Mute/Solo, envios, volume, PAN e aplicação de síntese por camada.
+- `StudioControllerScenes.cpp`: captura, aplicação, importação/exportação e persistência de cenas.
+- `StudioControllerSceneValidation.cpp`: validação de nomes e schema JSON.
 
-### Infraestrutura
-Persistência de preferências, logs, diagnóstico e integração com o sistema operacional.
+A divisão atual é por unidade de compilação: os módulos ainda compartilham o estado privado da classe `StudioController`. Uma extração futura para serviços independentes deve ser feita com testes de contrato e sem duplicar a autoridade do motor.
 
-## Regras para o motor
+### Áudio
 
-- Uma única autoridade controla o ciclo de vida da instância FluidSynth.
-- A interface nunca mantém ponteiros para objetos nativos do motor.
-- Mudanças estruturais (carregar/remover SoundFont, trocar driver ou reiniciar) são operações coordenadas fora da thread de áudio.
-- Controles em tempo real usam caminho seguro e limitado; parâmetros não suportados são desabilitados ou claramente identificados.
-- O fechamento deve interromper entradas, finalizar o processamento e liberar recursos em ordem definida.
-- O aplicativo não deve iniciar automaticamente um segundo servidor ou processo FluidSynth sem necessidade.
+`AudioFxProcessor` é executado no callback de síntese de `new_fluid_audio_driver2()`. Chama `fluid_synth_process()`, soma os retornos estéreo de Reverb/Chorus e aplica DSP master antes da saída. Não cria um segundo dispositivo de áudio nem altera as configurações globais do sistema.
 
-## MIDI e canais
+Os parâmetros editáveis são publicados por `std::atomic`; os buffers do Delay são pré-alocados. O estado temporal dos filtros, envelopes e Delay pertence à thread de síntese. O processamento EQ, Gate, Compressor, Drive, Delay, largura estéreo e Limiter é global no master; Reverb e Chorus mantêm os envios por faixa.
 
-A entrada MIDI e a estrutura interna de partes/canais são modeladas separadamente. Múltiplas camadas podem receber os eventos direcionados ao mesmo canal lógico. O mapeamento por dispositivo é configurado na tela Áudio e MIDI.
+### Persistência da última sessão
 
-## Áudio
+O `StudioController` mantém uma sessão automática em `QStandardPaths::AppDataLocation/last-session.json`. O arquivo é gravado de forma atômica com debounce após alterações no mixer, camadas, SoundFonts, parâmetros de síntese, master, efeitos, roteamento MIDI e seleção de módulo/faixa/camada.
 
-A seleção entre ALSA, JACK e PipeWire deve ser baseada em disponibilidade real, não em opções fictícias na interface.
+Na abertura normal, o aplicativo inicia sua instância FluidSynth, recarrega os SoundFonts dos caminhos salvos, aplica o snapshot da sessão e tenta restabelecer as rotas MIDI por nome de dispositivo. Se um arquivo SoundFont não existir mais, a restauração continua com os arquivos disponíveis. Argumentos explícitos de linha de comando (`--soundfont`, `--scene` ou arquivos posicionais) prevalecem sobre a restauração automática.
 
-## Concorrência
+### MIDI, faixas e camadas
 
-A thread de interface não deve bloquear esperando o motor. Operações demoradas terão estado assíncrono e retorno de erro explícito. A thread de áudio não deve acessar QML, arquivos, rede ou locks de longa duração.
+- O mixer suporta até 16 faixas.
+- Uma faixa pode receber um canal MIDI específico ou todos os canais.
+- Várias camadas de instrumento podem compartilhar o mesmo canal lógico; cada camada recebe um canal interno do FluidSynth.
+- Solo de faixa é exclusivo entre faixas; Solo de camada é exclusivo dentro da faixa. Mute pode ser aplicado independentemente.
+- A remoção de camada libera sua posição lógica e atualiza a seleção para uma camada ainda válida.
 
-## Convenções para novas telas
+## Regras de manutenção
 
-1. Criar um componente QML independente em `qml/`.
-2. Receber dependências por propriedades explícitas, evitando acessar IDs internos de outros componentes.
-3. Manter estado de navegação e diálogos globais em `Main.qml`; estado estritamente local deve ficar na tela.
-4. Registrar o novo arquivo em `QML_FILES` no `CMakeLists.txt`.
-5. Não implementar parâmetros visuais como se fossem funcionais sem conexão com o controlador real.
+1. A interface nunca mantém ponteiros para objetos nativos do motor.
+2. Mudanças estruturais no FluidSynth devem respeitar o ciclo de vida da thread de áudio.
+3. O callback de áudio não deve acessar QML, arquivos, rede ou operações bloqueantes.
+4. Parâmetros não suportados não devem aparecer como controles funcionais.
+5. Novos componentes QML devem ser registrados em `QML_FILES` no `CMakeLists.txt`.
+6. Toda nova fonte C++ deve ser registrada nos alvos do aplicativo e dos testes que a utilizam.
+
+## Arquivos antigos removidos
+
+Foram removidas telas QML de uma arquitetura anterior (`AudioMidiPage`, `EffectsPage`, `MidiChannelStrip`, `ScenesPage`, `SettingsPage`, `SoundFontsPage`, `TimbrePage` e `StudioNavigation`). Elas não eram registradas no módulo QML nem utilizadas pela janela principal.
+
+## Interface e acessibilidade
+
+As medidas de alvos, tamanhos de fontes, controles e referências normativas estão documentadas em [INTERACTION_GUIDELINES.md](INTERACTION_GUIDELINES.md).
