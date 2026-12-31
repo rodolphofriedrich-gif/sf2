@@ -330,6 +330,10 @@ ApplicationWindow {
 
     Connections {
         target: studio
+        function onMidiEventReceived(type, channel, data1, data2) {
+            window.midiActivityPulse = true
+            midiActivityTimer.restart()
+        }
         function onErrorOccurred(title, message) {
             errorDialog.title = title
             errorMessageLabel.text = message
