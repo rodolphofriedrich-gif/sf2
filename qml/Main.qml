@@ -27,6 +27,13 @@ ApplicationWindow {
     property string sceneToDuplicate: ""
     property var sceneNames: studio.scenes
     property bool uiInitialized: false
+    property bool footerKeyboardVisible: false
+    property int footerKeyboardChannel: 0
+    property bool midiActivityPulse: false
+    readonly property var activeTrackData: mixerPage.selectedTrackIndex >= 0 && mixerPage.selectedTrackIndex < studio.tracks.length
+                                           ? studio.tracks[mixerPage.selectedTrackIndex] : null
+    readonly property var activeLayerData: activeTrackData && mixerPage.selectedLayerIndex >= 0 && mixerPage.selectedLayerIndex < activeTrackData.layers.length
+                                           ? activeTrackData.layers[mixerPage.selectedLayerIndex] : null
 
     onActiveInspectorModuleChanged: {
         activeWorkspace = workspaceForModule(activeInspectorModule)
@@ -82,50 +89,179 @@ ApplicationWindow {
         onWorkspaceSelected: workspaceId => window.selectWorkspace(workspaceId)
     }
 
-    StackLayout {
+    ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 12
-        currentIndex: window.activeWorkspace === "Mixer" ? 0 : 1
+        anchors.margins: 10
+        spacing: 7
 
-        Frame {
+        Rectangle {
             Layout.fillWidth: true
-            Layout.fillHeight: true
-            padding: 9
-            background: Rectangle {
-                color: window.theme.canvasBg
-                radius: 10
-                border.color: window.theme.canvasBorder
-            }
-            MixerPage {
-                id: mixerPage
+            Layout.preferredHeight: 42
+            radius: 7
+            color: window.theme.surface
+            border.color: window.theme.line
+            RowLayout {
                 anchors.fill: parent
-                appWindow: window
-                studio: window.controller
-                theme: window.theme
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+                spacing: 12
+                Label {
+                    text: "FAIXA"
+                    color: window.theme.textMuted
+                    font.pixelSize: 9
+                    font.bold: true
+                }
+                Label {
+                    text: window.activeTrackData ? (window.activeTrackData.name + "  ·  " + (mixerPage.selectedTrackIndex + 1)) : "Nenhuma faixa"
+                    color: window.theme.textMain
+                    font.pixelSize: 12
+                    font.bold: true
+                    elide: Text.ElideRight
+                    Layout.maximumWidth: 210
+                }
+                Rectangle { width: 1; height: 22; color: window.theme.line }
+                Label { text: "CAMADA"; color: window.theme.textMuted; font.pixelSize: 9; font.bold: true }
+                Label {
+                    text: window.activeLayerData
+                          ? ((window.activeLayerData.presetName || window.activeLayerData.name || "Camada") + "  ·  " + (mixerPage.selectedLayerIndex + 1))
+                          : "Sem instrumento"
+                    color: window.activeLayerData ? window.theme.accentLight : window.theme.textMuted
+                    font.pixelSize: 11
+                    elide: Text.ElideRight
+                    Layout.maximumWidth: 290
+                }
+                Rectangle { width: 1; height: 22; color: window.theme.line }
+                Label { text: "CANAL MIDI"; color: window.theme.textMuted; font.pixelSize: 9; font.bold: true }
+                Label {
+                    text: window.activeTrackData
+                          ? (window.activeTrackData.midiChannel < 0 ? "TODOS" : String(window.activeTrackData.midiChannel + 1).padStart(2, "0"))
+                          : "—"
+                    color: window.theme.textMain
+                    font.pixelSize: 12
+                    font.family: window.theme.technicalFont
+                }
+                Item { Layout.fillWidth: true }
+                Rectangle {
+                    width: 8; height: 8; radius: 4
+                    color: window.midiActivityPulse ? window.theme.success : window.theme.lineStrong
+                }
+                Label {
+                    text: window.midiActivityPulse ? "MIDI ATIVO" : (studio.midiInputRunning ? "MIDI CONECTADO" : "MIDI INATIVO")
+                    color: window.midiActivityPulse ? window.theme.success : window.theme.textMuted
+                    font.pixelSize: 9
+                    font.bold: true
+                }
             }
         }
 
-        Frame {
+        StackLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            padding: 12
-            background: Rectangle {
-                color: window.theme.canvasBg
-                radius: 10
-                border.color: window.theme.canvasBorder
+            currentIndex: window.activeWorkspace === "Mixer" ? 0 : 1
+            Frame {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                padding: 9
+                background: Rectangle {
+                    color: window.theme.canvasBg
+                    radius: 10
+                    border.color: window.theme.canvasBorder
+                }
+                MixerPage {
+                    id: mixerPage
+                    anchors.fill: parent
+                    appWindow: window
+                    studio: window.controller
+                    theme: window.theme
+                }
             }
-            StudioInspector {
-                anchors.fill: parent
-                appWindow: window
-                studio: window.controller
-                theme: window.theme
-                selectedTrackIndex: mixerPage.selectedTrackIndex
-                selectedLayerIndex: mixerPage.selectedLayerIndex
-                activeModule: window.activeInspectorModule
-                onModuleChangeRequested: moduleId => window.activeInspectorModule = moduleId
-                onSelectLayerRequested: index => mixerPage.selectedLayerIndex = index
+            Frame {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                padding: 12
+                background: Rectangle {
+                    color: window.theme.canvasBg
+                    radius: 10
+                    border.color: window.theme.canvasBorder
+                }
+                StudioInspector {
+                    anchors.fill: parent
+                    appWindow: window
+                    studio: window.controller
+                    theme: window.theme
+                    selectedTrackIndex: mixerPage.selectedTrackIndex
+                    selectedLayerIndex: mixerPage.selectedLayerIndex
+                    activeModule: window.activeInspectorModule
+                    onModuleChangeRequested: moduleId => window.activeInspectorModule = moduleId
+                    onSelectLayerRequested: index => mixerPage.selectedLayerIndex = index
+                }
             }
         }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: window.footerKeyboardVisible ? 116 : 44
+            radius: 7
+            color: window.theme.surface
+            border.color: window.theme.line
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 7
+                spacing: 5
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 30
+                    Button {
+                        text: window.footerKeyboardVisible ? "OCULTAR TECLADO" : "TECLADO VIRTUAL"
+                        Layout.preferredHeight: 28
+                        font.pixelSize: 9
+                        onClicked: window.footerKeyboardVisible = !window.footerKeyboardVisible
+                        palette.buttonText: window.theme.textMain
+                        background: Rectangle { radius: 5; color: window.theme.surfaceRaised; border.color: window.theme.line }
+                    }
+                    Label { text: "CANAL"; color: window.theme.textMuted; font.pixelSize: 9 }
+                    ComboBox {
+                        Layout.preferredWidth: 105
+                        Layout.preferredHeight: 28
+                        font.pixelSize: 10
+                        model: ["Canal 1","Canal 2","Canal 3","Canal 4","Canal 5","Canal 6","Canal 7","Canal 8",
+                                "Canal 9","Canal 10","Canal 11","Canal 12","Canal 13","Canal 14","Canal 15","Canal 16"]
+                        currentIndex: window.footerKeyboardChannel
+                        onActivated: window.footerKeyboardChannel = currentIndex
+                    }
+                    Rectangle { width: 1; height: 20; color: window.theme.line }
+                    Label {
+                        text: studio.recentMidiEvents.length > 0
+                              ? "MIDI " + studio.recentMidiEvents[0].channel + "  ·  " + studio.recentMidiEvents[0].text
+                              : "Aguardando atividade MIDI"
+                        color: studio.recentMidiEvents.length > 0 ? window.theme.accentLight : window.theme.textMuted
+                        font.pixelSize: 10
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+                    Label {
+                        text: studio.engineRunning ? "MOTOR ATIVO" : "MOTOR PARADO"
+                        color: studio.engineRunning ? window.theme.success : window.theme.danger
+                        font.pixelSize: 9
+                        font.bold: true
+                    }
+                }
+                OnScreenKeyboard {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: window.footerKeyboardVisible
+                    studio: window.controller
+                    midiChannel: window.footerKeyboardChannel
+                }
+            }
+        }
+    }
+
+    Timer {
+        id: midiActivityTimer
+        interval: 850
+        repeat: false
+        onTriggered: window.midiActivityPulse = false
     }
 
     function openPresetDialog() {
@@ -188,7 +324,7 @@ ApplicationWindow {
 
     Connections {
         target: studio
-        function onErrorOccurred(title, message) {
+        function onMidiEventReceived(type, channel, data1, data2) {\n            window.midiActivityPulse = true\n            midiActivityTimer.restart()\n        }\n        function onErrorOccurred(title, message) {
             errorDialog.title = title
             errorMessageLabel.text = message
             errorDialog.open()
