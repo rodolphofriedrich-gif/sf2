@@ -13,12 +13,13 @@ Item {
     property int decimals: 2
     property string suffix: ""
     property string prefix: ""
+    property bool compact: false
     signal valueEdited(real newValue)
 
-    implicitHeight: 52
+    implicitHeight: compact ? 34 : 52
     Layout.fillWidth: true
-    Layout.minimumHeight: 52
-    Layout.preferredHeight: 52
+    Layout.minimumHeight: compact ? 34 : 52
+    Layout.preferredHeight: compact ? 34 : 52
 
     function formatted(number) {
         return prefix + Number(number).toFixed(decimals) + suffix
@@ -44,25 +45,25 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 2
+        spacing: root.compact ? 0 : 2
         RowLayout {
             Layout.fillWidth: true
             Label {
                 text: root.caption
                 color: root.theme.textMuted
-                font.pixelSize: 11
+                font.pixelSize: root.compact ? 9 : 11
                 Layout.fillWidth: true
                 elide: Text.ElideRight
             }
             TextField {
                 id: valueField
-                Layout.preferredWidth: 88
-                Layout.preferredHeight: 25
+                Layout.preferredWidth: root.compact ? 48 : 88
+                Layout.preferredHeight: root.compact ? 20 : 25
                 text: root.formatted(root.value)
                 enabled: root.enabled
                 selectByMouse: true
                 horizontalAlignment: Text.AlignRight
-                font.pixelSize: 11
+                font.pixelSize: root.compact ? 9 : 11
                 font.family: root.theme.technicalFont
                 color: root.theme.textMain
                 leftPadding: 5
@@ -101,7 +102,7 @@ Item {
         Slider {
             id: slider
             Layout.fillWidth: true
-            Layout.preferredHeight: 19
+            Layout.preferredHeight: root.compact ? 13 : 19
             from: root.from
             to: root.to
             stepSize: root.stepSize
