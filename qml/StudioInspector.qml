@@ -58,6 +58,58 @@ Item {
             }
         }
 
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+            Repeater {
+                model: {
+                    switch (root.appWindow.activeWorkspace) {
+                    case "Som / Camada":
+                        return [
+                            { id: "Instrumento & Timbre", label: "INSTRUMENTO" },
+                            { id: "Envelope · Amp ADSR", label: "ENVELOPE" },
+                            { id: "Filtro · Low-Pass / Modulação", label: "FILTRO" },
+                            { id: "LFO · Vibrato", label: "LFO" }
+                        ]
+                    case "FX & Master":
+                        return [
+                            { id: "Efeitos & Envios · FX Rack", label: "FX / ENVIOS" },
+                            { id: "Master DSP · Processamento", label: "MASTER DSP" }
+                        ]
+                    case "Projeto":
+                        return [
+                            { id: "Cenas / Snapshots", label: "CENAS" },
+                            { id: "Configurações do Estúdio", label: "ESTÚDIO" }
+                        ]
+                    case "SoundFonts":
+                        return [{ id: "SoundFonts & Presets", label: "BIBLIOTECA" }]
+                    case "Áudio & MIDI":
+                        return [{ id: "Áudio, MIDI & Roteamento", label: "ÁUDIO / MIDI" }]
+                    default:
+                        return []
+                    }
+                }
+                delegate: Button {
+                    required property var modelData
+                    Layout.preferredHeight: 34
+                    Layout.fillWidth: true
+                    text: modelData.label
+                    font.pixelSize: 10
+                    font.bold: true
+                    palette.buttonText: root.activeModule === modelData.id
+                                        ? root.theme.textStrong : root.theme.textMuted
+                    background: Rectangle {
+                        radius: 5
+                        color: root.activeModule === modelData.id
+                               ? root.theme.surfaceRaised : "transparent"
+                        border.color: root.activeModule === modelData.id
+                                      ? root.theme.accent : root.theme.line
+                    }
+                    onClicked: root.moduleChangeRequested(modelData.id)
+                }
+            }
+        }
+
         Flickable {
             id: inspectorScroll
             Layout.fillWidth: true
