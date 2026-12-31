@@ -230,56 +230,6 @@ Item {
             }
         }
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 7
-            Button {
-                text: root.showKeyboard ? "Ocultar teclado" : "Teclado virtual"
-                Layout.preferredHeight: 30
-                font.pixelSize: 11
-                onClicked: root.showKeyboard = !root.showKeyboard
-                palette.buttonText: appWindow.textMain
-                background: Rectangle {
-                    color: appWindow.panelRaised
-                    radius: 5
-                    border.color: appWindow.line
-                }
-            }
-            Label {
-                text: "CANAL"
-                color: appWindow.textMuted
-                font.pixelSize: 9
-            }
-            ComboBox {
-                Layout.preferredWidth: 105
-                Layout.preferredHeight: 30
-                font.pixelSize: 11
-                model: ["Canal 1","Canal 2","Canal 3","Canal 4","Canal 5","Canal 6","Canal 7","Canal 8",
-                        "Canal 9","Canal 10","Canal 11","Canal 12","Canal 13","Canal 14","Canal 15","Canal 16"]
-                currentIndex: root.keyboardChannel
-                onActivated: root.keyboardChannel = currentIndex
-                palette.buttonText: appWindow.textMain
-            }
-            Item { Layout.fillWidth: true }
-            Label {
-                text: studio.recentMidiEvents.length > 0
-                      ? "MIDI " + studio.recentMidiEvents[0].channel + "  ·  " + studio.recentMidiEvents[0].text
-                      : "Aguardando atividade MIDI"
-                color: studio.recentMidiEvents.length > 0 ? appWindow.accent : appWindow.textMuted
-                font.pixelSize: 11
-                elide: Text.ElideRight
-                Layout.maximumWidth: 280
-                Layout.alignment: Qt.AlignVCenter
-            }
-        }
 
-        OnScreenKeyboard {
-            Layout.fillWidth: true
-            Layout.preferredHeight: root.showKeyboard ? 72 : 0
-            Layout.minimumHeight: 0
-            visible: root.showKeyboard
-            studio: root.studio
-            midiChannel: root.keyboardChannel
-        }
     }
 }
