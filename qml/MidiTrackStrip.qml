@@ -12,6 +12,15 @@ Frame {
     property int activeLayerIndex: 0
     property bool editingName: false
     property int pendingRemovalLayerIndex: -1
+    property bool skipPanBlurCommit: false
+    property bool skipVolumeBlurCommit: false
+
+    onTrackDataChanged: {
+        if (!panValueField.activeFocus)
+            panValueField.text = Math.round(root.trackData.pan * 100).toString()
+        if (!volumeValueField.activeFocus)
+            volumeValueField.text = Math.round(root.trackData.volume * 127).toString()
+    }
 
     signal assignInstrument(int trackIndex, string soundFont)
     signal replaceInstrument(int trackIndex, int layerIndex, string soundFont)
@@ -383,16 +392,25 @@ Frame {
                         border.color: panValueField.activeFocus ? root.theme.accent : root.theme.line
                     }
                     function commit() {
-                        const n = Number(text)
-                        if (Number.isFinite(n) && text.trim().length > 0) {
-                            root.selected()
-                            root.studio.setTrackPan(root.trackIndex, Math.max(0, Math.min(100, n)) / 100.0)
+                        const raw = text.trim()
+                        const n = Number(raw)
+                        if (raw.length === 0 || !Number.isFinite(n)) {
+                            text = Math.round(root.trackData.pan * 100).toString()
+                            return
                         }
-                        text = Math.round(root.trackData.pan * 100).toString()
+                        const bounded = Math.max(0, Math.min(100, Math.round(n)))
+                        text = bounded.toString()
+                        root.selected()
+                        root.studio.setTrackPan(root.trackIndex, bounded / 100.0)
                     }
-                    onAccepted: { commit(); focus = false }
+                    onAccepted: {
+                        skipPanBlurCommit = true
+                        commit()
+                        focus = false
+                    }
                     onActiveFocusChanged: {
                         if (activeFocus) selectAll()
+                        else if (skipPanBlurCommit) skipPanBlurCommit = false
                         else commit()
                     }
                     Keys.onEscapePressed: event => {
@@ -570,16 +588,25 @@ Frame {
                         border.color: volumeValueField.activeFocus ? root.theme.accent : root.theme.line
                     }
                     function commit() {
-                        const n = Number(text)
-                        if (Number.isFinite(n) && text.trim().length > 0) {
-                            root.selected()
-                            root.studio.setTrackVolume(root.trackIndex, Math.max(0, Math.min(127, n)) / 127.0)
+                        const raw = text.trim()
+                        const n = Number(raw)
+                        if (raw.length === 0 || !Number.isFinite(n)) {
+                            text = Math.round(root.trackData.volume * 127).toString()
+                            return
                         }
-                        text = Math.round(root.trackData.volume * 127).toString()
+                        const bounded = Math.max(0, Math.min(127, Math.round(n)))
+                        text = bounded.toString()
+                        root.selected()
+                        root.studio.setTrackVolume(root.trackIndex, bounded / 127.0)
                     }
-                    onAccepted: { commit(); focus = false }
+                    onAccepted: {
+                        skipVolumeBlurCommit = true
+                        commit()
+                        focus = false
+                    }
                     onActiveFocusChanged: {
                         if (activeFocus) selectAll()
+                        else if (skipVolumeBlurCommit) skipVolumeBlurCommit = false
                         else commit()
                     }
                     Keys.onEscapePressed: event => {
