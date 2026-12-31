@@ -13,7 +13,6 @@ Item {
     property int decimals: 2
     property string suffix: ""
     property string prefix: ""
-    property bool enabled: true
     signal valueEdited(real newValue)
 
     implicitHeight: 52
@@ -68,7 +67,6 @@ Item {
                 color: root.theme.textMain
                 leftPadding: 5
                 rightPadding: 5
-                inputMethodHints: Qt.ImhFormattedNumbersOnly
                 background: Rectangle {
                     radius: 4
                     color: valueField.activeFocus ? root.theme.surfaceSelected : root.theme.surfaceDeep
