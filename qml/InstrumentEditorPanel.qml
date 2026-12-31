@@ -128,56 +128,31 @@ Item {
                 Layout.fillWidth: true
             }
 
-            RowLayout {
+            EditableValueSlider {
                 visible: root.hasLayer
-                Layout.fillWidth: true
-                Label { text: "Volume"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 55 }
-                Slider {
-                    id: layerVolume
-                    Layout.fillWidth: true
-                    from: 0
-                    to: 1
-                    Binding {
-                        target: layerVolume
-                        property: "value"
-                        value: root.hasLayer ? root.selectedLayer.volume : 1
-                        when: !layerVolume.pressed
-                    }
-                    onMoved: root.studio.setLayerVolume(root.selectedTrackIndex, root.selectedLayerIndex, value)
-                }
-                Label {
-                    text: root.hasLayer ? Math.round(root.selectedLayer.volume * 100) + "%" : ""
-                    color: root.theme.textMain
-                    font.pixelSize: 11
-                    Layout.preferredWidth: 35
-                    horizontalAlignment: Text.AlignRight
-                }
+                theme: root.theme
+                caption: "Volume da camada"
+                from: 0
+                to: 100
+                stepSize: 1
+                decimals: 0
+                suffix: "%"
+                value: root.hasLayer ? root.selectedLayer.volume * 100 : 100
+                onValueEdited: newValue => root.studio.setLayerVolume(
+                    root.selectedTrackIndex, root.selectedLayerIndex, newValue / 100)
             }
 
-            RowLayout {
+            EditableValueSlider {
                 visible: root.hasLayer
-                Layout.fillWidth: true
-                Label { text: "Pan"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 55 }
-                Slider {
-                    id: layerPan
-                    Layout.fillWidth: true
-                    from: 0
-                    to: 1
-                    Binding {
-                        target: layerPan
-                        property: "value"
-                        value: root.hasLayer ? root.selectedLayer.pan : 0.5
-                        when: !layerPan.pressed
-                    }
-                    onMoved: root.studio.setLayerPan(root.selectedTrackIndex, root.selectedLayerIndex, value)
-                }
-                Label {
-                    text: root.hasLayer ? root.displayPan(root.selectedLayer.pan) : ""
-                    color: root.theme.textMain
-                    font.pixelSize: 11
-                    Layout.preferredWidth: 67
-                    horizontalAlignment: Text.AlignRight
-                }
+                theme: root.theme
+                caption: "Pan (L ← 0 → R)"
+                from: -100
+                to: 100
+                stepSize: 1
+                decimals: 0
+                value: root.hasLayer ? root.selectedLayer.pan * 200 - 100 : 0
+                onValueEdited: newValue => root.studio.setLayerPan(
+                    root.selectedTrackIndex, root.selectedLayerIndex, (newValue + 100) / 200)
             }
 
             Label {
@@ -229,67 +204,31 @@ Item {
                 font.pixelSize: 11
                 font.bold: true
             }
-            RowLayout {
+            EditableValueSlider {
                 visible: root.hasLayer
-                Layout.fillWidth: true
-                Label { text: "Transpose"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 55 }
-                Slider {
-                    id: transposeSlider
-                    Layout.fillWidth: true
-                    from: -24
-                    to: 24
-                    stepSize: 1
-                    Binding {
-                        target: transposeSlider
-                        property: "value"
-                        value: root.hasLayer ? root.selectedLayer.transposeSemitones : 0
-                        when: !transposeSlider.pressed
-                    }
-                    onMoved: root.studio.setLayerSynthesisParameter(
-                        root.selectedTrackIndex, root.selectedLayerIndex, "transposeSemitones", value)
-                }
-                Label {
-                    text: root.hasLayer
-                          ? (root.selectedLayer.transposeSemitones > 0 ? "+" : "") +
-                            root.selectedLayer.transposeSemitones + " st"
-                          : ""
-                    color: root.theme.textMain
-                    font.pixelSize: 11
-                    font.family: root.theme.technicalFont
-                    Layout.preferredWidth: 42
-                    horizontalAlignment: Text.AlignRight
-                }
+                theme: root.theme
+                caption: "Transpose"
+                from: -24
+                to: 24
+                stepSize: 1
+                decimals: 0
+                suffix: " st"
+                value: root.hasLayer ? root.selectedLayer.transposeSemitones : 0
+                onValueEdited: newValue => root.studio.setLayerSynthesisParameter(
+                    root.selectedTrackIndex, root.selectedLayerIndex, "transposeSemitones", newValue)
             }
-            RowLayout {
+            EditableValueSlider {
                 visible: root.hasLayer
-                Layout.fillWidth: true
-                Label { text: "Fine tune"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 55 }
-                Slider {
-                    id: fineTuneSlider
-                    Layout.fillWidth: true
-                    from: -100
-                    to: 100
-                    stepSize: 1
-                    Binding {
-                        target: fineTuneSlider
-                        property: "value"
-                        value: root.hasLayer ? root.selectedLayer.fineTuneCents : 0
-                        when: !fineTuneSlider.pressed
-                    }
-                    onMoved: root.studio.setLayerSynthesisParameter(
-                        root.selectedTrackIndex, root.selectedLayerIndex, "fineTuneCents", value)
-                }
-                Label {
-                    text: root.hasLayer
-                          ? (root.selectedLayer.fineTuneCents > 0 ? "+" : "") +
-                            root.selectedLayer.fineTuneCents + " ct"
-                          : ""
-                    color: root.theme.textMain
-                    font.pixelSize: 11
-                    font.family: root.theme.technicalFont
-                    Layout.preferredWidth: 42
-                    horizontalAlignment: Text.AlignRight
-                }
+                theme: root.theme
+                caption: "Fine tune"
+                from: -100
+                to: 100
+                stepSize: 1
+                decimals: 0
+                suffix: " ct"
+                value: root.hasLayer ? root.selectedLayer.fineTuneCents : 0
+                onValueEdited: newValue => root.studio.setLayerSynthesisParameter(
+                    root.selectedTrackIndex, root.selectedLayerIndex, "fineTuneCents", newValue)
             }
 
             Label {
@@ -299,55 +238,29 @@ Item {
                 font.pixelSize: 11
                 font.bold: true
             }
-            RowLayout {
+            EditableValueSlider {
                 visible: root.hasLayer
-                Layout.fillWidth: true
-                Label { text: "REV"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 30 }
-                Slider {
-                    id: layerReverb
-                    Layout.fillWidth: true
-                    from: 0
-                    to: 127
-                    Binding {
-                        target: layerReverb
-                        property: "value"
-                        value: root.hasLayer ? root.selectedLayer.reverbSend : 64
-                        when: !layerReverb.pressed
-                    }
-                    onMoved: root.studio.setLayerReverbSend(
-                        root.selectedTrackIndex, root.selectedLayerIndex, Math.round(value))
-                }
-                Label {
-                    text: root.hasLayer ? Math.round(root.selectedLayer.reverbSend) : ""
-                    color: root.theme.textMain
-                    font.pixelSize: 11
-                    Layout.preferredWidth: 26
-                }
+                theme: root.theme
+                caption: "Offset de envio REV"
+                from: 0
+                to: 127
+                stepSize: 1
+                decimals: 0
+                value: root.hasLayer ? root.selectedLayer.reverbSend : 64
+                onValueEdited: newValue => root.studio.setLayerReverbSend(
+                    root.selectedTrackIndex, root.selectedLayerIndex, Math.round(newValue))
             }
-            RowLayout {
+            EditableValueSlider {
                 visible: root.hasLayer
-                Layout.fillWidth: true
-                Label { text: "CHO"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 30 }
-                Slider {
-                    id: layerChorus
-                    Layout.fillWidth: true
-                    from: 0
-                    to: 127
-                    Binding {
-                        target: layerChorus
-                        property: "value"
-                        value: root.hasLayer ? root.selectedLayer.chorusSend : 0
-                        when: !layerChorus.pressed
-                    }
-                    onMoved: root.studio.setLayerChorusSend(
-                        root.selectedTrackIndex, root.selectedLayerIndex, Math.round(value))
-                }
-                Label {
-                    text: root.hasLayer ? "+" + Math.round(root.selectedLayer.chorusSend) : ""
-                    color: root.theme.textMain
-                    font.pixelSize: 11
-                    Layout.preferredWidth: 26
-                }
+                theme: root.theme
+                caption: "Offset de envio CHO"
+                from: 0
+                to: 127
+                stepSize: 1
+                decimals: 0
+                value: root.hasLayer ? root.selectedLayer.chorusSend : 0
+                onValueEdited: newValue => root.studio.setLayerChorusSend(
+                    root.selectedTrackIndex, root.selectedLayerIndex, Math.round(newValue))
             }
             Label {
                 visible: root.hasLayer
