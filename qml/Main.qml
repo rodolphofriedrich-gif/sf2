@@ -17,6 +17,7 @@ ApplicationWindow {
 
     property string selectedScene: ""
     property string activeInspectorModule: studio.lastInspectorModule
+    property string activeWorkspace: workspaceForModule(studio.lastInspectorModule)
     property int currentPresetTrack: 0
     property int currentPresetLayerIndex: -1
     property bool currentPresetReplace: false
@@ -28,10 +29,40 @@ ApplicationWindow {
     property bool uiInitialized: false
 
     onActiveInspectorModuleChanged: {
+        activeWorkspace = workspaceForModule(activeInspectorModule)
         if (uiInitialized)
             studio.saveUiState(activeInspectorModule,
                                mixerPage.selectedTrackIndex,
                                mixerPage.selectedLayerIndex)
+    }
+
+    function workspaceForModule(moduleId) {
+        if (moduleId === "Envelope · Amp ADSR" || moduleId === "Filtro · Low-Pass / Modulação" ||
+            moduleId === "LFO · Vibrato" || moduleId === "Instrumento & Timbre")
+            return "Som / Camada"
+        if (moduleId === "Efeitos & Envios · FX Rack" || moduleId === "Master DSP · Processamento")
+            return "FX & Master"
+        if (moduleId === "SoundFonts & Presets") return "SoundFonts"
+        if (moduleId === "Áudio, MIDI & Roteamento") return "Áudio & MIDI"
+        if (moduleId === "Cenas / Snapshots" || moduleId === "Configurações do Estúdio") return "Projeto"
+        return "Mixer"
+    }
+
+    function moduleForWorkspace(workspaceId) {
+        switch (workspaceId) {
+        case "Som / Camada": return "Instrumento & Timbre"
+        case "FX & Master": return "Efeitos & Envios · FX Rack"
+        case "SoundFonts": return "SoundFonts & Presets"
+        case "Áudio & MIDI": return "Áudio, MIDI & Roteamento"
+        case "Projeto": return "Cenas / Snapshots"
+        default: return activeInspectorModule
+        }
+    }
+
+    function selectWorkspace(workspaceId) {
+        activeWorkspace = workspaceId
+        if (workspaceId !== "Mixer")
+            activeInspectorModule = moduleForWorkspace(workspaceId)
     }
     readonly property color panel: theme.surface
     readonly property color panelRaised: theme.surfaceRaised
@@ -47,30 +78,24 @@ ApplicationWindow {
         theme: window.theme
         selectedTrackIndex: mixerPage.selectedTrackIndex
         trackCount: window.controller.tracks.length
-        activeInspectorModule: window.activeInspectorModule
-        onInspectorModuleSelected: moduleId => window.activeInspectorModule = moduleId
-        onResetMixRequested: studio.resetMixer()
-        onDuplicateTrackRequested: mixerPage.duplicateSelectedTrack()
-        onRemoveTrackRequested: mixerPage.removeSelectedTrack()
-        onAddTrackRequested: mixerPage.addTrack()
+        activeWorkspace: window.activeWorkspace
+        onWorkspaceSelected: workspaceId => window.selectWorkspace(workspaceId)
     }
 
-    RowLayout {
+    StackLayout {
         anchors.fill: parent
         anchors.margins: 12
-        spacing: 10
+        currentIndex: window.activeWorkspace === "Mixer" ? 0 : 1
 
         Frame {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.minimumWidth: 440
             padding: 9
             background: Rectangle {
                 color: window.theme.canvasBg
                 radius: 10
                 border.color: window.theme.canvasBorder
             }
-
             MixerPage {
                 id: mixerPage
                 anchors.fill: parent
@@ -81,17 +106,14 @@ ApplicationWindow {
         }
 
         Frame {
+            Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.preferredWidth: Math.max(520, window.width * 0.56)
-            Layout.minimumWidth: 520
-            Layout.maximumWidth: window.width * 0.60
-            padding: 9
+            padding: 12
             background: Rectangle {
                 color: window.theme.canvasBg
                 radius: 10
                 border.color: window.theme.canvasBorder
             }
-
             StudioInspector {
                 anchors.fill: parent
                 appWindow: window
