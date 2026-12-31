@@ -377,7 +377,6 @@ Frame {
                     font.pixelSize: 10
                     font.family: root.theme.technicalFont
                     color: root.theme.textMain
-                    validator: IntValidator { bottom: 0; top: 100 }
                     background: Rectangle {
                         radius: 4
                         color: panValueField.activeFocus ? root.theme.surfaceSelected : root.theme.surfaceDeep
@@ -565,7 +564,6 @@ Frame {
                     font.bold: true
                     font.family: root.theme.technicalFont
                     color: root.theme.textMain
-                    validator: IntValidator { bottom: 0; top: 127 }
                     background: Rectangle {
                         radius: 4
                         color: volumeValueField.activeFocus ? root.theme.surfaceSelected : root.theme.surfaceDeep
