@@ -233,7 +233,7 @@ Item {
 
             Label {
                 visible: root.hasLayer
-                text: "TRIM DE EFEITOS DA CAMADA"
+                text: "OFFSET DE ENVIO DA CAMADA"
                 color: root.theme.sectionHeader
                 font.pixelSize: 11
                 font.bold: true
@@ -264,7 +264,7 @@ Item {
             }
             Label {
                 visible: root.hasLayer
-                text: "REV efetivo = faixa + (trim − 64) · CHO efetivo = faixa + trim"
+                text: "REV efetivo = faixa + (offset − 64) · CHO efetivo = faixa + offset"
                 color: root.theme.textMuted
                 font.pixelSize: 11
                 wrapMode: Text.WordWrap
