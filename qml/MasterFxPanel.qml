@@ -73,36 +73,36 @@ Item {
                             Label { text: "GANHO E FILTROS"; color: root.theme.sectionHeader; font.pixelSize: 11; font.bold: true }
                             GridLayout {
                                 Layout.fillWidth: true; columns: 2; columnSpacing: 14; rowSpacing: 4
-                                AudioFxControl { studio: root.studio; parameter: "inputGainDb"; caption: "Input gain (dB)"; from: -24; to: 24; stepSize: 0.5 }
-                                AudioFxControl { studio: root.studio; parameter: "outputGainDb"; caption: "Output gain (dB)"; from: -24; to: 12; stepSize: 0.5 }
-                                AudioFxControl { studio: root.studio; parameter: "highPassHz"; caption: "High-pass (Hz)"; from: 20; to: 1000; stepSize: 5; decimals: 0 }
-                                AudioFxControl { studio: root.studio; parameter: "lowPassHz"; caption: "Low-pass (Hz)"; from: 1000; to: 20000; stepSize: 100; decimals: 0 }
+                                AudioFxControl { studio: root.studio; theme: root.theme; parameter: "inputGainDb"; caption: "Input gain (dB)"; from: -24; to: 24; stepSize: 0.5 }
+                                AudioFxControl { studio: root.studio; theme: root.theme; parameter: "outputGainDb"; caption: "Output gain (dB)"; from: -24; to: 12; stepSize: 0.5 }
+                                AudioFxControl { studio: root.studio; theme: root.theme; parameter: "highPassHz"; caption: "High-pass (Hz)"; from: 20; to: 1000; stepSize: 5; decimals: 0 }
+                                AudioFxControl { studio: root.studio; theme: root.theme; parameter: "lowPassHz"; caption: "Low-pass (Hz)"; from: 1000; to: 20000; stepSize: 100; decimals: 0 }
                             }
                             Label { text: "EQUALIZADOR · 3 BANDAS"; color: root.theme.sectionHeader; font.pixelSize: 11; font.bold: true }
                             GridLayout {
                                 Layout.fillWidth: true; columns: 3; columnSpacing: 10
-                                AudioFxControl { studio: root.studio; parameter: "lowEqDb"; caption: "Low (dB)"; from: -12; to: 12; stepSize: 0.5 }
-                                AudioFxControl { studio: root.studio; parameter: "midEqDb"; caption: "Mid (dB)"; from: -12; to: 12; stepSize: 0.5 }
-                                AudioFxControl { studio: root.studio; parameter: "highEqDb"; caption: "High (dB)"; from: -12; to: 12; stepSize: 0.5 }
+                                AudioFxControl { studio: root.studio; theme: root.theme; parameter: "lowEqDb"; caption: "Low (dB)"; from: -12; to: 12; stepSize: 0.5 }
+                                AudioFxControl { studio: root.studio; theme: root.theme; parameter: "midEqDb"; caption: "Mid (dB)"; from: -12; to: 12; stepSize: 0.5 }
+                                AudioFxControl { studio: root.studio; theme: root.theme; parameter: "highEqDb"; caption: "High (dB)"; from: -12; to: 12; stepSize: 0.5 }
                             }
                             Label { text: "DINÂMICA E SATURAÇÃO"; color: root.theme.sectionHeader; font.pixelSize: 11; font.bold: true }
                             GridLayout {
                                 Layout.fillWidth: true; columns: 2; columnSpacing: 14
-                                AudioFxControl { studio: root.studio; parameter: "gateThresholdDb"; caption: "Gate threshold (dB)"; from: -80; to: -12; stepSize: 1 }
-                                AudioFxControl { studio: root.studio; parameter: "compressorThresholdDb"; caption: "Comp. threshold (dB)"; from: -48; to: 0; stepSize: 1 }
-                                AudioFxControl { studio: root.studio; parameter: "compressorRatio"; caption: "Compressor ratio"; from: 1; to: 20; stepSize: 0.5 }
-                                AudioFxControl { studio: root.studio; parameter: "compressorAttackMs"; caption: "Attack (ms)"; from: 0.1; to: 100; stepSize: 0.5 }
-                                AudioFxControl { studio: root.studio; parameter: "compressorReleaseMs"; caption: "Release (ms)"; from: 10; to: 1000; stepSize: 5 }
-                                AudioFxControl { studio: root.studio; parameter: "driveDb"; caption: "Drive (dB)"; from: 0; to: 24; stepSize: 0.5 }
+                                AudioFxControl { studio: root.studio; theme: root.theme; parameter: "gateThresholdDb"; caption: "Gate threshold (dB)"; from: -80; to: -12; stepSize: 1 }
+                                AudioFxControl { studio: root.studio; theme: root.theme; parameter: "compressorThresholdDb"; caption: "Comp. threshold (dB)"; from: -48; to: 0; stepSize: 1 }
+                                AudioFxControl { studio: root.studio; theme: root.theme; parameter: "compressorRatio"; caption: "Compressor ratio"; from: 1; to: 20; stepSize: 0.5 }
+                                AudioFxControl { studio: root.studio; theme: root.theme; parameter: "compressorAttackMs"; caption: "Attack (ms)"; from: 0.1; to: 100; stepSize: 0.5 }
+                                AudioFxControl { studio: root.studio; theme: root.theme; parameter: "compressorReleaseMs"; caption: "Release (ms)"; from: 10; to: 1000; stepSize: 5 }
+                                AudioFxControl { studio: root.studio; theme: root.theme; parameter: "driveDb"; caption: "Drive (dB)"; from: 0; to: 24; stepSize: 0.5 }
                             }
                             Label { text: "TEMPO, ESTÉREO E SAÍDA"; color: root.theme.sectionHeader; font.pixelSize: 11; font.bold: true }
                             GridLayout {
                                 Layout.fillWidth: true; columns: 2; columnSpacing: 14
-                                AudioFxControl { studio: root.studio; parameter: "delayTimeMs"; caption: "Delay time (ms)"; from: 1; to: 1900; stepSize: 1; decimals: 0 }
-                                AudioFxControl { studio: root.studio; parameter: "delayFeedback"; caption: "Feedback"; from: 0; to: 0.92; stepSize: 0.01; decimals: 2 }
-                                AudioFxControl { studio: root.studio; parameter: "delayMix"; caption: "Delay mix"; from: 0; to: 1; stepSize: 0.01; decimals: 2 }
-                                AudioFxControl { studio: root.studio; parameter: "stereoWidth"; caption: "Stereo width"; from: 0; to: 2; stepSize: 0.01; decimals: 2 }
-                                AudioFxControl { studio: root.studio; parameter: "limiterCeilingDb"; caption: "Limiter ceiling (dB)"; from: -12; to: 0; stepSize: 0.1 }
+                                AudioFxControl { studio: root.studio; theme: root.theme; parameter: "delayTimeMs"; caption: "Delay time (ms)"; from: 1; to: 1900; stepSize: 1; decimals: 0 }
+                                AudioFxControl { studio: root.studio; theme: root.theme; parameter: "delayFeedback"; caption: "Feedback"; from: 0; to: 0.92; stepSize: 0.01; decimals: 2 }
+                                AudioFxControl { studio: root.studio; theme: root.theme; parameter: "delayMix"; caption: "Delay mix"; from: 0; to: 1; stepSize: 0.01; decimals: 2 }
+                                AudioFxControl { studio: root.studio; theme: root.theme; parameter: "stereoWidth"; caption: "Stereo width"; from: 0; to: 2; stepSize: 0.01; decimals: 2 }
+                                AudioFxControl { studio: root.studio; theme: root.theme; parameter: "limiterCeilingDb"; caption: "Limiter ceiling (dB)"; from: -12; to: 0; stepSize: 0.1 }
                             }
                             Label {
                                 text: "Peak " + root.studio.audioFxPeakDb.toFixed(1) + " dBFS   ·   RMS " + root.studio.audioFxRmsDb.toFixed(1) + " dBFS"
