@@ -389,54 +389,32 @@ Frame {
                     font.bold: true
                     font.letterSpacing: 1
                 }
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 3
-                    Label { text: "REV"; color: root.theme.textMuted; font.pixelSize: 10; Layout.preferredWidth: 25 }
-                    Slider {
-                        id: reverbSlider
-                        Layout.fillWidth: true
-                        implicitHeight: 18
-                        from: 0
-                        to: 127
-                        value: root.trackData.reverbSend
-                        onMoved: {
-                            root.selected()
-                            root.studio.setTrackReverbSend(root.trackIndex, Math.round(value))
-                        }
-                        ToolTip.visible: hovered && pressed
-                        ToolTip.text: "Reverb da faixa: " + Math.round(value)
-                    }
-                    Label {
-                        text: Math.round(root.trackData.reverbSend)
-                        color: root.theme.textMain
-                        font.pixelSize: 10
-                        font.family: root.theme.technicalFont
+                EditableValueSlider {
+                    theme: root.theme
+                    compact: true
+                    caption: "REV"
+                    from: 0
+                    to: 127
+                    stepSize: 1
+                    decimals: 0
+                    value: root.trackData.reverbSend
+                    onValueEdited: newValue => {
+                        root.selected()
+                        root.studio.setTrackReverbSend(root.trackIndex, Math.round(newValue))
                     }
                 }
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 3
-                    Label { text: "CHO"; color: root.theme.textMuted; font.pixelSize: 10; Layout.preferredWidth: 25 }
-                    Slider {
-                        id: chorusSlider
-                        Layout.fillWidth: true
-                        implicitHeight: 18
-                        from: 0
-                        to: 127
-                        value: root.trackData.chorusSend
-                        onMoved: {
-                            root.selected()
-                            root.studio.setTrackChorusSend(root.trackIndex, Math.round(value))
-                        }
-                        ToolTip.visible: hovered && pressed
-                        ToolTip.text: "Chorus da faixa: " + Math.round(value)
-                    }
-                    Label {
-                        text: Math.round(root.trackData.chorusSend)
-                        color: root.theme.textMain
-                        font.pixelSize: 10
-                        font.family: root.theme.technicalFont
+                EditableValueSlider {
+                    theme: root.theme
+                    compact: true
+                    caption: "CHO"
+                    from: 0
+                    to: 127
+                    stepSize: 1
+                    decimals: 0
+                    value: root.trackData.chorusSend
+                    onValueEdited: newValue => {
+                        root.selected()
+                        root.studio.setTrackChorusSend(root.trackIndex, Math.round(newValue))
                     }
                 }
             }
