@@ -123,7 +123,7 @@ ApplicationWindow {
                 Label { text: "CAMADA"; color: window.theme.textMuted; font.pixelSize: 9; font.bold: true }
                 Label {
                     text: window.activeLayerData
-                          ? ((window.activeLayerData.presetName || window.activeLayerData.name || "Camada") + "  ·  " + (mixerPage.selectedLayerIndex + 1))
+                          ? ((window.activeLayerData.preset || "Camada") + "  ·  " + (mixerPage.selectedLayerIndex + 1))
                           : "Sem instrumento"
                     color: window.activeLayerData ? window.theme.accentLight : window.theme.textMuted
                     font.pixelSize: 11
@@ -134,7 +134,7 @@ ApplicationWindow {
                 Label { text: "CANAL MIDI"; color: window.theme.textMuted; font.pixelSize: 9; font.bold: true }
                 Label {
                     text: window.activeTrackData
-                          ? (window.activeTrackData.midiChannel < 0 ? "TODOS" : String(window.activeTrackData.midiChannel + 1).padStart(2, "0"))
+                          ? (window.activeTrackData.midiChannel < 0 ? "TODOS" : ("0" + (window.activeTrackData.midiChannel + 1)).slice(-2))
                           : "—"
                     color: window.theme.textMain
                     font.pixelSize: 12
@@ -228,6 +228,12 @@ ApplicationWindow {
                                 "Canal 9","Canal 10","Canal 11","Canal 12","Canal 13","Canal 14","Canal 15","Canal 16"]
                         currentIndex: window.footerKeyboardChannel
                         onActivated: window.footerKeyboardChannel = currentIndex
+                    }
+                    Rectangle { width: 1; height: 20; color: window.theme.line }
+                    Label {
+                        text: "ÁUDIO 44,1 kHz · BUFFER DO DRIVER"
+                        color: window.theme.textMuted
+                        font.pixelSize: 9
                     }
                     Rectangle { width: 1; height: 20; color: window.theme.line }
                     Label {
