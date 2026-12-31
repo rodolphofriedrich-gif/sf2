@@ -366,15 +366,44 @@ Frame {
                         root.studio.setTrackPan(root.trackIndex, 0.5)
                     }
                 }
-                Label {
-                    text: root.trackData.pan < 0.48
-                          ? "L" + Math.round((0.5 - root.trackData.pan) * 200)
-                          : (root.trackData.pan > 0.52
-                             ? "R" + Math.round((root.trackData.pan - 0.5) * 200) : "C (0)")
-                    color: root.theme.textMain
-                    font.pixelSize: 11
-                    font.family: root.theme.technicalFont
+                TextField {
+                    id: panValueField
+                    Layout.preferredWidth: 54
+                    Layout.preferredHeight: 22
                     Layout.alignment: Qt.AlignHCenter
+                    text: Math.round(root.trackData.pan * 100).toString()
+                    selectByMouse: true
+                    horizontalAlignment: Text.AlignHCenter
+                    font.pixelSize: 10
+                    font.family: root.theme.technicalFont
+                    color: root.theme.textMain
+                    validator: IntValidator { bottom: 0; top: 100 }
+                    background: Rectangle {
+                        radius: 4
+                        color: panValueField.activeFocus ? root.theme.surfaceSelected : root.theme.surfaceDeep
+                        border.color: panValueField.activeFocus ? root.theme.accent : root.theme.line
+                    }
+                    function commit() {
+                        const n = Number(text)
+                        if (Number.isFinite(n) && text.trim().length > 0) {
+                            root.selected()
+                            root.studio.setTrackPan(root.trackIndex, Math.max(0, Math.min(100, n)) / 100.0)
+                        }
+                        text = Math.round(root.trackData.pan * 100).toString()
+                    }
+                    onAccepted: { commit(); focus = false }
+                    onActiveFocusChanged: {
+                        if (activeFocus) selectAll()
+                        else commit()
+                    }
+                    Keys.onEscapePressed: event => {
+                        text = Math.round(root.trackData.pan * 100).toString()
+                        focus = false
+                        event.accepted = true
+                    }
+                    ToolTip.visible: panHover.hovered
+                    ToolTip.text: "PAN: 0 = L100 · 50 = Centro · 100 = R100"
+                    HoverHandler { id: panHover }
                 }
             }
 
@@ -524,13 +553,45 @@ Frame {
                         root.studio.setTrackVolume(root.trackIndex, 102 / 127.0)
                     }
                 }
-                Label {
-                    text: Math.round(root.trackData.volume * 127)
-                    color: root.theme.textMain
-                    font.pixelSize: 12
+                TextField {
+                    id: volumeValueField
+                    Layout.preferredWidth: 54
+                    Layout.preferredHeight: 22
+                    Layout.alignment: Qt.AlignHCenter
+                    text: Math.round(root.trackData.volume * 127).toString()
+                    selectByMouse: true
+                    horizontalAlignment: Text.AlignHCenter
+                    font.pixelSize: 11
                     font.bold: true
                     font.family: root.theme.technicalFont
-                    Layout.alignment: Qt.AlignHCenter
+                    color: root.theme.textMain
+                    validator: IntValidator { bottom: 0; top: 127 }
+                    background: Rectangle {
+                        radius: 4
+                        color: volumeValueField.activeFocus ? root.theme.surfaceSelected : root.theme.surfaceDeep
+                        border.color: volumeValueField.activeFocus ? root.theme.accent : root.theme.line
+                    }
+                    function commit() {
+                        const n = Number(text)
+                        if (Number.isFinite(n) && text.trim().length > 0) {
+                            root.selected()
+                            root.studio.setTrackVolume(root.trackIndex, Math.max(0, Math.min(127, n)) / 127.0)
+                        }
+                        text = Math.round(root.trackData.volume * 127).toString()
+                    }
+                    onAccepted: { commit(); focus = false }
+                    onActiveFocusChanged: {
+                        if (activeFocus) selectAll()
+                        else commit()
+                    }
+                    Keys.onEscapePressed: event => {
+                        text = Math.round(root.trackData.volume * 127).toString()
+                        focus = false
+                        event.accepted = true
+                    }
+                    ToolTip.visible: volumeHover.hovered
+                    ToolTip.text: "Volume MIDI: 0–127"
+                    HoverHandler { id: volumeHover }
                 }
             }
         }
