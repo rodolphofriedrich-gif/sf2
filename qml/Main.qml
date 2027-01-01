@@ -157,7 +157,8 @@ ApplicationWindow {
         StackLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            currentIndex: window.activeWorkspace === "Mixer" ? 0 : 1
+            currentIndex: Math.max(0, ["Mixer", "Som / Camada", "FX & Master", "SoundFonts", "Áudio & MIDI", "Projeto"].indexOf(window.activeWorkspace))
+
             Frame {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -184,16 +185,84 @@ ApplicationWindow {
                     radius: 10
                     border.color: window.theme.canvasBorder
                 }
-                StudioInspector {
+                SoundLayerWorkspace {
                     anchors.fill: parent
-                    appWindow: window
                     studio: window.controller
                     theme: window.theme
+                    appWindow: window
                     selectedTrackIndex: mixerPage.selectedTrackIndex
                     selectedLayerIndex: mixerPage.selectedLayerIndex
-                    activeModule: window.activeInspectorModule
-                    onModuleChangeRequested: moduleId => window.activeInspectorModule = moduleId
-                    onSelectLayerRequested: index => mixerPage.selectedLayerIndex = index
+                }
+            }
+            Frame {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                padding: 12
+                background: Rectangle {
+                    color: window.theme.canvasBg
+                    radius: 10
+                    border.color: window.theme.canvasBorder
+                }
+                FxMasterWorkspace {
+                    anchors.fill: parent
+                    studio: window.controller
+                    theme: window.theme
+                    appWindow: window
+                    selectedTrackIndex: mixerPage.selectedTrackIndex
+                    selectedLayerIndex: mixerPage.selectedLayerIndex
+                }
+            }
+            Frame {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                padding: 12
+                background: Rectangle {
+                    color: window.theme.canvasBg
+                    radius: 10
+                    border.color: window.theme.canvasBorder
+                }
+                SoundFontsWorkspace {
+                    anchors.fill: parent
+                    studio: window.controller
+                    theme: window.theme
+                    appWindow: window
+                    selectedTrackIndex: mixerPage.selectedTrackIndex
+                }
+            }
+            Frame {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                padding: 12
+                background: Rectangle {
+                    color: window.theme.canvasBg
+                    radius: 10
+                    border.color: window.theme.canvasBorder
+                }
+                AudioMidiWorkspace {
+                    anchors.fill: parent
+                    studio: window.controller
+                    theme: window.theme
+                    appWindow: window
+                    selectedTrackIndex: mixerPage.selectedTrackIndex
+                    selectedLayerIndex: mixerPage.selectedLayerIndex
+                }
+            }
+            Frame {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                padding: 12
+                background: Rectangle {
+                    color: window.theme.canvasBg
+                    radius: 10
+                    border.color: window.theme.canvasBorder
+                }
+                ProjectWorkspace {
+                    anchors.fill: parent
+                    studio: window.controller
+                    theme: window.theme
+                    appWindow: window
+                    selectedTrackIndex: mixerPage.selectedTrackIndex
+                    selectedLayerIndex: mixerPage.selectedLayerIndex
                 }
             }
         }
