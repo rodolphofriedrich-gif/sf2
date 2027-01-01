@@ -1,19 +1,24 @@
 # Arquitetura do FluidSynth Studio Linux
 
-## Estrutura atual
+## Estrutura atual — versão 0.5.0 em desenvolvimento
 
 Aplicativo desktop Qt 6/QML. A interface conversa com `StudioController`; somente o controlador acessa ALSA e a API FluidSynth. O processamento master está isolado em `AudioFxProcessor`.
 
 ### Interface QML
 
-- `Main.qml`: janela principal, estado global e diálogos.
-- `StudioHeader.qml`: estado do motor, master e menus de ações.
+- `Main.qml`: janela principal, estado global, persistência de workspace e diálogos.
+- `StudioHeader.qml`: navegação das seis áreas, estado do motor, PANIC e medidor master.
 - `MixerPage.qml` e `MidiTrackStrip.qml`: mixer, faixas e camadas.
-- `StudioInspector.qml`: composição dos painéis e seleção do módulo.
-- `InstrumentEditorPanel.qml`, `EnvelopePanel.qml`, `FilterPanel.qml`, `LfoPanel.qml`: instrumentos e edição de timbre.
-- `EffectsRackPanel.qml`, `MasterFxPanel.qml`, `ScenesPanel.qml`, `AudioMidiPanel.qml`, `StudioSettingsPanel.qml`: efeitos, cenas, roteamento e configurações.
+- `SoundLayerWorkspace.qml`: instrumento, envelope, filtro e LFO em grade responsiva.
+- `FxMasterWorkspace.qml`: Reverb/Chorus globais e Master DSP.
+- `SoundFontsWorkspace.qml`: biblioteca SF2/SF3, filtro de presets e atribuição à camada.
+- `AudioMidiWorkspace.qml`: dispositivos MIDI, conexões e roteamento.
+- `ProjectWorkspace.qml`: cenas, snapshots e configurações do estúdio.
+- `InstrumentEditorPanel.qml`, `EnvelopePanel.qml`, `FilterPanel.qml`, `LfoPanel.qml`: painéis de síntese por camada.
+- `EffectsRackPanel.qml`, `MasterFxPanel.qml`, `ScenesPanel.qml`, `AudioMidiPanel.qml`, `StudioSettingsPanel.qml`: painéis especializados reutilizados pelos workspaces.
+- `EditableValueSlider.qml`, `AudioFxControl.qml`, `MasterMeterChannel.qml`: campo numérico/slider, controle DSP e medição estéreo.
 - `StudioKnob.qml`, `StudioFader.qml`, `StudioDragArea.qml`: controles de interação reutilizáveis.
-- `AudioFxControl.qml`, `InstrumentLayerPopup.qml`, `InspectorSection.qml`, `StudioTheme.qml`, `OnScreenKeyboard.qml`: componentes de apoio.
+- `InstrumentLayerPopup.qml`, `InspectorSection.qml`, `StudioTheme.qml`, `StudioScrollBar.qml`, `OnScreenKeyboard.qml`: componentes de apoio.
 
 As telas recebem dependências por propriedades explícitas. IDs locais não devem ser acessados de outros componentes.
 
@@ -35,7 +40,7 @@ A divisão atual é por unidade de compilação: os módulos ainda compartilham 
 
 `AudioFxProcessor` é executado no callback de síntese de `new_fluid_audio_driver2()`. Chama `fluid_synth_process()`, soma os retornos estéreo de Reverb/Chorus e aplica DSP master antes da saída. Não cria um segundo dispositivo de áudio nem altera as configurações globais do sistema.
 
-Os parâmetros editáveis são publicados por `std::atomic`; os buffers do Delay são pré-alocados. O estado temporal dos filtros, envelopes e Delay pertence à thread de síntese. O processamento EQ, Gate, Compressor, Drive, Delay, largura estéreo e Limiter é global no master; Reverb e Chorus mantêm os envios por faixa.
+Os parâmetros editáveis são publicados por `std::atomic`; os buffers do Delay são pré-alocados. O estado temporal dos filtros, envelopes e Delay pertence à thread de síntese. O processamento EQ, Gate, Compressor, Drive, Delay, largura estéreo e Limiter é global no master; Reverb e Chorus são globais no FluidSynth e recebem valores de envio por faixa e offsets por camada. Os medidores Peak/RMS do master são calculados separadamente para L/R e publicados por propriedades atômicas.
 
 ### Persistência da última sessão
 
