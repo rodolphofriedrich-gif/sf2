@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(FluidSynthStudioLinux VERSION 0.4.1 LANGUAGES CXX)
+project(FluidSynthStudioLinux VERSION 0.5.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -42,6 +42,11 @@ qt_add_qml_module(fluidsynth-studio
         qml/StudioHeader.qml
         qml/InspectorSection.qml
         qml/StudioInspector.qml
+        qml/SoundLayerWorkspace.qml
+        qml/FxMasterWorkspace.qml
+        qml/SoundFontsWorkspace.qml
+        qml/AudioMidiWorkspace.qml
+        qml/ProjectWorkspace.qml
         qml/InstrumentEditorPanel.qml
         qml/EnvelopePanel.qml
         qml/FilterPanel.qml
