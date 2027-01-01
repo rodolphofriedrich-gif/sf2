@@ -73,7 +73,7 @@ ToolBar {
             spacing: 3
             RowLayout {
                 Layout.fillWidth: true
-                Label { text: "MASTER"; color: control.theme.textMuted; font.pixelSize: 8; font.bold: true }
+                Label { text: "MASTER · PEAK/RMS dBFS"; color: control.theme.textMuted; font.pixelSize: 8; font.bold: true }
                 Item { Layout.fillWidth: true }
                 Label {
                     text: control.studio.audioFxPeakLeftDb >= 0 || control.studio.audioFxPeakRightDb >= 0 ? "CLIP" : "PEAK"
@@ -108,11 +108,11 @@ ToolBar {
                         }
                     }
                     Label {
-                        text: modelData.peak <= -99 ? "−∞" : modelData.peak.toFixed(0)
+                        text: (modelData.peak <= -99 ? "−∞" : modelData.peak.toFixed(0)) + "/" + (modelData.rms <= -99 ? "−∞" : modelData.rms.toFixed(0))
                         color: control.theme.textMain
                         font.pixelSize: 8
                         font.family: control.theme.technicalFont
-                        Layout.preferredWidth: 22
+                        Layout.preferredWidth: 48
                         horizontalAlignment: Text.AlignRight
                     }
                 }
