@@ -220,91 +220,51 @@ Item {
                 }
             }
 
-            RowLayout {
+            EditableValueSlider {
                 visible: root.hasLayer
                 Layout.fillWidth: true
-                Label { text: "Cutoff"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 48 }
-                Slider {
-                    id: filterCutoff
-                    Layout.fillWidth: true
-                    from: 0
-                    to: 100
-                    Binding {
-                        target: filterCutoff
-                        property: "value"
-                        value: root.hasLayer
-                               ? (Math.log(root.selectedLayer.filterCutoffHz / 20) / Math.log(1000)) * 100
-                               : 100
-                        when: !filterCutoff.pressed
-                    }
-                    onMoved: root.studio.setLayerSynthesisParameter(
-                        root.selectedTrackIndex, root.selectedLayerIndex, "filterCutoffHz",
-                        20 * Math.pow(1000, value / 100))
-                }
-                Label {
-                    text: root.hasLayer ? Math.round(root.selectedLayer.filterCutoffHz) + " Hz" : ""
-                    color: root.theme.textMain
-                    font.pixelSize: 11
-                    font.family: root.theme.technicalFont
-                    Layout.preferredWidth: 55
-                }
+                theme: root.theme
+                caption: "Cutoff"
+                from: 20
+                to: 20000
+                stepSize: 1
+                decimals: 0
+                suffix: " Hz"
+                value: root.hasLayer ? root.selectedLayer.filterCutoffHz : 20000
+                customSliderMapping: true
+                sliderFrom: 0
+                sliderTo: 100
+                sliderPosition: root.hasLayer
+                                 ? (Math.log(root.selectedLayer.filterCutoffHz / 20) / Math.log(1000)) * 100
+                                 : 100
+                onValueEdited: newValue => root.studio.setLayerSynthesisParameter(root.selectedTrackIndex, root.selectedLayerIndex, "filterCutoffHz", newValue)
+                onSliderPositionEdited: position => root.studio.setLayerSynthesisParameter(root.selectedTrackIndex, root.selectedLayerIndex, "filterCutoffHz", 20 * Math.pow(1000, position / 100))
             }
-            RowLayout {
+            EditableValueSlider {
                 visible: root.hasLayer
                 Layout.fillWidth: true
-                Label { text: "Ressonância"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 70 }
-                Slider {
-                    id: filterResonance
-                    Layout.fillWidth: true
-                    from: 0
-                    to: 960
-                    stepSize: 10
-                    Binding {
-                        target: filterResonance
-                        property: "value"
-                        value: root.hasLayer ? root.selectedLayer.filterResonanceCb : 0
-                        when: !filterResonance.pressed
-                    }
-                    onMoved: root.studio.setLayerSynthesisParameter(
-                        root.selectedTrackIndex, root.selectedLayerIndex, "filterResonanceCb", value)
-                }
-                Label {
-                    text: root.hasLayer ? Math.round(root.selectedLayer.filterResonanceCb) + " cB" : ""
-                    color: root.theme.textMain
-                    font.pixelSize: 11
-                    font.family: root.theme.technicalFont
-                    Layout.preferredWidth: 42
-                }
+                theme: root.theme
+                caption: "Ressonância"
+                from: 0
+                to: 960
+                stepSize: 10
+                decimals: 0
+                suffix: " cB"
+                value: root.hasLayer ? root.selectedLayer.filterResonanceCb : 0
+                onValueEdited: newValue => root.studio.setLayerSynthesisParameter(root.selectedTrackIndex, root.selectedLayerIndex, "filterResonanceCb", newValue)
             }
-            RowLayout {
+            EditableValueSlider {
                 visible: root.hasLayer
                 Layout.fillWidth: true
-                Label { text: "Env amount"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 70 }
-                Slider {
-                    id: filterEnvAmount
-                    Layout.fillWidth: true
-                    from: -12000
-                    to: 12000
-                    stepSize: 100
-                    Binding {
-                        target: filterEnvAmount
-                        property: "value"
-                        value: root.hasLayer ? root.selectedLayer.filterEnvAmountCents : 0
-                        when: !filterEnvAmount.pressed
-                    }
-                    onMoved: root.studio.setLayerSynthesisParameter(
-                        root.selectedTrackIndex, root.selectedLayerIndex, "filterEnvAmountCents", value)
-                }
-                Label {
-                    text: root.hasLayer
-                          ? (root.selectedLayer.filterEnvAmountCents > 0 ? "+" : "") +
-                            Math.round(root.selectedLayer.filterEnvAmountCents)
-                          : ""
-                    color: root.theme.textMain
-                    font.pixelSize: 11
-                    font.family: root.theme.technicalFont
-                    Layout.preferredWidth: 42
-                }
+                theme: root.theme
+                caption: "Env amount"
+                from: -12000
+                to: 12000
+                stepSize: 100
+                decimals: 0
+                suffix: " ct"
+                value: root.hasLayer ? root.selectedLayer.filterEnvAmountCents : 0
+                onValueEdited: newValue => root.studio.setLayerSynthesisParameter(root.selectedTrackIndex, root.selectedLayerIndex, "filterEnvAmountCents", newValue)
             }
 
             Label {
@@ -383,113 +343,57 @@ Item {
                     ctx.fillText("R", (x3 + width - 6) / 2, height - 3)
                 }
             }
-            RowLayout {
+            EditableValueSlider {
                 visible: root.hasLayer
                 Layout.fillWidth: true
-                Label { text: "Attack"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 58 }
-                Slider {
-                    id: filterAttack
-                    Layout.fillWidth: true
-                    from: 0.125
-                    to: 8
-                    stepSize: 0.125
-                    Binding {
-                        target: filterAttack
-                        property: "value"
-                        value: root.hasLayer ? root.selectedLayer.filterAttackScale : 1
-                        when: !filterAttack.pressed
-                    }
-                    onMoved: root.studio.setLayerSynthesisParameter(
-                        root.selectedTrackIndex, root.selectedLayerIndex, "filterAttackScale", value)
-                }
-                Label {
-                    text: root.hasLayer ? root.selectedLayer.filterAttackScale.toFixed(2) + "×" : ""
-                    color: root.theme.textMain
-                    font.pixelSize: 11
-                    font.family: root.theme.technicalFont
-                    Layout.preferredWidth: 42
-                }
+                theme: root.theme
+                caption: "Attack"
+                from: 0.125
+                to: 8
+                stepSize: 0.125
+                decimals: 3
+                suffix: "×"
+                value: root.hasLayer ? root.selectedLayer.filterAttackScale : 1
+                onValueEdited: newValue => root.studio.setLayerSynthesisParameter(root.selectedTrackIndex, root.selectedLayerIndex, "filterAttackScale", newValue)
             }
-            RowLayout {
+            EditableValueSlider {
                 visible: root.hasLayer
                 Layout.fillWidth: true
-                Label { text: "Decay"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 58 }
-                Slider {
-                    id: filterDecay
-                    Layout.fillWidth: true
-                    from: 0.125
-                    to: 8
-                    stepSize: 0.125
-                    Binding {
-                        target: filterDecay
-                        property: "value"
-                        value: root.hasLayer ? root.selectedLayer.filterDecayScale : 1
-                        when: !filterDecay.pressed
-                    }
-                    onMoved: root.studio.setLayerSynthesisParameter(
-                        root.selectedTrackIndex, root.selectedLayerIndex, "filterDecayScale", value)
-                }
-                Label {
-                    text: root.hasLayer ? root.selectedLayer.filterDecayScale.toFixed(2) + "×" : ""
-                    color: root.theme.textMain
-                    font.pixelSize: 11
-                    font.family: root.theme.technicalFont
-                    Layout.preferredWidth: 42
-                }
+                theme: root.theme
+                caption: "Decay"
+                from: 0.125
+                to: 8
+                stepSize: 0.125
+                decimals: 3
+                suffix: "×"
+                value: root.hasLayer ? root.selectedLayer.filterDecayScale : 1
+                onValueEdited: newValue => root.studio.setLayerSynthesisParameter(root.selectedTrackIndex, root.selectedLayerIndex, "filterDecayScale", newValue)
             }
-            RowLayout {
+            EditableValueSlider {
                 visible: root.hasLayer
                 Layout.fillWidth: true
-                Label { text: "Sustain"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 58 }
-                Slider {
-                    id: filterSustain
-                    Layout.fillWidth: true
-                    from: 0
-                    to: 100
-                    stepSize: 1
-                    Binding {
-                        target: filterSustain
-                        property: "value"
-                        value: root.hasLayer ? root.selectedLayer.filterSustainPercent : 100
-                        when: !filterSustain.pressed
-                    }
-                    onMoved: root.studio.setLayerSynthesisParameter(
-                        root.selectedTrackIndex, root.selectedLayerIndex, "filterSustainPercent", value)
-                }
-                Label {
-                    text: root.hasLayer ? Math.round(root.selectedLayer.filterSustainPercent) + "%" : ""
-                    color: root.theme.textMain
-                    font.pixelSize: 11
-                    font.family: root.theme.technicalFont
-                    Layout.preferredWidth: 42
-                }
+                theme: root.theme
+                caption: "Sustain"
+                from: 0
+                to: 100
+                stepSize: 1
+                decimals: 0
+                suffix: "%"
+                value: root.hasLayer ? root.selectedLayer.filterSustainPercent : 100
+                onValueEdited: newValue => root.studio.setLayerSynthesisParameter(root.selectedTrackIndex, root.selectedLayerIndex, "filterSustainPercent", newValue)
             }
-            RowLayout {
+            EditableValueSlider {
                 visible: root.hasLayer
                 Layout.fillWidth: true
-                Label { text: "Release"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 58 }
-                Slider {
-                    id: filterRelease
-                    Layout.fillWidth: true
-                    from: 0.125
-                    to: 8
-                    stepSize: 0.125
-                    Binding {
-                        target: filterRelease
-                        property: "value"
-                        value: root.hasLayer ? root.selectedLayer.filterReleaseScale : 1
-                        when: !filterRelease.pressed
-                    }
-                    onMoved: root.studio.setLayerSynthesisParameter(
-                        root.selectedTrackIndex, root.selectedLayerIndex, "filterReleaseScale", value)
-                }
-                Label {
-                    text: root.hasLayer ? root.selectedLayer.filterReleaseScale.toFixed(2) + "×" : ""
-                    color: root.theme.textMain
-                    font.pixelSize: 11
-                    font.family: root.theme.technicalFont
-                    Layout.preferredWidth: 42
-                }
+                theme: root.theme
+                caption: "Release"
+                from: 0.125
+                to: 8
+                stepSize: 0.125
+                decimals: 3
+                suffix: "×"
+                value: root.hasLayer ? root.selectedLayer.filterReleaseScale : 1
+                onValueEdited: newValue => root.studio.setLayerSynthesisParameter(root.selectedTrackIndex, root.selectedLayerIndex, "filterReleaseScale", newValue)
             }
         }
     }
