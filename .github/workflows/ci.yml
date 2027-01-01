@@ -26,7 +26,7 @@ jobs:
             qml6-module-qtquick qml6-module-qtquick-controls \
             qml6-module-qtquick-layouts qml6-module-qtqml-workerscript \
             qml6-module-qtquick-templates qml6-module-qtquick-window \
-            libfluidsynth-dev libasound2-dev timgm6mb-soundfont
+            libfluidsynth-dev libasound2-dev timgm6mb-soundfont dpkg-dev
 
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
@@ -52,3 +52,6 @@ jobs:
             cat /tmp/fluidsynth-studio-qml.log
             exit 1
           fi
+
+      - name: Build Debian package
+        run: cpack --config build/CPackConfig.cmake -G DEB
