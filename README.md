@@ -59,7 +59,7 @@ CC7 e CC10 recebidos do controlador atualizam o volume e o pan das faixas que re
 ## Outros recursos
 
 - Instância própria do FluidSynth, isolada das outras aplicações.
-- Salvamento automático da última sessão e restauração na próxima abertura, incluindo SoundFonts carregados, instrumentos/camadas, mixagem, efeitos, rotas MIDI e módulo do Inspector selecionado.
+- Salvamento automático da última sessão e restauração na próxima abertura, incluindo SoundFonts carregados, instrumentos/camadas, mixagem, efeitos, rotas MIDI e workspace selecionado.
 - Botões de reset por área: mixer, camada de instrumento, envelope, filtro, LFO, Reverb/Chorus, DSP master, volume MASTER e roteamento MIDI.
 - Carregamento de SoundFonts SF2/SF3 e seleção de presets.
 - Teclado virtual de duas oitavas para testar instrumentos.
