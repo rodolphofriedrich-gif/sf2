@@ -29,6 +29,7 @@ Item {
 
     onSelectedTrackIndexChanged: refreshChoice()
     onSelectedLayerIndexChanged: { if (!hasLayer) replaceActiveLayer = false }
+    onHasLayerChanged: { if (!hasLayer) replaceActiveLayer = false }
     Connections {
         target: root.studio
         function onSoundFontsChanged() { root.refreshChoice() }
