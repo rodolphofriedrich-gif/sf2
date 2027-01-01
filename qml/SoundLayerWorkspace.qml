@@ -24,13 +24,15 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: StudioScrollBar { theme: root.theme }
 
-        Column {
+        GridLayout {
             id: panels
             width: parent.width
-            spacing: 10
+            columns: root.width >= 1000 ? 2 : 1
+            rowSpacing: 10
+            columnSpacing: 10
 
             InstrumentEditorPanel {
-                width: panels.width
+                Layout.fillWidth: true
                 studio: root.studio
                 theme: root.theme
                 appWindow: root.appWindow
@@ -42,7 +44,7 @@ Item {
                 activeModule: "Instrumento & Timbre"
             }
             EnvelopePanel {
-                width: panels.width
+                Layout.fillWidth: true
                 studio: root.studio
                 theme: root.theme
                 appWindow: root.appWindow
@@ -54,7 +56,7 @@ Item {
                 activeModule: "Envelope · Amp ADSR"
             }
             FilterPanel {
-                width: panels.width
+                Layout.fillWidth: true
                 studio: root.studio
                 theme: root.theme
                 appWindow: root.appWindow
@@ -66,7 +68,7 @@ Item {
                 activeModule: "Filtro · Low-Pass / Modulação"
             }
             LfoPanel {
-                width: panels.width
+                Layout.fillWidth: true
                 studio: root.studio
                 theme: root.theme
                 appWindow: root.appWindow
