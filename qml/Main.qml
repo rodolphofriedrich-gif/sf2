@@ -300,7 +300,7 @@ ApplicationWindow {
                     }
                     Rectangle { width: 1; height: 20; color: window.theme.line }
                     Label {
-                        text: "ÁUDIO 44,1 kHz · BUFFER DO DRIVER"
+                        text: "ÁUDIO 44,1 kHz · DRIVER PADRÃO"
                         color: window.theme.textMuted
                         font.pixelSize: 9
                     }
