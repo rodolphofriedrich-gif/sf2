@@ -68,6 +68,60 @@ ToolBar {
         Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 48; color: control.theme.line }
 
         ColumnLayout {
+            Layout.preferredWidth: 112
+            Layout.minimumWidth: 104
+            spacing: 3
+            RowLayout {
+                Layout.fillWidth: true
+                Label { text: "MASTER"; color: control.theme.textMuted; font.pixelSize: 8; font.bold: true }
+                Item { Layout.fillWidth: true }
+                Label {
+                    text: control.studio.audioFxPeakLeftDb >= 0 || control.studio.audioFxPeakRightDb >= 0 ? "CLIP" : "PEAK"
+                    color: control.studio.audioFxPeakLeftDb >= 0 || control.studio.audioFxPeakRightDb >= 0
+                           ? control.theme.danger : control.theme.textMuted
+                    font.pixelSize: 8
+                    font.bold: true
+                }
+            }
+            Repeater {
+                model: [
+                    { label: "L", peak: control.studio.audioFxPeakLeftDb, rms: control.studio.audioFxRmsLeftDb },
+                    { label: "R", peak: control.studio.audioFxPeakRightDb, rms: control.studio.audioFxRmsRightDb }
+                ]
+                delegate: RowLayout {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    spacing: 4
+                    Label { text: modelData.label; color: control.theme.textMuted; font.pixelSize: 8; font.bold: true }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        height: 6
+                        radius: 2
+                        color: control.theme.surfaceRaised
+                        clip: true
+                        Rectangle {
+                            width: parent.width * Math.max(0, Math.min(1, (modelData.peak + 60) / 60))
+                            height: parent.height
+                            radius: 2
+                            color: modelData.peak >= 0 ? control.theme.danger :
+                                   (modelData.peak > -6 ? control.theme.warning : control.theme.success)
+                        }
+                    }
+                    Label {
+                        text: modelData.peak <= -99 ? "−∞" : modelData.peak.toFixed(0)
+                        color: control.theme.textMain
+                        font.pixelSize: 8
+                        font.family: control.theme.technicalFont
+                        Layout.preferredWidth: 22
+                        horizontalAlignment: Text.AlignRight
+                    }
+                }
+            }
+        }
+
+        Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 48; color: control.theme.line }
+
+        ColumnLayout {
             Layout.preferredWidth: 58
             spacing: 1
             Label { text: "FAIXAS"; color: control.theme.textMuted; font.pixelSize: 9 }
