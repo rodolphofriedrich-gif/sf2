@@ -23,12 +23,16 @@ As medidas CSS do WCAG não equivalem automaticamente aos pixels lógicos do Qt.
 - Fontes de interface que estavam em 10 px foram elevadas para 11 px nos painéis revisados.
 - Valores técnicos usam fonte tabular/monoespaçada quando apropriado.
 - Sliders horizontais mantêm o mínimo à esquerda e o máximo à direita; faders verticais mantêm o mínimo embaixo e o máximo em cima.
+- `EditableValueSlider` oferece edição direta do número, aceita vírgula ou ponto decimal e unidades, aplica limites e passo, confirma com Enter/Tab ou ao perder foco, cancela com Esc e permite ajuste pela roda do mouse.
+- Parâmetros com escala perceptual, como cutoff em Hz, mantêm a edição em unidade real e usam mapeamento logarítmico somente no trilho do slider.
+- Valores de PAN e volume de faixa permanecem editáveis por campo numérico junto ao knob/fader.
 - O PAN tem escala centralizada e o Shift permite ajuste fino/centralização.
 - Mute, Solo, seleção e estado do motor não dependem apenas da cor: há rótulos e alterações visuais.
 
 ## Componentização visual
 
+- `EditableValueSlider.qml`: slider com campo numérico sincronizado.
 - `StudioKnob.qml`, `StudioFader.qml` e `StudioDragArea.qml`: controles reutilizáveis.
 - `MidiTrackStrip.qml`: superfície de uma faixa do mixer.
 - `InstrumentEditorPanel.qml`, `EnvelopePanel.qml`, `FilterPanel.qml` e `LfoPanel.qml`: edição de timbre.
-- `EffectsRackPanel.qml`, `MasterFxPanel.qml`, `ScenesPanel.qml`, `AudioMidiPanel.qml` e `StudioSettingsPanel.qml`: módulos especializados do Inspector.
+- `EffectsRackPanel.qml`, `MasterFxPanel.qml`, `ScenesPanel.qml`, `AudioMidiPanel.qml` e `StudioSettingsPanel.qml`: painéis especializados organizados nos workspaces.
