@@ -22,6 +22,10 @@ public:
     QVariantMap parameters() const;
     double peakDb() const noexcept;
     double rmsDb() const noexcept;
+    double peakLeftDb() const noexcept;
+    double peakRightDb() const noexcept;
+    double rmsLeftDb() const noexcept;
+    double rmsRightDb() const noexcept;
     void reset() noexcept;
     void resetParameters() noexcept;
 
@@ -74,4 +78,8 @@ private:
     float m_limiterGain = 1.0f;
     std::atomic<float> m_peak{0.0f};
     std::atomic<float> m_rms{0.0f};
+    std::atomic<float> m_peakLeft{0.0f};
+    std::atomic<float> m_peakRight{0.0f};
+    std::atomic<float> m_rmsLeft{0.0f};
+    std::atomic<float> m_rmsRight{0.0f};
 };
