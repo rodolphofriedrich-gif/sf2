@@ -100,7 +100,7 @@ Item {
                         model: {
                             const fontName = root.selectedSoundFont
                             return root.studio.presetsForSoundFont(fontName).map(function(preset, originalIndex) {
-                                const match = preset.match(/^(.*) · Banco (\\d+) · Programa (\\d+)$/)
+                                const match = preset.match(/^(.*) · Banco (\d+) · Programa (\d+)$/)
                                 return {
                                     name: match ? match[1] : preset,
                                     bank: match ? match[2] : "0",
