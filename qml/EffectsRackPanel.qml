@@ -81,85 +81,50 @@ Item {
                         rowSpacing: 5
                         columnSpacing: 12
 
-                        ColumnLayout {
+                        EditableValueSlider {
                             Layout.fillWidth: true
-                            Label { text: "Room size"; color: root.theme.textMuted; font.pixelSize: 11 }
-                            Slider {
-                                id: reverbRoom
-                                Layout.fillWidth: true
-                                from: 0
-                                to: 1
-                                stepSize: 0.01
-                                Binding {
-                                    target: reverbRoom
-                                    property: "value"
-                                    value: studio.reverbRoomSize
-                                    when: !reverbRoom.pressed
-                                }
-                                onMoved: studio.setReverbParameters(value, studio.reverbDamping,
-                                    studio.reverbWidth, studio.reverbLevel)
-                            }
-                            Label { text: studio.reverbRoomSize.toFixed(2); color: root.theme.textMain; font.pixelSize: 11 }
+                            theme: root.theme
+                            caption: "Room size"
+                            from: 0
+                            to: 1
+                            stepSize: 0.01
+                            decimals: 2
+                            value: root.studio.reverbRoomSize
+                            onValueEdited: newValue => root.studio.setReverbParameters(newValue, root.studio.reverbDamping, root.studio.reverbWidth, root.studio.reverbLevel)
                         }
-                        ColumnLayout {
+                        EditableValueSlider {
                             Layout.fillWidth: true
-                            Label { text: "Damping"; color: root.theme.textMuted; font.pixelSize: 11 }
-                            Slider {
-                                id: reverbDamping
-                                Layout.fillWidth: true
-                                from: 0
-                                to: 1
-                                stepSize: 0.01
-                                Binding {
-                                    target: reverbDamping
-                                    property: "value"
-                                    value: studio.reverbDamping
-                                    when: !reverbDamping.pressed
-                                }
-                                onMoved: studio.setReverbParameters(studio.reverbRoomSize, value,
-                                    studio.reverbWidth, studio.reverbLevel)
-                            }
-                            Label { text: studio.reverbDamping.toFixed(2); color: root.theme.textMain; font.pixelSize: 11 }
+                            theme: root.theme
+                            caption: "Damping"
+                            from: 0
+                            to: 1
+                            stepSize: 0.01
+                            decimals: 2
+                            value: root.studio.reverbDamping
+                            onValueEdited: newValue => root.studio.setReverbParameters(root.studio.reverbRoomSize, newValue, root.studio.reverbWidth, root.studio.reverbLevel)
                         }
-                        ColumnLayout {
+                        EditableValueSlider {
                             Layout.fillWidth: true
-                            Label { text: "Stereo width"; color: root.theme.textMuted; font.pixelSize: 11 }
-                            Slider {
-                                id: reverbWidth
-                                Layout.fillWidth: true
-                                from: 0
-                                to: 100
-                                stepSize: 1
-                                Binding {
-                                    target: reverbWidth
-                                    property: "value"
-                                    value: studio.reverbWidth
-                                    when: !reverbWidth.pressed
-                                }
-                                onMoved: studio.setReverbParameters(studio.reverbRoomSize,
-                                    studio.reverbDamping, value, studio.reverbLevel)
-                            }
-                            Label { text: Math.round(studio.reverbWidth) + "%"; color: root.theme.textMain; font.pixelSize: 11 }
+                            theme: root.theme
+                            caption: "Stereo width"
+                            from: 0
+                            to: 100
+                            stepSize: 1
+                            decimals: 0
+                            suffix: "%"
+                            value: root.studio.reverbWidth
+                            onValueEdited: newValue => root.studio.setReverbParameters(root.studio.reverbRoomSize, root.studio.reverbDamping, newValue, root.studio.reverbLevel)
                         }
-                        ColumnLayout {
+                        EditableValueSlider {
                             Layout.fillWidth: true
-                            Label { text: "Effect level"; color: root.theme.textMuted; font.pixelSize: 11 }
-                            Slider {
-                                id: reverbLevel
-                                Layout.fillWidth: true
-                                from: 0
-                                to: 1
-                                stepSize: 0.01
-                                Binding {
-                                    target: reverbLevel
-                                    property: "value"
-                                    value: studio.reverbLevel
-                                    when: !reverbLevel.pressed
-                                }
-                                onMoved: studio.setReverbParameters(studio.reverbRoomSize,
-                                    studio.reverbDamping, studio.reverbWidth, value)
-                            }
-                            Label { text: studio.reverbLevel.toFixed(2); color: root.theme.textMain; font.pixelSize: 11 }
+                            theme: root.theme
+                            caption: "Effect level"
+                            from: 0
+                            to: 1
+                            stepSize: 0.01
+                            decimals: 2
+                            value: root.studio.reverbLevel
+                            onValueEdited: newValue => root.studio.setReverbParameters(root.studio.reverbRoomSize, root.studio.reverbDamping, root.studio.reverbWidth, newValue)
                         }
                     }
                 }
@@ -198,85 +163,51 @@ Item {
                         rowSpacing: 5
                         columnSpacing: 12
 
-                        ColumnLayout {
+                        EditableValueSlider {
                             Layout.fillWidth: true
-                            Label { text: "Voices"; color: root.theme.textMuted; font.pixelSize: 11 }
-                            Slider {
-                                id: chorusVoices
-                                Layout.fillWidth: true
-                                from: 0
-                                to: 12
-                                stepSize: 1
-                                Binding {
-                                    target: chorusVoices
-                                    property: "value"
-                                    value: studio.chorusVoices
-                                    when: !chorusVoices.pressed
-                                }
-                                onMoved: studio.setChorusParameters(Math.round(value), studio.chorusLevel,
-                                    studio.chorusSpeed, studio.chorusDepth, studio.chorusType)
-                            }
-                            Label { text: String(studio.chorusVoices); color: root.theme.textMain; font.pixelSize: 11 }
+                            theme: root.theme
+                            caption: "Voices"
+                            from: 0
+                            to: 12
+                            stepSize: 1
+                            decimals: 0
+                            value: root.studio.chorusVoices
+                            onValueEdited: newValue => root.studio.setChorusParameters(Math.round(newValue), root.studio.chorusLevel, root.studio.chorusSpeed, root.studio.chorusDepth, root.studio.chorusType)
                         }
-                        ColumnLayout {
+                        EditableValueSlider {
                             Layout.fillWidth: true
-                            Label { text: "Level"; color: root.theme.textMuted; font.pixelSize: 11 }
-                            Slider {
-                                id: chorusLevel
-                                Layout.fillWidth: true
-                                from: 0
-                                to: 10
-                                stepSize: 0.1
-                                Binding {
-                                    target: chorusLevel
-                                    property: "value"
-                                    value: studio.chorusLevel
-                                    when: !chorusLevel.pressed
-                                }
-                                onMoved: studio.setChorusParameters(studio.chorusVoices, value,
-                                    studio.chorusSpeed, studio.chorusDepth, studio.chorusType)
-                            }
-                            Label { text: studio.chorusLevel.toFixed(1); color: root.theme.textMain; font.pixelSize: 11 }
+                            theme: root.theme
+                            caption: "Level"
+                            from: 0
+                            to: 10
+                            stepSize: 0.1
+                            decimals: 1
+                            value: root.studio.chorusLevel
+                            onValueEdited: newValue => root.studio.setChorusParameters(root.studio.chorusVoices, newValue, root.studio.chorusSpeed, root.studio.chorusDepth, root.studio.chorusType)
                         }
-                        ColumnLayout {
+                        EditableValueSlider {
                             Layout.fillWidth: true
-                            Label { text: "Rate"; color: root.theme.textMuted; font.pixelSize: 11 }
-                            Slider {
-                                id: chorusSpeed
-                                Layout.fillWidth: true
-                                from: 0.1
-                                to: 5
-                                stepSize: 0.05
-                                Binding {
-                                    target: chorusSpeed
-                                    property: "value"
-                                    value: studio.chorusSpeed
-                                    when: !chorusSpeed.pressed
-                                }
-                                onMoved: studio.setChorusParameters(studio.chorusVoices, studio.chorusLevel,
-                                    value, studio.chorusDepth, studio.chorusType)
-                            }
-                            Label { text: studio.chorusSpeed.toFixed(2) + " Hz"; color: root.theme.textMain; font.pixelSize: 11 }
+                            theme: root.theme
+                            caption: "Rate"
+                            from: 0.1
+                            to: 5
+                            stepSize: 0.05
+                            decimals: 2
+                            suffix: " Hz"
+                            value: root.studio.chorusSpeed
+                            onValueEdited: newValue => root.studio.setChorusParameters(root.studio.chorusVoices, root.studio.chorusLevel, newValue, root.studio.chorusDepth, root.studio.chorusType)
                         }
-                        ColumnLayout {
+                        EditableValueSlider {
                             Layout.fillWidth: true
-                            Label { text: "Depth"; color: root.theme.textMuted; font.pixelSize: 11 }
-                            Slider {
-                                id: chorusDepth
-                                Layout.fillWidth: true
-                                from: 0
-                                to: 21
-                                stepSize: 0.1
-                                Binding {
-                                    target: chorusDepth
-                                    property: "value"
-                                    value: studio.chorusDepth
-                                    when: !chorusDepth.pressed
-                                }
-                                onMoved: studio.setChorusParameters(studio.chorusVoices, studio.chorusLevel,
-                                    studio.chorusSpeed, value, studio.chorusType)
-                            }
-                            Label { text: studio.chorusDepth.toFixed(1) + " ms"; color: root.theme.textMain; font.pixelSize: 11 }
+                            theme: root.theme
+                            caption: "Depth"
+                            from: 0
+                            to: 21
+                            stepSize: 0.1
+                            decimals: 1
+                            suffix: " ms"
+                            value: root.studio.chorusDepth
+                            onValueEdited: newValue => root.studio.setChorusParameters(root.studio.chorusVoices, root.studio.chorusLevel, root.studio.chorusSpeed, newValue, root.studio.chorusType)
                         }
                     }
                     RowLayout {
