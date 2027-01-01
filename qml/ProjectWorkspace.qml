@@ -22,12 +22,14 @@ Item {
         contentHeight: panels.implicitHeight
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: StudioScrollBar { theme: root.theme }
-        Column {
+        GridLayout {
             id: panels
             width: parent.width
-            spacing: 10
+            columns: root.width >= 1000 ? 2 : 1
+            rowSpacing: 10
+            columnSpacing: 10
             ScenesPanel {
-                width: panels.width
+                Layout.fillWidth: true
                 studio: root.studio
                 theme: root.theme
                 appWindow: root.appWindow
@@ -39,7 +41,7 @@ Item {
                 activeModule: "Cenas / Snapshots"
             }
             StudioSettingsPanel {
-                width: panels.width
+                Layout.fillWidth: true
                 studio: root.studio
                 theme: root.theme
                 appWindow: root.appWindow
