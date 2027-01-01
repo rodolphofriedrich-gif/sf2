@@ -31,8 +31,8 @@ RowLayout {
         }
     }
     Label {
-        text: (root.peakDb <= -99 ? "−∞" : root.peakDb.toFixed(0)) + "/" +
-              (root.rmsDb <= -99 ? "−∞" : root.rmsDb.toFixed(0))
+        text: (root.peakDb <= -90 ? "−∞" : root.peakDb.toFixed(0)) + "/" +
+              (root.rmsDb <= -90 ? "−∞" : root.rmsDb.toFixed(0))
         color: root.theme.textMain
         font.pixelSize: 8
         font.family: root.theme.technicalFont
