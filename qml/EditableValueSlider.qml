@@ -14,7 +14,13 @@ Item {
     property string suffix: ""
     property string prefix: ""
     property bool compact: false
+    property bool customSliderMapping: false
+    property real sliderFrom: 0
+    property real sliderTo: 1
+    property real sliderPosition: 0
+    property bool skipBlurCommit: false
     signal valueEdited(real newValue)
+    signal sliderPositionEdited(real position)
 
     implicitHeight: compact ? 34 : 52
     Layout.fillWidth: true
@@ -76,15 +82,19 @@ Item {
                 onActiveFocusChanged: {
                     if (activeFocus)
                         selectAll()
+                    else if (root.skipBlurCommit)
+                        root.skipBlurCommit = false
                     else
                         root.commitText()
                 }
                 onAccepted: {
+                    root.skipBlurCommit = true
                     root.commitText()
                     focus = false
                 }
                 Keys.onEscapePressed: event => {
                     text = root.formatted(root.value)
+                    root.skipBlurCommit = true
                     focus = false
                     event.accepted = true
                 }
@@ -103,12 +113,17 @@ Item {
             id: slider
             Layout.fillWidth: true
             Layout.preferredHeight: root.compact ? 13 : 19
-            from: root.from
-            to: root.to
-            stepSize: root.stepSize
+            from: root.customSliderMapping ? root.sliderFrom : root.from
+            to: root.customSliderMapping ? root.sliderTo : root.to
+            stepSize: root.customSliderMapping ? 1 : root.stepSize
             enabled: root.enabled
-            value: root.value
-            onMoved: root.valueEdited(value)
+            value: root.customSliderMapping ? root.sliderPosition : root.value
+            onMoved: {
+                if (root.customSliderMapping)
+                    root.sliderPositionEdited(value)
+                else
+                    root.valueEdited(value)
+            }
         }
     }
 
