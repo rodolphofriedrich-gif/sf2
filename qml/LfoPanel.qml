@@ -163,57 +163,31 @@ Item {
                     font.pixelSize: 11
                 }
             }
-            RowLayout {
+            EditableValueSlider {
                 visible: root.hasLayer
                 Layout.fillWidth: true
-                Label { text: "Rate"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 48 }
-                Slider {
-                    id: vibratoRate
-                    Layout.fillWidth: true
-                    from: 0.1
-                    to: 10
-                    stepSize: 0.1
-                    Binding {
-                        target: vibratoRate
-                        property: "value"
-                        value: root.hasLayer ? root.selectedLayer.vibratoRateScale : 1
-                        when: !vibratoRate.pressed
-                    }
-                    onMoved: root.studio.setLayerSynthesisParameter(
-                        root.selectedTrackIndex, root.selectedLayerIndex, "vibratoRateScale", value)
-                }
-                Label {
-                    text: root.hasLayer ? root.selectedLayer.vibratoRateScale.toFixed(1) + "×" : ""
-                    color: root.theme.textMain
-                    font.pixelSize: 11
-                    Layout.preferredWidth: 38
-                }
+                theme: root.theme
+                caption: "Rate"
+                from: 0.1
+                to: 10
+                stepSize: 0.1
+                decimals: 1
+                suffix: "×"
+                value: root.hasLayer ? root.selectedLayer.vibratoRateScale : 1
+                onValueEdited: newValue => root.studio.setLayerSynthesisParameter(root.selectedTrackIndex, root.selectedLayerIndex, "vibratoRateScale", newValue)
             }
-            RowLayout {
+            EditableValueSlider {
                 visible: root.hasLayer
                 Layout.fillWidth: true
-                Label { text: "Depth"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 48 }
-                Slider {
-                    id: vibratoDepth
-                    Layout.fillWidth: true
-                    from: 0
-                    to: 1200
-                    stepSize: 10
-                    Binding {
-                        target: vibratoDepth
-                        property: "value"
-                        value: root.hasLayer ? root.selectedLayer.vibratoDepthCents : 0
-                        when: !vibratoDepth.pressed
-                    }
-                    onMoved: root.studio.setLayerSynthesisParameter(
-                        root.selectedTrackIndex, root.selectedLayerIndex, "vibratoDepthCents", value)
-                }
-                Label {
-                    text: root.hasLayer ? Math.round(root.selectedLayer.vibratoDepthCents) + " ct" : ""
-                    color: root.theme.textMain
-                    font.pixelSize: 11
-                    Layout.preferredWidth: 38
-                }
+                theme: root.theme
+                caption: "Depth"
+                from: 0
+                to: 1200
+                stepSize: 10
+                decimals: 0
+                suffix: " ct"
+                value: root.hasLayer ? root.selectedLayer.vibratoDepthCents : 0
+                onValueEdited: newValue => root.studio.setLayerSynthesisParameter(root.selectedTrackIndex, root.selectedLayerIndex, "vibratoDepthCents", newValue)
             }
             Label {
                 visible: root.hasLayer
