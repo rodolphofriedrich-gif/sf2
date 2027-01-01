@@ -25,7 +25,7 @@ Para gerar o pacote Debian:
 cpack --config build/CPackConfig.cmake -G DEB
 ```
 
-## Modelo do mixer — versão 0.4.1
+## Modelo do mixer — versão 0.5.0 (em desenvolvimento)
 
 O mixer agora trabalha com **faixas**, e não mais com um canal MIDI fixo por strip.
 
@@ -84,7 +84,7 @@ O formato e as regras estão em [docs/TRACK_MIXER.md](docs/TRACK_MIXER.md).
 
 ## Organização da interface
 
-A interface usa Qt Quick/QML e tema escuro grafite/violeta. O workspace elimina a sidebar e divide a área em Track Stack vertical à esquerda (aproximadamente 44%) e Inspector/Rack à direita (aproximadamente 56%). As faixas usam duas linhas para evitar sobreposição. O Inspector seleciona um módulo por vez e reúne instrumentos, envelopes, filtro, vibrato, efeitos, cenas, SoundFonts/presets, áudio/MIDI e configurações. O Master e Panic global ficam no cabeçalho; teclado virtual e atividade MIDI recente ficam no rodapé.
+A interface usa Qt Quick/QML e tema escuro grafite/violeta. A navegação principal é organizada em seis workspaces de tela inteira: Mixer, Som/Camada, FX & Master, SoundFonts, Áudio & MIDI e Projeto. Cada workspace é um componente QML independente e reutiliza os painéis e controles existentes. A barra de contexto global mantém a faixa, camada e canal MIDI selecionados; o cabeçalho reúne navegação, estado do motor, medidor master estéreo Peak/RMS por canal e indicador de clip. O rodapé mantém teclado virtual, canal e atividade MIDI recente. O Mixer preserva as faixas e seus controles de mixagem.
 
 O `StudioController` ainda concentra o estado do motor, MIDI, mixagem e cenas. A extração em serviços menores permanece planejada, mas não é feita junto desta mudança para reduzir o risco de regressões no áudio em tempo real.
 
@@ -92,12 +92,12 @@ O `StudioController` ainda concentra o estado do motor, MIDI, mixagem e cenas. A
 
 - O carregamento de SoundFont continua síncrono.
 - O polling MIDI ALSA foi mantido por estabilidade.
-- Não há medidores RMS/Peak reais por faixa nem medidor L/R do Master; a interface não recebe esses níveis do caminho de áudio.
+- Não há medidores RMS/Peak independentes por faixa; o medidor master fornece Peak e RMS separados para os canais L/R.
 - Seleção de dispositivo de saída, taxa de amostragem e buffer ainda não estão expostos no Inspector.
 - O filtro atualmente é o low-pass nativo do SoundFont; high-pass, band-pass e notch não estão disponíveis neste caminho.
 - MIDI Learn, playback de arquivos MIDI, MIDI Clock/MTC e render WAV no aplicativo ainda não estão implementados.
 - A cadeia DSP externa (EQ, filtros, Gate, Compressor, Drive, Delay, estéreo e Limiter) atua no master estéreo; processamento independente por faixa ainda não existe.
-- O medidor L/R do Master e os medidores RMS/Peak por faixa continuam pendentes. Os medidores Peak/RMS atuais são do master estéreo.
+- O medidor L/R do Master está implementado no cabeçalho; os medidores RMS/Peak por faixa continuam pendentes.
 - A seleção de dispositivo de saída, taxa de amostragem e buffer pela interface, atalhos configuráveis e tradução completa PT/EN ainda não estão implementados. A última sessão salva a configuração de instrumentos e processamento, mas mantém o backend de áudio padrão do sistema.
 
 O aplicativo não altera a instalação global do FluidSynth nem as configurações de áudio/MIDI do sistema, Qsynth ou REAPER.
