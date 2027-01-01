@@ -57,6 +57,7 @@ ApplicationWindow {
 
     function moduleForWorkspace(workspaceId) {
         switch (workspaceId) {
+        case "Mixer": return "Mixer"
         case "Som / Camada": return "Instrumento & Timbre"
         case "FX & Master": return "Efeitos & Envios · FX Rack"
         case "SoundFonts": return "SoundFonts & Presets"
@@ -68,8 +69,7 @@ ApplicationWindow {
 
     function selectWorkspace(workspaceId) {
         activeWorkspace = workspaceId
-        if (workspaceId !== "Mixer")
-            activeInspectorModule = moduleForWorkspace(workspaceId)
+        activeInspectorModule = moduleForWorkspace(workspaceId)
     }
     readonly property color panel: theme.surface
     readonly property color panelRaised: theme.surfaceRaised
