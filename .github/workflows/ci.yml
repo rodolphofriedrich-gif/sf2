@@ -36,3 +36,19 @@ jobs:
 
       - name: Run automated tests
         run: ctest --test-dir build --output-on-failure
+
+      - name: QML startup smoke test
+        shell: bash
+        run: |
+          set +e
+          timeout 8s env QT_QPA_PLATFORM=offscreen ./build/fluidsynth-studio > /tmp/fluidsynth-studio-qml.log 2>&1
+          status=$?
+          set -e
+          if [ "$status" -ne 0 ] && [ "$status" -ne 124 ]; then
+            cat /tmp/fluidsynth-studio-qml.log
+            exit "$status"
+          fi
+          if grep -E "QQmlApplicationEngine failed|Type .* unavailable|ReferenceError:|Cannot assign to non-existent property|module .* is not installed" /tmp/fluidsynth-studio-qml.log; then
+            cat /tmp/fluidsynth-studio-qml.log
+            exit 1
+          fi
