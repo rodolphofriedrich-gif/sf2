@@ -8,9 +8,15 @@ Item {
     required property var theme
     required property var appWindow
     required property int selectedTrackIndex
+    required property int selectedLayerIndex
+    property bool replaceActiveLayer: false
     property string soundFontChoice: ""
     property string presetFilter: ""
 
+    readonly property var selectedTrack: selectedTrackIndex >= 0 && selectedTrackIndex < studio.tracks.length
+                                         ? studio.tracks[selectedTrackIndex] : null
+    readonly property bool hasLayer: selectedTrack !== null && selectedLayerIndex >= 0 &&
+                                     selectedLayerIndex < selectedTrack.layers.length
     readonly property string selectedSoundFont: soundFontChoice.length > 0
                                                 ? soundFontChoice : studio.activeSoundFont
 
@@ -22,6 +28,7 @@ Item {
     }
 
     onSelectedTrackIndexChanged: refreshChoice()
+    onSelectedLayerIndexChanged: { if (!hasLayer) replaceActiveLayer = false }
     Connections {
         target: root.studio
         function onSoundFontsChanged() { root.refreshChoice() }
@@ -84,6 +91,28 @@ Item {
                         font.pixelSize: 11
                         elide: Text.ElideMiddle
                     }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Label {
+                            text: "DESTINO"
+                            color: root.theme.textMuted
+                            font.pixelSize: 10
+                            font.bold: true
+                        }
+                        ComboBox {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 30
+                            model: ["Adicionar como nova camada", "Substituir camada ativa"]
+                            currentIndex: root.replaceActiveLayer ? 1 : 0
+                            enabled: root.selectedTrackIndex >= 0
+                            onActivated: root.replaceActiveLayer = currentIndex === 1 && root.hasLayer
+                        }
+                        Label {
+                            text: root.hasLayer ? "CAMADA " + (root.selectedLayerIndex + 1) : "SEM CAMADA"
+                            color: root.hasLayer ? root.theme.accentLight : root.theme.textMuted
+                            font.pixelSize: 9
+                        }
+                    }
                     TextField {
                         Layout.fillWidth: true
                         placeholderText: "Filtrar por nome, banco ou programa..."
@@ -119,11 +148,11 @@ Item {
                             required property var modelData
                             width: ListView.view.width - 8
                             height: 34
-                            enabled: root.selectedTrackIndex >= 0 && root.selectedSoundFont.length > 0
+                            enabled: root.selectedTrackIndex >= 0 && root.selectedSoundFont.length > 0 && (!root.replaceActiveLayer || root.hasLayer)
                             onClicked: {
                                 root.appWindow.currentPresetTrack = root.selectedTrackIndex
-                                root.appWindow.currentPresetLayerIndex = -1
-                                root.appWindow.currentPresetReplace = false
+                                root.appWindow.currentPresetLayerIndex = root.replaceActiveLayer ? root.selectedLayerIndex : -1
+                                root.appWindow.currentPresetReplace = root.replaceActiveLayer && root.hasLayer
                                 root.appWindow.currentPresetSoundFont = root.selectedSoundFont
                                 root.appWindow.applyPresetSelection(modelData.presetIndex)
                             }
