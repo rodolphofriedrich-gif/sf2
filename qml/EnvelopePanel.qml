@@ -196,113 +196,57 @@ Item {
                 }
             }
 
-            RowLayout {
+            EditableValueSlider {
                 visible: root.hasLayer
                 Layout.fillWidth: true
-                Label { text: "Attack"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 48 }
-                Slider {
-                    id: ampAttack
-                    Layout.fillWidth: true
-                    from: 0.125
-                    to: 8
-                    stepSize: 0.125
-                    Binding {
-                        target: ampAttack
-                        property: "value"
-                        value: root.hasLayer ? root.selectedLayer.ampAttackScale : 1
-                        when: !ampAttack.pressed
-                    }
-                    onMoved: root.studio.setLayerSynthesisParameter(
-                        root.selectedTrackIndex, root.selectedLayerIndex, "ampAttackScale", value)
-                }
-                Label {
-                    text: root.hasLayer ? root.selectedLayer.ampAttackScale.toFixed(2) + "×" : ""
-                    color: root.theme.textMain
-                    font.pixelSize: 11
-                    font.family: root.theme.technicalFont
-                    Layout.preferredWidth: 42
-                }
+                theme: root.theme
+                caption: "Attack"
+                from: 0.125
+                to: 8
+                stepSize: 0.125
+                decimals: 3
+                suffix: "×"
+                value: root.hasLayer ? root.selectedLayer.ampAttackScale : 1
+                onValueEdited: newValue => root.studio.setLayerSynthesisParameter(root.selectedTrackIndex, root.selectedLayerIndex, "ampAttackScale", newValue)
             }
-            RowLayout {
+            EditableValueSlider {
                 visible: root.hasLayer
                 Layout.fillWidth: true
-                Label { text: "Decay"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 48 }
-                Slider {
-                    id: ampDecay
-                    Layout.fillWidth: true
-                    from: 0.125
-                    to: 8
-                    stepSize: 0.125
-                    Binding {
-                        target: ampDecay
-                        property: "value"
-                        value: root.hasLayer ? root.selectedLayer.ampDecayScale : 1
-                        when: !ampDecay.pressed
-                    }
-                    onMoved: root.studio.setLayerSynthesisParameter(
-                        root.selectedTrackIndex, root.selectedLayerIndex, "ampDecayScale", value)
-                }
-                Label {
-                    text: root.hasLayer ? root.selectedLayer.ampDecayScale.toFixed(2) + "×" : ""
-                    color: root.theme.textMain
-                    font.pixelSize: 11
-                    font.family: root.theme.technicalFont
-                    Layout.preferredWidth: 42
-                }
+                theme: root.theme
+                caption: "Decay"
+                from: 0.125
+                to: 8
+                stepSize: 0.125
+                decimals: 3
+                suffix: "×"
+                value: root.hasLayer ? root.selectedLayer.ampDecayScale : 1
+                onValueEdited: newValue => root.studio.setLayerSynthesisParameter(root.selectedTrackIndex, root.selectedLayerIndex, "ampDecayScale", newValue)
             }
-            RowLayout {
+            EditableValueSlider {
                 visible: root.hasLayer
                 Layout.fillWidth: true
-                Label { text: "Sustain"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 48 }
-                Slider {
-                    id: ampSustain
-                    Layout.fillWidth: true
-                    from: 0
-                    to: 48
-                    stepSize: 1
-                    Binding {
-                        target: ampSustain
-                        property: "value"
-                        value: root.hasLayer ? root.selectedLayer.ampSustainDb : 0
-                        when: !ampSustain.pressed
-                    }
-                    onMoved: root.studio.setLayerSynthesisParameter(
-                        root.selectedTrackIndex, root.selectedLayerIndex, "ampSustainDb", value)
-                }
-                Label {
-                    text: root.hasLayer ? "−" + Math.round(root.selectedLayer.ampSustainDb) + " dB" : ""
-                    color: root.theme.textMain
-                    font.pixelSize: 11
-                    font.family: root.theme.technicalFont
-                    Layout.preferredWidth: 42
-                }
+                theme: root.theme
+                caption: "Sustain"
+                from: -48
+                to: 0
+                stepSize: 1
+                decimals: 0
+                suffix: " dB"
+                value: root.hasLayer ? -root.selectedLayer.ampSustainDb : 0
+                onValueEdited: newValue => root.studio.setLayerSynthesisParameter(root.selectedTrackIndex, root.selectedLayerIndex, "ampSustainDb", -newValue)
             }
-            RowLayout {
+            EditableValueSlider {
                 visible: root.hasLayer
                 Layout.fillWidth: true
-                Label { text: "Release"; color: root.theme.textMuted; font.pixelSize: 11; Layout.preferredWidth: 48 }
-                Slider {
-                    id: ampRelease
-                    Layout.fillWidth: true
-                    from: 0.125
-                    to: 8
-                    stepSize: 0.125
-                    Binding {
-                        target: ampRelease
-                        property: "value"
-                        value: root.hasLayer ? root.selectedLayer.ampReleaseScale : 1
-                        when: !ampRelease.pressed
-                    }
-                    onMoved: root.studio.setLayerSynthesisParameter(
-                        root.selectedTrackIndex, root.selectedLayerIndex, "ampReleaseScale", value)
-                }
-                Label {
-                    text: root.hasLayer ? root.selectedLayer.ampReleaseScale.toFixed(2) + "×" : ""
-                    color: root.theme.textMain
-                    font.pixelSize: 11
-                    font.family: root.theme.technicalFont
-                    Layout.preferredWidth: 42
-                }
+                theme: root.theme
+                caption: "Release"
+                from: 0.125
+                to: 8
+                stepSize: 0.125
+                decimals: 3
+                suffix: "×"
+                value: root.hasLayer ? root.selectedLayer.ampReleaseScale : 1
+                onValueEdited: newValue => root.studio.setLayerSynthesisParameter(root.selectedTrackIndex, root.selectedLayerIndex, "ampReleaseScale", newValue)
             }
         }
     }
