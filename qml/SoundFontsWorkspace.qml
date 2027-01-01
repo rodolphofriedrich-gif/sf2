@@ -67,8 +67,13 @@ Item {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 34
                             model: root.studio.soundFonts
-                            currentIndex: Math.max(0, root.studio.soundFonts.indexOf(root.selectedSoundFont))
                             font.pixelSize: 11
+                            Binding {
+                                target: soundFontSelector
+                                property: "currentIndex"
+                                value: Math.max(0, root.studio.soundFonts.indexOf(root.selectedSoundFont))
+                                when: !soundFontSelector.popup.visible
+                            }
                             onActivated: {
                                 root.soundFontChoice = currentText
                                 root.studio.activateSoundFont(currentText)
@@ -101,11 +106,17 @@ Item {
                             font.bold: true
                         }
                         ComboBox {
+                            id: presetTarget
                             Layout.fillWidth: true
                             Layout.preferredHeight: 30
                             model: ["Adicionar como nova camada", "Substituir camada ativa"]
-                            currentIndex: root.replaceActiveLayer ? 1 : 0
                             enabled: root.selectedTrackIndex >= 0
+                            Binding {
+                                target: presetTarget
+                                property: "currentIndex"
+                                value: root.replaceActiveLayer ? 1 : 0
+                                when: !presetTarget.popup.visible
+                            }
                             onActivated: root.replaceActiveLayer = currentIndex === 1 && root.hasLayer
                         }
                         Label {
