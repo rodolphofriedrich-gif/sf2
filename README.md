@@ -61,7 +61,7 @@ CC7 e CC10 recebidos do controlador atualizam o volume e o pan das faixas que re
 - Instância própria do FluidSynth, isolada das outras aplicações.
 - Salvamento automático da última sessão e restauração na próxima abertura, incluindo SoundFonts carregados, instrumentos/camadas, mixagem, efeitos, rotas MIDI e workspace selecionado.
 - Botões de reset por área: mixer, camada de instrumento, envelope, filtro, LFO, Reverb/Chorus, DSP master, volume MASTER e roteamento MIDI.
-- Carregamento de SoundFonts SF2/SF3 e seleção de presets.
+- Carregamento de SoundFonts SF2/SF3, filtro de presets e atribuição à camada ativa, com opção de adicionar uma nova camada ou substituir a camada selecionada.
 - Teclado virtual de duas oitavas para testar instrumentos.
 - Detecção automática de conexão e remoção de portas MIDI pelo ALSA System Announce.
 - Roteamento de channel aftertouch e polyphonic key pressure para faixas/camadas compatíveis com o canal e a zona de teclas.
