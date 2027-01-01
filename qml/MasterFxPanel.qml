@@ -105,7 +105,9 @@ Item {
                                 AudioFxControl { studio: root.studio; theme: root.theme; parameter: "limiterCeilingDb"; caption: "Limiter ceiling (dB)"; from: -12; to: 0; stepSize: 0.1 }
                             }
                             Label {
-                                text: "Peak " + root.studio.audioFxPeakDb.toFixed(1) + " dBFS   ·   RMS " + root.studio.audioFxRmsDb.toFixed(1) + " dBFS"
+                                text: "L  P " + root.studio.audioFxPeakLeftDb.toFixed(1) + " / R " + root.studio.audioFxPeakRightDb.toFixed(1) +
+                                      " dBFS   ·   RMS L/R " + root.studio.audioFxRmsLeftDb.toFixed(1) + " / " +
+                                      root.studio.audioFxRmsRightDb.toFixed(1) + " dBFS"
                                 color: root.theme.textMain; font.pixelSize: 11; font.family: root.theme.technicalFont
                             }
                             Label {
