@@ -83,39 +83,19 @@ ToolBar {
                     font.bold: true
                 }
             }
-            Repeater {
-                model: [
-                    { label: "L", peak: control.studio.audioFxPeakLeftDb, rms: control.studio.audioFxRmsLeftDb },
-                    { label: "R", peak: control.studio.audioFxPeakRightDb, rms: control.studio.audioFxRmsRightDb }
-                ]
-                delegate: RowLayout {
-                    required property var modelData
-                    Layout.fillWidth: true
-                    spacing: 4
-                    Label { text: modelData.label; color: control.theme.textMuted; font.pixelSize: 8; font.bold: true }
-                    Rectangle {
-                        Layout.fillWidth: true
-                        height: 6
-                        radius: 2
-                        color: control.theme.surfaceRaised
-                        clip: true
-                        Rectangle {
-                            width: parent.width * Math.max(0, Math.min(1, (modelData.peak + 60) / 60))
-                            height: parent.height
-                            radius: 2
-                            color: modelData.peak >= 0 ? control.theme.danger :
-                                   (modelData.peak > -6 ? control.theme.warning : control.theme.success)
-                        }
-                    }
-                    Label {
-                        text: (modelData.peak <= -99 ? "−∞" : modelData.peak.toFixed(0)) + "/" + (modelData.rms <= -99 ? "−∞" : modelData.rms.toFixed(0))
-                        color: control.theme.textMain
-                        font.pixelSize: 8
-                        font.family: control.theme.technicalFont
-                        Layout.preferredWidth: 48
-                        horizontalAlignment: Text.AlignRight
-                    }
-                }
+            MasterMeterChannel {
+                Layout.fillWidth: true
+                channel: "L"
+                peakDb: control.studio.audioFxPeakLeftDb
+                rmsDb: control.studio.audioFxRmsLeftDb
+                theme: control.theme
+            }
+            MasterMeterChannel {
+                Layout.fillWidth: true
+                channel: "R"
+                peakDb: control.studio.audioFxPeakRightDb
+                rmsDb: control.studio.audioFxRmsRightDb
+                theme: control.theme
             }
         }
 
