@@ -40,6 +40,7 @@ qt_add_qml_module(fluidsynth-studio
         qml/StudioTheme.qml
         qml/StudioScrollBar.qml
         qml/StudioHeader.qml
+        qml/MasterMeterChannel.qml
         qml/InspectorSection.qml
         qml/StudioInspector.qml
         qml/SoundLayerWorkspace.qml
