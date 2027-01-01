@@ -84,6 +84,21 @@ private slots:
         QVERIFY(left[44] != 0.0f);
     }
 
+
+    void stereoMetersReportIndependentChannels()
+    {
+        AudioFxProcessor processor;
+        std::vector<float> left(128, 0.5f);
+        std::vector<float> right(128, 0.25f);
+
+        processor.processStereo(left.data(), right.data(), static_cast<int>(left.size()));
+
+        QVERIFY(std::abs(processor.peakLeftDb() - (-6.0206)) < 0.15);
+        QVERIFY(std::abs(processor.peakRightDb() - (-12.0412)) < 0.15);
+        QVERIFY(std::abs(processor.rmsLeftDb() - (-6.0206)) < 0.15);
+        QVERIFY(std::abs(processor.rmsRightDb() - (-12.0412)) < 0.15);
+    }
+
     void resetRestoresSafeDefaults()
     {
         AudioFxProcessor processor;
