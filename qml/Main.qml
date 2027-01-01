@@ -227,6 +227,7 @@ ApplicationWindow {
                     theme: window.theme
                     appWindow: window
                     selectedTrackIndex: mixerPage.selectedTrackIndex
+                    selectedLayerIndex: mixerPage.selectedLayerIndex
                 }
             }
             Frame {
