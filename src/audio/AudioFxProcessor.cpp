@@ -174,7 +174,11 @@ void AudioFxProcessor::processStereo(float *left, float *right, int frames) noex
         requestedDelay, 1, delayCapacity - 1);
 
     double sumSquares = 0.0;
+    double sumSquaresLeft = 0.0;
+    double sumSquaresRight = 0.0;
     float blockPeak = 0.0f;
+    float blockPeakLeft = 0.0f;
+    float blockPeakRight = 0.0f;
 
     for (int i = 0; i < frames; ++i) {
         float l = left[i] * inputGain;
@@ -278,13 +282,23 @@ void AudioFxProcessor::processStereo(float *left, float *right, int frames) noex
 
         left[i] = l;
         right[i] = r;
-        blockPeak = std::max(blockPeak, std::max(std::abs(l), std::abs(r)));
+        blockPeakLeft = std::max(blockPeakLeft, std::abs(l));
+        blockPeakRight = std::max(blockPeakRight, std::abs(r));
+        blockPeak = std::max(blockPeak, std::max(blockPeakLeft, blockPeakRight));
+        sumSquaresLeft += static_cast<double>(l) * l;
+        sumSquaresRight += static_cast<double>(r) * r;
         sumSquares += static_cast<double>(l) * l + static_cast<double>(r) * r;
     }
 
     m_peak.store(blockPeak, std::memory_order_relaxed);
     m_rms.store(static_cast<float>(std::sqrt(sumSquares / (2.0 * frames))),
                 std::memory_order_relaxed);
+    m_peakLeft.store(blockPeakLeft, std::memory_order_relaxed);
+    m_peakRight.store(blockPeakRight, std::memory_order_relaxed);
+    m_rmsLeft.store(static_cast<float>(std::sqrt(sumSquaresLeft / frames)),
+                    std::memory_order_relaxed);
+    m_rmsRight.store(static_cast<float>(std::sqrt(sumSquaresRight / frames)),
+                     std::memory_order_relaxed);
 }
 
 void AudioFxProcessor::setParameter(const QString &name, double value) noexcept
@@ -366,6 +380,26 @@ double AudioFxProcessor::rmsDb() const noexcept
     return gainToDb(m_rms.load(std::memory_order_relaxed));
 }
 
+double AudioFxProcessor::peakLeftDb() const noexcept
+{
+    return gainToDb(m_peakLeft.load(std::memory_order_relaxed));
+}
+
+double AudioFxProcessor::peakRightDb() const noexcept
+{
+    return gainToDb(m_peakRight.load(std::memory_order_relaxed));
+}
+
+double AudioFxProcessor::rmsLeftDb() const noexcept
+{
+    return gainToDb(m_rmsLeft.load(std::memory_order_relaxed));
+}
+
+double AudioFxProcessor::rmsRightDb() const noexcept
+{
+    return gainToDb(m_rmsRight.load(std::memory_order_relaxed));
+}
+
 void AudioFxProcessor::reset() noexcept
 {
     std::fill(m_delayLeft.begin(), m_delayLeft.end(), 0.0f);
@@ -378,4 +412,8 @@ void AudioFxProcessor::reset() noexcept
     m_limiterGain = 1.0f;
     m_peak.store(0.0f);
     m_rms.store(0.0f);
+    m_peakLeft.store(0.0f);
+    m_peakRight.store(0.0f);
+    m_rmsLeft.store(0.0f);
+    m_rmsRight.store(0.0f);
 }
