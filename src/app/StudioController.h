@@ -45,6 +45,10 @@ class StudioController final : public QObject
     Q_PROPERTY(QVariantMap audioFxParameters READ audioFxParameters NOTIFY audioFxChanged)
     Q_PROPERTY(double audioFxPeakDb READ audioFxPeakDb NOTIFY audioFxChanged)
     Q_PROPERTY(double audioFxRmsDb READ audioFxRmsDb NOTIFY audioFxChanged)
+    Q_PROPERTY(double audioFxPeakLeftDb READ audioFxPeakLeftDb NOTIFY audioFxChanged)
+    Q_PROPERTY(double audioFxPeakRightDb READ audioFxPeakRightDb NOTIFY audioFxChanged)
+    Q_PROPERTY(double audioFxRmsLeftDb READ audioFxRmsLeftDb NOTIFY audioFxChanged)
+    Q_PROPERTY(double audioFxRmsRightDb READ audioFxRmsRightDb NOTIFY audioFxChanged)
     Q_PROPERTY(QVariantList tracks READ tracks NOTIFY tracksChanged)
 
 public:
@@ -76,6 +80,10 @@ public:
     QVariantMap audioFxParameters() const { return m_audioFx.parameters(); }
     double audioFxPeakDb() const { return m_audioFx.peakDb(); }
     double audioFxRmsDb() const { return m_audioFx.rmsDb(); }
+    double audioFxPeakLeftDb() const { return m_audioFx.peakLeftDb(); }
+    double audioFxPeakRightDb() const { return m_audioFx.peakRightDb(); }
+    double audioFxRmsLeftDb() const { return m_audioFx.rmsLeftDb(); }
+    double audioFxRmsRightDb() const { return m_audioFx.rmsRightDb(); }
     QVariantList tracks() const;
     QVariantList midiDevices() const { return m_midiDevices; }
     QVariantList recentMidiEvents() const { return m_recentMidiEvents; }
