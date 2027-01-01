@@ -94,7 +94,7 @@ O `StudioController` ainda concentra o estado do motor, MIDI, mixagem e cenas. A
 - O carregamento de SoundFont continua síncrono.
 - O polling MIDI ALSA foi mantido por estabilidade.
 - Não há medidores RMS/Peak independentes por faixa; o medidor master fornece Peak e RMS separados para os canais L/R.
-- Seleção de dispositivo de saída, taxa de amostragem e buffer ainda não estão expostos no Inspector.
+- Seleção de dispositivo de saída, taxa de amostragem e buffer ainda não estão expostos na área Áudio & MIDI.
 - O filtro atualmente é o low-pass nativo do SoundFont; high-pass, band-pass e notch não estão disponíveis neste caminho.
 - MIDI Learn, playback de arquivos MIDI, MIDI Clock/MTC e render WAV no aplicativo ainda não estão implementados.
 - A cadeia DSP externa (EQ, filtros, Gate, Compressor, Drive, Delay, estéreo e Limiter) atua no master estéreo; processamento independente por faixa ainda não existe.
