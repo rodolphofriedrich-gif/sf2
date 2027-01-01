@@ -62,7 +62,7 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         Label {
-                            text: "REVERB · FLUIDSYNTH"
+                            text: "REVERB · FLUIDSYNTH · GLOBAL"
                             color: root.theme.sectionHeader
                             font.pixelSize: 11
                             font.bold: true
@@ -144,7 +144,7 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         Label {
-                            text: "CHORUS · FLUIDSYNTH"
+                            text: "CHORUS · FLUIDSYNTH · GLOBAL"
                             color: root.theme.sectionHeader
                             font.pixelSize: 11
                             font.bold: true
@@ -229,6 +229,14 @@ Item {
                         }
                     }
                 }
+            }
+
+            Label {
+                text: "ESCOPO GLOBAL · Reverb e Chorus nativos do FluidSynth afetam o motor inteiro. Os envios REV/CHO por faixa ficam no Mixer; os offsets de camada ficam em Som/Camada."
+                color: root.theme.accentLight
+                font.pixelSize: 11
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
             }
 
             Label {
