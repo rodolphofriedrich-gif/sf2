@@ -68,6 +68,7 @@ CC7 e CC10 recebidos do controlador atualizam o volume e o pan das faixas que re
 - Histórico dos dez eventos MIDI mais recentes e logs categorizados.
 - Botão PANIC global e Panic por faixa.
 - Busca de SoundFonts e presets.
+- Edição numérica direta de todos os parâmetros de mixagem, síntese e efeitos, com validação, limites, unidades e ajuste pelo controle deslizante.
 - Edição por camada de ADSR de amplitude e filtro, cutoff/resonância low-pass SF2, envelope de filtro, vibrato, transposição e fine tune.
 - Reverb e Chorus globais com parâmetros reais do motor FluidSynth (room size/damping/width/level; voices/level/rate/depth/waveform).
 - Arrastar e soltar SF2/SF3 na janela e abertura por linha de comando.
@@ -84,7 +85,7 @@ O formato e as regras estão em [docs/TRACK_MIXER.md](docs/TRACK_MIXER.md).
 
 ## Organização da interface
 
-A interface usa Qt Quick/QML e tema escuro grafite/violeta. A navegação principal é organizada em seis workspaces de tela inteira: Mixer, Som/Camada, FX & Master, SoundFonts, Áudio & MIDI e Projeto. Cada workspace é um componente QML independente e reutiliza os painéis e controles existentes. A barra de contexto global mantém a faixa, camada e canal MIDI selecionados; o cabeçalho reúne navegação, estado do motor, medidor master estéreo Peak/RMS por canal e indicador de clip. O rodapé mantém teclado virtual, canal e atividade MIDI recente. O Mixer preserva as faixas e seus controles de mixagem.
+A interface usa Qt Quick/QML e tema escuro grafite/violeta. A navegação principal é organizada em seis workspaces de tela inteira: Mixer, Som/Camada, FX & Master, SoundFonts, Áudio & MIDI e Projeto. Cada workspace é um componente QML independente, com cartões em grade responsiva e reutilização dos painéis e controles existentes. A barra de contexto global mantém a faixa, camada e canal MIDI selecionados; o cabeçalho reúne navegação, estado do motor, medidor master estéreo Peak/RMS por canal e indicador de clip. O rodapé mantém teclado virtual, canal e atividade MIDI recente. O Mixer preserva as faixas e seus controles de mixagem.
 
 O `StudioController` ainda concentra o estado do motor, MIDI, mixagem e cenas. A extração em serviços menores permanece planejada, mas não é feita junto desta mudança para reduzir o risco de regressões no áudio em tempo real.
 
